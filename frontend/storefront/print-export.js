@@ -38,6 +38,38 @@ export function exportImageUrl(src,baseUrl){
  if(url.origin!==new URL(baseUrl).origin&&!/^data:image\/(png|jpeg|webp);base64,/.test(src))throw Error('An image could not be loaded. Try again.');
  return url.href;
 }
+
+export async function renderShareCase(design,model){
+ const template=phoneTemplate(model,design.phoneTemplateId);
+ const height=760,width=template?Math.round(height*template.printWidth/template.printHeight):400;
+ const {output}=await drawArtwork(design,width,height);
+ const ctx=output.getContext('2d');
+ if(template){
+  const resource=design.phoneColor?.resource;
+  const color=resource?.templateId===template.id&&resource.width===template.sourceWidth&&resource.height===template.sourceHeight?resource:null;
+  const [mask,overlay]=await Promise.all([loadImage(color?.mask||template.mask),loadImage(color?.overlay||template.previewOverlay)]);
+  ctx.globalCompositeOperation='destination-in';
+  ctx.drawImage(mask,0,0,width,height);
+  ctx.globalCompositeOperation='source-over';
+  ctx.drawImage(overlay,0,0,width,height);
+ }else{
+  ctx.globalCompositeOperation='destination-in';
+  ctx.beginPath();ctx.roundRect(1,1,width-2,height-2,57);ctx.fill();
+  ctx.globalCompositeOperation='source-over';
+  ctx.strokeStyle='#b5a9bb';ctx.lineWidth=10;
+  ctx.beginPath();ctx.roundRect(6,6,width-12,height-12,51);ctx.stroke();
+  if(model){
+   const samsung=model.startsWith('Samsung'),pro=/\bPro\b/i.test(model),lensCount=samsung||pro?3:2;
+   ctx.fillStyle='#c7bdcc';ctx.beginPath();ctx.roundRect(29,30,samsung?59:pro?150:66,pro?149:145,23);ctx.fill();
+   for(let index=0;index<lensCount;index++){
+    const x=pro&&!samsung&&index===1?134:59,y=pro&&!samsung?[65,103,145][index]:56+index*43;
+    ctx.fillStyle='#272433';ctx.beginPath();ctx.arc(x,y,pro&&!samsung?24:17,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#57536e';ctx.beginPath();ctx.arc(x-4,y-4,5,0,Math.PI*2);ctx.fill();
+   }
+  }
+ }
+ return output;
+}
 function loadImage(src){
  const url=exportImageUrl(src,location.href);
  return new Promise((resolve,reject)=>{

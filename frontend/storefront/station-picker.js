@@ -4,7 +4,7 @@ import {validCoordinates,stationNavigation} from './station-navigation.js';
 export function chosenStation(state,key){
  return state.rows.find(s=>s.shop_id+':'+s.device_id===key&&s.availability==='available'&&validCoordinates(s.coordinates)&&s.coordinates.coordinate_type==='WGS84');
 }
-export function stationChoicePanel(state,{selectedKey='',scope=null,station=null,lang='en-US',now=Date.now()}={}){
+export function stationChoicePanel(state,{selectedKey='',scope=null,station=null,lang='en-US',now=Date.now(),mock=false}={}){
  if(state.applicable===false)return '';
  const zh=lang==='zh-CN',say=(en,cn)=>zh?cn:en;
  if(scope){
@@ -17,7 +17,7 @@ export function stationChoicePanel(state,{selectedKey='',scope=null,station=null
  }
  const selected=state.bound&&state.rows.length===1?state.rows[0]:chosenStation(state,selectedKey);
  const fresh=!state.error&&!state.busy&&state.loadedAt&&now-state.loadedAt<=60000;
- return `<div class="pickup-choice">${selected?`<strong class="pickup-choice-name">${esc(selected.name)}</strong><p>${esc(selected.location||say('Station address not provided','网点地址未填写'))}</p>${fresh&&selected.availability==='available'?stationNavigation(selected,{lang,compact:true}):`<p role="status">${say('Refresh station stock before navigating.','请刷新网点库存后再导航。')}</p>`}`:`<p>${say('Find a print station for your phone model. Enable location to see the nearest options.','查找支持此机型的打印网点，开启定位可按距离查看。')}</p>`}<button type="button" class="button secondary" data-action="open-station-picker">${selected?say(state.bound?'View station':'Change station',state.bound?'查看网点':'更换网点'):say('Find a nearby printer','查找附近打印网点')} ↗</button>${selected?`<small>${state.bound?say('Use the station already assigned to your order.','请前往订单已绑定的网点。'):say('Scan the station QR code when you arrive to confirm where to print.','到达后请扫描设备二维码，确认打印设备。')}</small>`:''}</div>`;
+ return `<div class="pickup-choice">${selected?`<strong class="pickup-choice-name">${esc(selected.name)}</strong><p>${esc(selected.location||say('Station address not provided','网点地址未填写'))}</p>${fresh&&selected.availability==='available'?(mock?'':stationNavigation(selected,{lang,compact:true})):`<p role="status">${say('Refresh station stock before navigating.','请刷新网点库存后再导航。')}</p>`}`:`<p>${mock?say('Find a sample station for this mock order.','选择一个示例网点体验模拟打印。'):say('Find a print station for your phone model. Enable location to see the nearest options.','查找支持此机型的打印网点，开启定位可按距离查看。')}</p>`}<button type="button" class="button secondary" data-action="open-station-picker">${selected?say(state.bound?'View station':'Change station',state.bound?'查看网点':'更换网点'):say('Find a nearby printer','查找附近打印网点')} ↗</button>${selected&&!mock?`<small>${state.bound?say('Use the station already assigned to your order.','请前往订单已绑定的网点。'):say('Scan the station QR code when you arrive to confirm where to print.','到达后请扫描设备二维码，确认打印设备。')}</small>`:''}</div>`;
 }
 
 export function openStationPicker({lang='en-US',content,onAction,onNavigate,onToggle,onClose}={}){

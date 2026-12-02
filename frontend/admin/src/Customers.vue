@@ -2,21 +2,55 @@
 import {computed,onMounted,reactive,ref,watch} from 'vue';
 import {useRoute,useRouter,onBeforeRouteLeave,onBeforeRouteUpdate} from 'vue-router';
 import {ElMessage,ElMessageBox} from 'element-plus';
+import {Refresh,Search,TopRight} from '@element-plus/icons-vue';
 import {api,can,session} from './api.js';
+import AdminPagination from './AdminPagination.vue';
 const route=useRoute(),router=useRouter();
-const rows=ref([]),total=ref(0),page=ref(1),search=ref(''),query=ref(''),active=ref('all'),loading=ref(false),error=ref('');
+const rows=ref([]),total=ref(0),counts=ref(null),page=ref(1),search=ref(''),query=ref(''),active=ref('all'),loading=ref(false),error=ref('');
 const open=ref(false),detail=ref(null),detailError=ref(''),detailLoading=ref(false),saving=ref(false);
 const ledger=ref([]),ledgerCursor=ref(null),ledgerBusy=ref(false),ledgerError=ref('');
 const creditKinds={opening:'期初余额',signup:'注册赠送',grant:'后台补发',generation:'AI 生成扣减',cancel_refund:'取消退还',failure_refund:'失败退还',refund_expired:'原周期已到期，余额不变',subscription:'套餐额度发放',renewal:'月度额度更新',expiry:'月度额度到期'};
 const form=reactive({active:true,notes:''}),grant=reactive({amount:1,reason:''});
 const editable=computed(()=>can('management_api.change_customer'));
 const dirty=computed(()=>detail.value&&(form.active!==detail.value.active||form.notes!==detail.value.notes));
-let listVersion=0,detailVersion=0;
+let listVersion=0,detailVersion=0,countVersion=0;
 const date=value=>value?new Date(value).toLocaleString('zh-CN'):'—';
 const statuses={queued:'排队中',generating:'生成中',ready:'已完成',failed:'生成失败',cancelled:'已取消',refunded:'已退还'};
 async function load(){const version=++listVersion;loading.value=true;error.value='';try{const params=new URLSearchParams({page:String(page.value),search:query.value});if(active.value!=='all')params.set('active',active.value);const data=await api('admin/customers/?'+params);if(version===listVersion){rows.value=data.results;total.value=data.count;}}catch(e){if(version===listVersion)error.value=e.message;}finally{if(version===listVersion)loading.value=false;}}
-function filter(){query.value=search.value.trim();if(page.value!==1)page.value=1;else load();}
-watch(page,load);watch(active,()=>{if(page.value!==1)page.value=1;else load();});onMounted(load);
+const accountStatuses=[
+  {value:'all',label:'全部用户'},
+  {value:'true',label:'正常使用'},
+  {value:'false',label:'已停用'},
+];
+function filter(){
+ query.value=search.value.trim();
+ if(page.value!==1)page.value=1;
+ else load();
+}
+function setStatus(value){
+ if(active.value===value)return;
+ active.value=value;
+ filter();
+}
+function reset(){
+ search.value='';
+ active.value='all';
+ filter();
+}
+async function loadCounts(){
+ const version=++countVersion;
+ try{
+  const [enabled,disabled]=await Promise.all([
+   api('admin/customers/?active=true'),
+   api('admin/customers/?active=false'),
+  ]);
+  if(version===countVersion)counts.value={all:enabled.count+disabled.count,true:enabled.count,false:disabled.count};
+ }catch{
+  if(version===countVersion)counts.value=null;
+ }
+}
+watch(page,load);
+onMounted(()=>{load();loadCounts();});
 function accept(data){detail.value=data;form.active=data.active;form.notes=data.notes;}
 async function show(row){const version=++detailVersion;open.value=true;detail.value=null;detailError.value='';detailLoading.value=true;ledger.value=[];ledgerCursor.value=null;ledgerError.value='';ledgerBusy.value=false;grant.amount=1;grant.reason='';try{const data=await api('admin/customers/'+row.id+'/');if(version===detailVersion){accept(data);detailLoading.value=false;await loadLedger(true);}}catch(e){if(version===detailVersion)detailError.value=e.message;}finally{if(version===detailVersion)detailLoading.value=false;}}
 async function loadLedger(reset=false){
@@ -40,34 +74,89 @@ onBeforeRouteLeave(canLeave);
 onBeforeRouteUpdate((to,from)=>to.query.customer===from.query.customer||canLeave());
 async function close(done){if(!await canLeave())return;++detailVersion;open.value=false;const query={...route.query};delete query.customer;await router.replace({query});if(typeof done==='function')done();}
 async function save(){if(saving.value||!dirty.value)return;if(detail.value.active&&!form.active){try{await ElMessageBox.confirm('停用后该用户将无法登录或使用 AI，已有登录会话会失效。已有设计和次数会保留。','停用注册用户',{confirmButtonText:'停用并保存',cancelButtonText:'取消',type:'warning'});}catch{return;}}
- saving.value=true;detailError.value='';try{const data=await api('admin/customers/'+detail.value.id+'/',{method:'PATCH',body:{revision:detail.value.revision,...form}});accept({...detail.value,...data});ElMessage.success('用户设置已保存');await load();}catch(e){detailError.value=e.message;}finally{saving.value=false;}}
+ saving.value=true;detailError.value='';try{const data=await api('admin/customers/'+detail.value.id+'/',{method:'PATCH',body:{revision:detail.value.revision,...form}});accept({...detail.value,...data});ElMessage.success('用户设置已保存');await load();loadCounts();}catch(e){detailError.value=e.message;}finally{saving.value=false;}}
 async function addCredits(){if(saving.value||dirty.value||!grant.reason.trim())return;try{await ElMessageBox.confirm(`为 ${detail.value.email} 补发 ${grant.amount} 次 AI 创作额度？`,'确认补发',{confirmButtonText:'确认补发',cancelButtonText:'取消'});}catch{return;}
  saving.value=true;detailError.value='';try{await api('admin/customers/'+detail.value.id+'/grant/',{method:'POST',body:{revision:detail.value.revision,amount:grant.amount,reason:grant.reason.trim()}});grant.reason='';accept(await api('admin/customers/'+detail.value.id+'/'));ElMessage.success('次数已补发');await loadLedger(true);await load();}catch(e){detailError.value=e.message;}finally{saving.value=false;}}
 </script>
+
 <template>
-<section>
- <div class="page-heading"><div><p class="eyebrow">CUSTOMER ACCOUNTS</p><h1>注册用户<span class="greeting-dot">.</span></h1><p class="muted">管理通过邮箱验证的顾客账号、AI 额度与使用情况。</p></div><el-button :loading="loading" @click="load">刷新列表</el-button></div>
- <div class="customer-context"><span>顾客账号通过邮箱验证码注册，不具备后台权限。</span><router-link v-if="can('auth.view_user')" to="/users">管理后台管理员 →</router-link></div>
- <el-alert v-if="error" :title="error" type="error" :closable="false" class="notice"/>
- <div class="panel customer-panel">
-  <div class="customer-toolbar"><form @submit.prevent="filter"><el-input v-model="search" placeholder="搜索邮箱或昵称" aria-label="搜索注册用户" clearable/><el-button native-type="submit">搜索</el-button></form><el-select v-model="active" aria-label="账号状态" style="width:150px"><el-option label="全部状态" value="all"/><el-option label="正常使用" value="true"/><el-option label="已停用" value="false"/></el-select></div>
-  <el-table v-loading="loading" :data="rows" empty-text="暂无符合条件的注册用户。顾客完成邮箱验证后会出现在这里。">
-   <el-table-column label="顾客" min-width="240"><template #default="{row}"><button class="customer-link" @click="select(row)">{{row.display_name||row.email}}</button><div v-if="row.display_name" class="small muted">{{row.email}}</div></template></el-table-column>
-   <el-table-column label="账号状态" width="110"><template #default="{row}"><el-tag :type="row.active?'success':'info'" effect="plain">{{row.active?'正常':'已停用'}}</el-tag></template></el-table-column>
-   <el-table-column label="剩余赠送次数" width="135"><template #default="{row}"><strong>{{row.credits.remaining}}</strong><span class="muted"> 次</span></template></el-table-column>
-   <el-table-column label="已用 / 预留" width="120"><template #default="{row}">{{row.credits.used}} 次</template></el-table-column>
-   <el-table-column label="注册时间" min-width="175"><template #default="{row}">{{date(row.created_at)}}</template></el-table-column>
-   <el-table-column label="最近登录" min-width="175"><template #default="{row}">{{date(row.last_login_at)}}</template></el-table-column>
-   <el-table-column label="操作" fixed="right" width="90"><template #default="{row}"><el-button link type="primary" @click="select(row)">查看详情</el-button></template></el-table-column>
+<section class="customers-workspace">
+ <header class="customers-heading">
+  <div>
+   <h1>注册用户</h1>
+   <p class="muted">管理顾客账号、AI 额度与使用情况。顾客通过邮箱验证码注册。</p>
+  </div>
+  <div class="customers-heading-actions">
+   <router-link v-if="can('auth.view_user')" to="/settings/users">
+    <el-button>后台管理员 <el-icon class="el-icon--right"><TopRight/></el-icon></el-button>
+   </router-link>
+   <el-button :icon="Refresh" :loading="loading" @click="load();loadCounts()">刷新列表</el-button>
+  </div>
+ </header>
+
+ <el-alert v-if="error" :title="error" type="error" :closable="false"/>
+
+ <section class="admin-card admin-list-card customer-panel" aria-label="注册用户列表">
+  <div class="admin-tabs-bar">
+   <div class="admin-segmented-tabs" role="tablist" aria-label="账号状态筛选">
+    <button
+     v-for="status in accountStatuses"
+     :key="status.value"
+     type="button"
+     role="tab"
+     class="admin-tab"
+     :class="{'is-active':active===status.value}"
+     :aria-selected="active===status.value"
+     @click="setStatus(status.value)"
+    >
+     <span>{{status.label}}</span>
+     <span class="admin-tab-count">{{counts?.[status.value]??'—'}}</span>
+    </button>
+   </div>
+  </div>
+
+  <form class="admin-filter-bar customer-filters" @submit.prevent="filter">
+   <el-input id="customer-search" v-model="search" class="customer-search-input" :prefix-icon="Search" placeholder="搜索邮箱或昵称" aria-label="搜索邮箱或昵称" clearable @clear="filter"/>
+   <div class="admin-filter-bar-actions">
+    <el-button type="primary" native-type="submit" :icon="Search">查询</el-button>
+    <el-button native-type="button" @click="reset">重置</el-button>
+   </div>
+   <span class="record-count">共 {{total}} 位注册用户</span>
+  </form>
+
+  <el-table v-loading="loading" :data="rows" row-key="id" :max-height="'max(360px, calc(100dvh - 380px))'" class="customer-table" aria-label="注册用户列表" empty-text="暂无符合条件的注册用户">
+   <el-table-column label="顾客" min-width="244" show-overflow-tooltip>
+    <template #default="{row}">
+     <el-button link type="primary" class="customer-name-btn" @click="select(row)">{{row.display_name||row.email}}</el-button>
+     <div v-if="row.display_name" class="customer-email">{{row.email}}</div>
+    </template>
+   </el-table-column>
+   <el-table-column label="账号状态" width="114">
+    <template #default="{row}">
+     <el-tag :type="row.active?'success':'info'" effect="light" round>{{row.active?'正常':'已停用'}}</el-tag>
+    </template>
+   </el-table-column>
+   <el-table-column label="剩余赠送次数" width="134"><template #default="{row}"><strong class="tabular-nums">{{row.credits.remaining}}</strong> 次</template></el-table-column>
+   <el-table-column label="已用 / 预留" width="128"><template #default="{row}"><span class="tabular-nums">{{row.credits.used}}</span> 次</template></el-table-column>
+   <el-table-column label="注册时间" min-width="173"><template #default="{row}">{{date(row.created_at)}}</template></el-table-column>
+   <el-table-column label="最近登录" min-width="173"><template #default="{row}">{{date(row.last_login_at)}}</template></el-table-column>
+   <el-table-column label="操作" fixed="right" width="104"><template #default="{row}"><el-button link type="primary" @click="select(row)">查看详情</el-button></template></el-table-column>
   </el-table>
-  <div class="customer-pagination"><span class="muted">共 {{total}} 位注册用户</span><el-pagination v-model:current-page="page" :page-size="20" :total="total" layout="prev, pager, next" hide-on-single-page/></div>
- </div>
- <el-drawer v-model="open" title="注册用户详情" size="min(680px, 100vw)" :before-close="close" :close-on-click-modal="false" :close-on-press-escape="!saving" :show-close="!saving" destroy-on-close>
+
+  <AdminPagination v-model:current-page="page" :total="total" :disabled="loading" unit="位"/>
+ </section>
+
+ <el-drawer v-model="open" title="注册用户详情" size="min(680px, 100vw)" :before-close="close" :close-on-click-modal="!saving" :close-on-press-escape="!saving" :show-close="!saving" destroy-on-close>
   <el-alert v-if="detailError" :title="detailError" type="error" :closable="false" class="notice"/>
   <el-skeleton v-if="detailLoading" :rows="8" animated/>
   <template v-if="detail">
    <div class="customer-identity"><span class="customer-avatar">{{(detail.display_name||detail.email).slice(0,1).toUpperCase()}}</span><div><h2>{{detail.display_name||'未设置昵称'}}</h2><p>{{detail.email}}</p><small class="muted">邮箱已验证 · {{date(detail.verified_at)}}</small></div></div>
-   <div class="customer-stats"><div><strong>{{detail.credits.remaining}}</strong><span>剩余赠送次数</span></div><div><strong>{{detail.credits.welcome_granted}}</strong><span>注册赠送</span></div><div><strong>{{detail.credits.bonus_granted}}</strong><span>后台补发</span></div><div><strong>{{detail.credits.used}}</strong><span>已用 / 预留</span></div></div>
+   <div class="customer-stats">
+    <div class="stat-teal"><strong>{{detail.credits.remaining}}</strong><span>剩余赠送次数</span></div>
+    <div class="stat-pink"><strong>{{detail.credits.welcome_granted}}</strong><span>注册赠送</span></div>
+    <div class="stat-indigo"><strong>{{detail.credits.bonus_granted}}</strong><span>后台补发</span></div>
+    <div class="stat-orange"><strong>{{detail.credits.used}}</strong><span>已用 / 预留</span></div>
+   </div>
    <p class="muted small">排队和生成中的任务会预留次数，失败或取消排队后退还。月度套餐额度单独计算。</p>
    <p v-if="detail.subscription" class="small">月度套餐：本期已用 {{detail.subscription.used}} / {{detail.subscription.monthlyLimit}} 次 · 本期结束 {{date(detail.subscription.endsAt)}}</p>
    <section class="customer-section credit-section"><div class="credit-heading"><h3>积分变动</h3><el-button link type="primary" :disabled="ledgerBusy" @click="loadLedger(true)">刷新明细</el-button></div><p class="small muted">1 积分用于 1 次 AI 生成。赠送额度与月度额度分别记账，余额为该类额度的变动后余额。</p>
@@ -83,8 +172,38 @@ async function addCredits(){if(saving.value||dirty.value||!grant.reason.trim())r
  </el-drawer>
 </section>
 </template>
-<style scoped>
-.credit-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.credit-heading h3{margin:0}.credit-plus{color:#39744d}.credit-minus{color:#a74b59}.credit-reference{overflow-wrap:anywhere}.credit-more{margin:14px 0}.credit-section>p{margin:12px 0}
 
-.customer-context{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 20px;background:#edf4ee;border:1px solid #dce8dd;border-radius:12px;margin-bottom:20px;font-size:13px;color:#58715c}.customer-context a,.customer-link{color:#216059}.customer-panel{overflow:hidden}.customer-toolbar{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap;padding:20px}.customer-toolbar form{display:flex;gap:10px;max-width:440px;flex:1;min-width:230px}.customer-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px;font-size:13px}.customer-link{border:0;padding:0;background:none;cursor:pointer;font:inherit;font-weight:600;text-align:left;overflow-wrap:anywhere}.small{font-size:12px;line-height:1.7}.notice{margin-bottom:16px}.customer-identity{display:flex;gap:16px;align-items:center;overflow-wrap:anywhere}.customer-identity h2{font-size:22px;margin:0 0 6px}.customer-identity p{margin:0 0 6px}.customer-avatar{flex-shrink:0;display:grid;place-items:center;width:54px;height:54px;background:#edf2e9;color:#526846;border-radius:16px;font-size:24px;font-weight:700}.customer-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:24px}.customer-stats>div{display:flex;flex-direction:column;gap:6px;background:#f5f7f2;border-radius:10px;padding:16px 12px}.customer-stats strong{font-size:25px;color:#274d3f}.customer-stats span{font-size:11px;color:#6e7d70}.customer-section{padding-top:22px;margin-top:24px;border-top:1px solid #edf0e9}.customer-section h3{font-size:16px;margin:0 0 18px}.customer-section h3 small{font-weight:400;font-size:11px;margin-left:8px}.status-note{margin-left:12px}.refund-note{display:block;color:#688251;font-size:10px}.customer-history{border-bottom:1px solid #f0f2ec;padding:12px 0}.customer-history p{font-size:13px;margin:0 0 5px;overflow-wrap:anywhere}@media(max-width:500px){.customer-stats{grid-template-columns:repeat(2,1fr)}.customer-pagination{flex-wrap:wrap}}
+<style scoped>
+.credit-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.credit-heading h3{margin:0}.credit-plus{color:#18794e}.credit-minus{color:#dc2626}.credit-reference{overflow-wrap:anywhere}.credit-more{margin:14px 0}.credit-section>p{margin:12px 0}
+.tabular-nums{font-variant-numeric:tabular-nums}
+.customers-workspace{display:grid;gap:16px;color:var(--admin-ink);min-width:0}
+.customers-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.customers-heading h1{margin:0 0 4px;font-size:24px;font-weight:700;color:var(--admin-ink)}
+.customers-heading .muted{margin:0;font-size:13px}
+.customers-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.customers-heading-actions :deep(.el-button + .el-button){margin-left:0}
+.customer-panel{display:flex;flex-direction:column}
+.customer-search-input{max-width:320px;flex:1 1 200px}
+.customer-table{width:100%;font-size:13px}
+.customer-table :deep(th.el-table__cell){height:44px;font-size:12px;font-weight:650}
+.customer-table :deep(td.el-table__cell){height:52px;padding-block:6px}
+.customer-name-btn{font-weight:600;padding:0;height:auto}
+.customer-email{color:var(--admin-secondary);font-size:12px;margin-top:2px}
+.small{font-size:12px;line-height:1.7}.notice{margin-bottom:16px}
+.customer-identity{display:flex;gap:16px;align-items:center;overflow-wrap:anywhere}
+.customer-identity h2{font-size:20px;margin:0 0 4px;color:var(--admin-ink)}
+.customer-identity p{margin:0 0 4px;color:var(--admin-secondary);font-size:13px}
+.customer-avatar{flex-shrink:0;display:grid;place-items:center;width:52px;height:52px;background:var(--brand-teal-soft);color:var(--brand-link);border-radius:14px;font-size:22px;font-weight:700}
+.customer-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:20px}
+.customer-stats>div{display:flex;flex-direction:column;gap:4px;border-radius:10px;padding:14px 12px}
+.stat-teal{background:#edf9f9}.stat-pink{background:#fdf2f8}.stat-indigo{background:#eef2ff}.stat-orange{background:#fef4e8}
+.customer-stats strong{font-size:22px;color:var(--admin-ink);font-variant-numeric:tabular-nums}
+.customer-stats span{font-size:11px;color:var(--admin-secondary)}
+.customer-section{padding-top:20px;margin-top:22px;border-top:1px solid var(--admin-divider)}
+.customer-section h3{font-size:15px;margin:0 0 14px;color:var(--admin-ink)}
+.customer-section h3 small{font-weight:400;font-size:12px;margin-left:8px}
+.status-note{margin-left:12px}.refund-note{display:block;color:var(--brand-link);font-size:11px}
+.customer-history{border-bottom:1px solid var(--admin-divider);padding:12px 0}
+.customer-history p{font-size:13px;margin:0 0 4px;overflow-wrap:anywhere}
+@media(max-width:650px){.customer-search-input{max-width:none;width:100%;flex:1 1 100%}.customer-stats{grid-template-columns:repeat(2,1fr)}}
 </style>

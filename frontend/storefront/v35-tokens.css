@@ -1,0 +1,81 @@
+/* POPOMO Official Brand VI Design Tokens:
+   Main Brand Teal (#30B7B9) + Secondary Pop Pink (#E44592) + Warm Cream Canvas (#FCF4E8). */
+:root {
+  /* Primary: POPOMO Brand Teal */
+  --pop-primary: #30b7b9;
+  --pop-primary-hover: #259fa1;
+  --pop-primary-deep: #187a7c;
+  --pop-primary-soft: #e6f6f6;
+  --pop-primary-tint: #f2fbfb;
+  --pop-primary-ring: rgba(48, 183, 185, 0.28);
+
+  /* Secondary Accent: POPOMO Brand Pink */
+  --pop-accent: #e44592;
+  --pop-accent-hover: #cc357e;
+  --pop-accent-soft: #fdf0f6;
+  --pop-prism-cyan: #30b7b9;
+  --pop-prism-lilac: #e44592;
+  --pop-prism-gradient: linear-gradient(135deg, #30b7b9 0%, #24a1a3 100%);
+  --pop-prism-gradient-hover: linear-gradient(135deg, #27a4a6 0%, #1d8a8c 100%);
+
+  /* Warm Brand Washes */
+  --pop-blush: #fdf0f6;
+  --pop-blush-strong: #fbe0ed;
+  --pop-blush-border: #f4b6d4;
+  --pop-cream: #fcf4e8;
+  --pop-mist: #e6f6f6;
+
+  /* Neutrals & Surfaces */
+  --pop-bg: #fcf4e8;
+  --pop-surface: #ffffff;
+  --pop-surface-glass: rgba(255, 255, 255, 0.92);
+  --pop-surface-tint: #f5ede0;
+  --pop-ink: #0f2628;
+  --pop-ink-soft: #223f42;
+  --pop-muted: #516a6d;
+  --pop-muted-soft: #758c8f;
+  --pop-border: #e6dccb;
+  --pop-border-strong: #d3c5ad;
+
+  /* Semantic Status */
+  --pop-success: #15803d;
+  --pop-success-bg: #eefbf3;
+  --pop-warning: #a16207;
+  --pop-warning-bg: #fef9eb;
+  --pop-danger: #be123c;
+  --pop-danger-bg: #fff1f4;
+
+  /* Typography — Crisp unisex geometric sans-serif throughout */
+  --pop-font-sans: 'DM Sans', 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
+  --pop-font-serif: var(--pop-font-sans);
+
+  /* Radii */
+  --pop-radius-xs: 8px;
+  --pop-radius-sm: 12px;
+  --pop-radius-md: 18px;
+  --pop-radius-lg: 24px;
+  --pop-radius-xl: 32px;
+  --pop-radius-pill: 999px;
+
+  /* Elevation */
+  --pop-shadow-xs: 0 2px 8px rgba(15, 38, 40, 0.04);
+  --pop-shadow-sm: 0 8px 22px rgba(15, 38, 40, 0.06);
+  --pop-shadow-md: 0 16px 38px rgba(15, 38, 40, 0.09);
+  --pop-shadow-lg: 0 24px 60px rgba(15, 38, 40, 0.14);
+  --pop-shadow-primary: 0 10px 24px rgba(48, 183, 185, 0.28);
+
+  /* Motion */
+  --pop-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --pop-duration-fast: 180ms;
+  --pop-duration: 280ms;
+  --pop-duration-slow: 420ms;
+
+  /* Map legacy CSS custom properties onto POPOMO VI tokens */
+  --ink: var(--pop-ink);
+  --muted: var(--pop-muted);
+  --paper: var(--pop-bg);
+  --line: var(--pop-border);
+  --mint: var(--pop-primary-soft);
+  --pink: var(--pop-accent);
+  --accent: var(--pop-primary);
+}

@@ -3,7 +3,7 @@ const KEY='popomo-language';
 export const supportedLocales=['en-US','zh-CN'];
 export const normalizeLocale=value=>value==='zh'?'zh-CN':value==='en'?'en-US':supportedLocales.includes(value)?value:null;
 let current='en-US';
-try{const requested=normalizeLocale(new URLSearchParams(globalThis.location?.search||'').get('lang')),saved=globalThis.localStorage?.getItem(KEY);current=requested||normalizeLocale(saved)||'en-US';}catch{}
+try{const search=new URLSearchParams(globalThis.location?.search||''),requested=normalizeLocale(search.get('lang')),saved=globalThis.localStorage?.getItem(KEY);current=requested||(search.get('home')?'en-US':normalizeLocale(saved))||'en-US';}catch{}
 export const locale=()=>current;
 export function setLocale(value){
  if(!supportedLocales.includes(value))return;
@@ -33,9 +33,17 @@ const entries=[
  ['A welcome gift for you','送给你的欢迎礼'],
  ['Sign in and keep every little inspiration.','登录，留住你的每一个小灵感。'],
  ['Sign in with Google','使用 Google 登录'],
- ['Continue with Facebook','使用 Facebook 登录'],
+ ['Continue with Facebook','使用 Facebook 继续'],
+ ['Continue with Instagram','使用 Instagram 登录'],
+ ['Continue with TikTok','使用 TikTok 登录'],
  ['or continue with email','或使用邮箱继续'],
  ['Get verification code','获取验证码'],
+ ['Continue with Google','使用 Google 继续'],
+ ['Continue with Apple','使用 Apple 继续'],
+ ['Continue with Pinterest','使用 Pinterest 继续'],
+ ['More ways to sign in','更多登录方式'],
+ ['Email me a code','发送验证码到邮箱'],
+ ['or','或'],
  ['Your account is created on your first sign-in.','首次登录时将自动创建账号。'],
  ['One-time welcome gift. One gift per verified account.','每个验证账号仅可领取一次注册赠送。'],
  ['Verify your email once to finish linking your account.','请验证一次邮箱，完成账号关联。'],
@@ -129,6 +137,30 @@ const entries=[
  ["The payment page could not be opened. Your order is saved; please try again.", "支付页面暂时无法打开。订单已保存，请重试。"],
 
  ['Tap the image to choose a photo','点击图片，选择相册照片'],
+ ['Pick a style','选风格'],
+ ['Upload photo','传照片'],
+ ['Target AI style','目标 AI 风格'],
+ ['Recommended themes','推荐主题'],
+ ['Custom Design','自定义设计'],
+ ['More styles','更多风格'],
+ ['Use on my case & edit','应用到手机壳继续编辑'],
+ ['Generation complete','生成完成'],
+ ['Your AI artwork is ready.','你的 AI 作品已准备就绪。'],
+ ['Applies to your case in Custom Design where you can add stickers or text.','应用后将回到自定义设计，可继续添加贴纸或文字。'],
+ ['Preview generating','预览生成进度页'],
+ ['Preview result','预览生成结果页'],
+ ['Exit preview','退出预览'],
+ ['Queued…','排队中…'],
+ ['Generating AI look…','正在生成 AI 画面…'],
+ ['Bringing your photo to life.','正在为你创作专属画面。'],
+ ['Photo & style received','已接收照片与风格'],
+ ['Crafting your AI artwork…','正在绘制 AI 作品…'],
+ ['Ready to preview on your case','生成后可上壳预览'],
+ ['Your photo is saved. Usually takes a few moments.','照片已安全保存，通常只需片刻。'],
+ ['Change style','换个风格'],
+ ['AI result','AI 效果'],
+ ['On your case','上壳预览'],
+ ['Try another style with this photo','保留原图，换一种风格'],
  ['Your photo. Your own case.','用你的照片，做专属手机壳。'],
  ['Browse the gallery','逛逛图库'],
  ['YOUR PHOTOS. YOUR EVERYDAY.','把相册里的喜欢，带在身边。'],
@@ -268,6 +300,7 @@ const entries=[
  ['Style example','风格示例'],
  ['Change photo','更换照片'],
  ['Generate AI effect','生成 AI 效果'],
+ ['Upload a photo first, then generate.','请先上传照片，再点生成。'],
  ['Creating your new look','正在创作你的新效果'],
  ['Your AI creation','你的 AI 作品'],
  ['Generate again','重新生成'],
@@ -992,7 +1025,21 @@ function translate(body,depth=0){
  return body;
 }
 export function t(value){const source=String(value);return current==='en-US'?source:source.replace(/^(\s*)([\s\S]*?)(\s*)$/,(_,start,body,end)=>start+translate(body)+end);}
-export function languageControl(){return `<label class="simple-language"><span class="sr-only">Language / 语言</span><select id="language" aria-label="Language / 语言"><option value="en-US" ${current==='en-US'?'selected':''}>English</option><option value="zh-CN" ${current==='zh-CN'?'selected':''}>中文</option></select></label>`;}
+export function languageControl(disabled=false){
+ const zh=current==='zh-CN';
+ const check='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8 3 3 6-6"/></svg>';
+ return `<div class="simple-language v35-language-picker" translate="no">
+ <button id="language" class="v35-language-trigger" type="button" aria-label="${zh?'语言：中文':'Language: English'}" aria-expanded="false" aria-controls="v35-language-panel" ${disabled?'disabled':''}>
+  <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><ellipse cx="10" cy="10" rx="3.2" ry="7.5"/><path d="M2.5 10h15"/></svg>
+  <span>${zh?'中文':'English'}</span>
+  <svg class="v35-language-chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg>
+ </button>
+ <div id="v35-language-panel" class="v35-language-panel" role="group" aria-label="${zh?'选择语言':'Choose a language'}" hidden>
+  <button type="button" data-shell-language="en-US" lang="en" aria-pressed="${!zh}">English${check}</button>
+  <button type="button" data-shell-language="zh-CN" lang="zh-CN" aria-pressed="${zh}">简体中文${check}</button>
+ </div>
+ </div>`;
+}
 const excluded='[translate="no"],.simple-language,.phone-case,.artwork-canvas,[contenteditable],input,textarea,script,style';
 export function localize(root){
  document.documentElement.lang=current;

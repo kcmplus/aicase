@@ -4,7 +4,7 @@ import {onBeforeRouteLeave} from 'vue-router';
 import {ElMessage,ElMessageBox} from 'element-plus';
 import {api} from './api.js';
 import SocialLoginSettings from './SocialLoginSettings.vue';
-const config=ref(null),busy=ref(false),error=ref(''),recipient=ref(''),result=ref('');
+const config=ref(null),busy=ref(false),error=ref(''),recipient=ref(''),result=ref(''),activeSection=ref('smtp');
 const form=reactive({enabled:false,host:'',port:587,security:'starttls',username:'',from_email:'',from_name:'POPOMO'});
 const password=ref(''),clearPassword=ref(false),signupCredits=ref(1);
 const giftDirty=computed(()=>config.value&&signupCredits.value!==config.value.signup_credits);
@@ -27,11 +27,26 @@ onBeforeUnmount(()=>{password.value='';window.removeEventListener('beforeunload'
 onBeforeRouteLeave(discard);
 </script>
 <template>
- <section>
-  <div class="page-heading"><div><p class="eyebrow">EMAIL & ACCOUNTS</p><h1>邮件与注册<span class="greeting-dot">.</span></h1><p class="muted">邮箱验证码注册与登录，首次验证成功后赠送 AI 次数。仅超级管理员可配置。</p></div><el-button :disabled="busy" @click="load">刷新配置</el-button></div>
+ <section class="mail-page">
+  <header class="mail-heading">
+   <div>
+    <h1>邮件与注册</h1>
+    <p class="muted">邮箱验证码注册与登录，首次验证成功后赠送 AI 次数。仅超级管理员可配置。</p>
+   </div>
+   <el-button :disabled="busy" @click="load">刷新配置</el-button>
+  </header>
+
+  <div class="mail-tabs-bar">
+   <div class="mail-segmented-tabs" role="tablist" aria-label="邮件与登录配置分区">
+    <button type="button" role="tab" class="mail-tab" :class="{'is-active':activeSection==='smtp'}" :aria-selected="activeSection==='smtp'" @click="activeSection='smtp'">邮箱与发信测试</button>
+    <button type="button" role="tab" class="mail-tab" :class="{'is-active':activeSection==='gift'}" :aria-selected="activeSection==='gift'" @click="activeSection='gift'">注册赠送次数</button>
+    <button type="button" role="tab" class="mail-tab" :class="{'is-active':activeSection==='social'}" :aria-selected="activeSection==='social'" @click="activeSection='social'">第三方登录</button>
+   </div>
+  </div>
+
   <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon class="notice"/>
   <el-skeleton v-if="!config&&!error" :rows="8" animated/>
-  <div v-if="config" class="mail-layout">
+  <div v-if="config" v-show="activeSection==='smtp'" class="mail-layout">
    <el-form class="panel mail-panel" label-position="top" :disabled="busy" @submit.prevent="save">
     <el-form-item label="启用邮箱验证码"><el-switch v-model="form.enabled"/><p class="help">关闭时暂停发送注册／登录验证码，已登录用户的额度保留。</p></el-form-item>
     <el-form-item label="SMTP 服务器"><el-input v-model="form.host" placeholder="smtp.example.com" autocomplete="off"/></el-form-item>
@@ -45,27 +60,65 @@ onBeforeRouteLeave(discard);
     <el-button native-type="submit" type="primary" :loading="busy" :disabled="!mailDirty">保存邮件配置</el-button><span v-if="mailDirty" class="help"> 有未保存的修改</span>
    </el-form>
    <aside class="mail-aside">
-    <div class="panel mail-panel gift-panel">
-     <div class="gift-heading"><span class="gift-icon" aria-hidden="true">✦</span><div><span class="gift-eyebrow">WELCOME GIFT</span><h2>注册赠送次数</h2></div><span class="gift-status">{{ config.signup_credits>0?'赠送已开启':'赠送已关闭' }}</span></div>
-     <p>每个邮箱首次验证成功后，一次性领取 AI 创作次数。</p>
-     <el-form label-position="top" :disabled="busy" @submit.prevent="saveRegistration">
-      <el-form-item label="新账号赠送额度"><div class="gift-amount"><el-input-number v-model="signupCredits" :min="0" :max="1000" :precision="0" controls-position="right"/><span>次 / 账号</span></div></el-form-item>
-      <p class="gift-hint">{{ signupCredits===0?'设为 0 时不赠送次数，顾客仍可正常注册。':'修改只对新注册账号生效，已有账号额度不变。' }}</p>
-      <el-button native-type="submit" type="primary" :loading="busy" :disabled="!giftDirty||signupCredits===undefined">保存注册设置</el-button>
-     </el-form>
-     <div class="gift-rules">独立于月度订阅套餐 · 同一邮箱仅领取一次<br>生成失败或取消排队，会退还本次使用的次数。</div>
-    </div>
     <div class="panel mail-panel">
-    <h2>发送测试邮件</h2><p>先保存配置，再填写你的收件邮箱。测试按钮会实际发送一封邮件；可在启用注册前测试。</p>
-    <el-form label-position="top" @submit.prevent="test"><el-form-item label="测试收件邮箱"><el-input v-model="recipient" type="email" placeholder="you@example.com" :disabled="busy"/></el-form-item><el-button native-type="submit" :disabled="busy||mailDirty||!recipient||!config.host" :loading="busy">发送测试邮件</el-button></el-form>
-    <el-alert v-if="result" :title="result" type="success" :closable="false" show-icon class="mail-result"/>
-    <h2 class="mail-test-heading">顾客的操作</h2><p>输入邮箱 → 收到六位验证码 → 验证后自动注册或登录 → 领取一次性 AI 次数。无需另设密码。</p><p>验证码 10 分钟有效，60 秒后可重发。验证码限次尝试，每个邮箱每小时最多发送 5 次。</p><p>用户端默认英文，中文界面发送中文验证码邮件。当前配置用于验证码和测试邮件。</p>
+     <h2>发送测试邮件</h2><p>先保存配置，再填写你的收件邮箱。测试按钮会实际发送一封邮件；可在启用注册前测试。</p>
+     <el-form label-position="top" @submit.prevent="test"><el-form-item label="测试收件邮箱"><el-input v-model="recipient" type="email" placeholder="you@example.com" :disabled="busy"/></el-form-item><el-button native-type="submit" :disabled="busy||mailDirty||!recipient||!config.host" :loading="busy">发送测试邮件</el-button></el-form>
+     <el-alert v-if="result" :title="result" type="success" :closable="false" show-icon class="mail-result"/>
+     <h2 class="mail-test-heading">顾客的操作</h2><p>输入邮箱 → 收到六位验证码 → 验证后自动注册或登录 → 领取一次性 AI 次数。无需另设密码。</p><p>验证码 10 分钟有效，60 秒后可重发。验证码限次尝试，每个邮箱每小时最多发送 5 次。</p><p>用户端默认英文，中文界面发送中文验证码邮件。当前配置用于验证码和测试邮件。</p>
     </div>
    </aside>
   </div>
-  <SocialLoginSettings/>
+
+  <div v-if="config" v-show="activeSection==='gift'" class="gift-wrap">
+   <div class="panel mail-panel gift-panel">
+    <div class="gift-heading"><span class="gift-icon" aria-hidden="true">✦</span><div><h2>注册赠送次数</h2></div><span class="gift-status" :class="{'is-on':config.signup_credits>0}">{{ config.signup_credits>0?'赠送已开启':'赠送已关闭' }}</span></div>
+    <p>每个邮箱首次验证成功后，一次性领取 AI 创作次数。</p>
+    <el-form label-position="top" :disabled="busy" @submit.prevent="saveRegistration">
+     <el-form-item label="新账号赠送额度"><div class="gift-amount"><el-input-number v-model="signupCredits" :min="0" :max="1000" :precision="0" controls-position="right"/><span>次 / 账号</span></div></el-form-item>
+     <p class="gift-hint">{{ signupCredits===0?'设为 0 时不赠送次数，顾客仍可正常注册。':'修改只对新注册账号生效，已有账号额度不变。' }}</p>
+     <el-button native-type="submit" type="primary" :loading="busy" :disabled="!giftDirty||signupCredits===undefined">保存注册设置</el-button>
+    </el-form>
+    <div class="gift-rules">独立于月度订阅套餐 · 同一邮箱仅领取一次<br>生成失败或取消排队，会退还本次使用的次数。</div>
+   </div>
+  </div>
+
+  <div v-show="activeSection==='social'">
+   <SocialLoginSettings/>
+  </div>
  </section>
 </template>
 <style scoped>
-.mail-aside{display:grid;gap:24px;align-content:start}.gift-panel{background:linear-gradient(135deg,#f4f8ef,#fff 75%)}.gift-heading{display:flex;align-items:center;gap:12px}.gift-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#e5efdd;color:#52713e;font-size:24px}.gift-eyebrow{font-size:10px;letter-spacing:1.6px;color:#708362}.gift-heading h2{margin:4px 0 0}.gift-status{margin-left:auto;font-size:11px;color:#526b44;white-space:nowrap}.gift-amount{display:flex;align-items:center;gap:12px;color:#70806d;font-size:13px}.gift-amount .el-input-number{width:160px}.gift-panel .gift-hint{margin:-6px 0 20px}.gift-rules{margin-top:24px;padding-top:18px;border-top:1px solid #e4ebdd;font-size:12px;line-height:1.9;color:#7b8675}.mail-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:24px}.mail-panel{padding:26px}.notice{margin-bottom:20px}.mail-row{display:grid;grid-template-columns:150px 1fr;gap:20px}.help,.mail-panel p{font-size:13px;line-height:1.8;color:#6a7e71}.mail-panel h2{font-size:17px;margin-top:0}.mail-panel .mail-test-heading{margin-top:34px}.mail-result{margin-top:18px}.mail-panel a{font-size:13px;color:#196967}.mail-panel .el-checkbox{margin-bottom:18px}@media(max-width:1050px){.mail-layout{grid-template-columns:1fr}}@media(max-width:500px){.mail-row{grid-template-columns:1fr}}
+.mail-page{display:grid;gap:16px;min-width:0}
+.mail-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.mail-heading h1{margin:0 0 4px;font-size:24px;font-weight:700;color:var(--admin-ink)}
+.mail-heading .muted{margin:0;font-size:13px}
+.mail-tabs-bar{display:flex;align-items:center}
+.mail-segmented-tabs{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;padding:4px;border-radius:10px;background:#eef0f4;border:1px solid var(--admin-divider)}
+.mail-tab{min-height:34px;padding:6px 16px;border:0;border-radius:7px;background:transparent;color:var(--admin-secondary);font-size:13px;font-weight:500;transition:background-color 140ms ease,color 140ms ease,box-shadow 140ms ease}
+.mail-tab:hover{color:var(--admin-ink)}
+.mail-tab.is-active{background:var(--admin-surface);color:var(--brand-link);font-weight:650;box-shadow:0 1px 3px rgba(16,24,40,.08)}
+.mail-aside{display:grid;gap:20px;align-content:start}
+.gift-wrap{max-width:560px}
+.gift-panel{background:linear-gradient(135deg,#fef4e8,#fff 72%)}
+.gift-heading{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.gift-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#fde6c9;color:#d97706;font-size:22px}
+.gift-heading h2{margin:0}
+.gift-status{margin-left:auto;padding:3px 10px;border-radius:999px;background:#f3f4f6;font-size:12px;color:var(--admin-secondary);white-space:nowrap}
+.gift-status.is-on{background:var(--brand-teal-soft);color:var(--brand-link);font-weight:600}
+.gift-amount{display:flex;align-items:center;gap:12px;color:var(--admin-secondary);font-size:13px}
+.gift-amount .el-input-number{width:160px}
+.gift-panel .gift-hint{margin:-6px 0 20px}
+.gift-rules{margin-top:24px;padding-top:18px;border-top:1px solid var(--admin-divider);font-size:12px;line-height:1.9;color:var(--admin-secondary)}
+.mail-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:20px}
+.mail-panel{padding:24px}
+.notice{margin-bottom:4px}
+.mail-row{display:grid;grid-template-columns:150px 1fr;gap:20px}
+.help,.mail-panel p{font-size:13px;line-height:1.8;color:var(--admin-secondary)}
+.mail-panel h2{font-size:16px;margin-top:0;color:var(--admin-ink)}
+.mail-panel .mail-test-heading{margin-top:28px}
+.mail-result{margin-top:18px}
+.mail-panel a{font-size:13px;color:var(--brand-link)}
+.mail-panel .el-checkbox{margin-bottom:18px}
+@media(max-width:1050px){.mail-layout{grid-template-columns:1fr}}
+@media(max-width:500px){.mail-row{grid-template-columns:1fr}}
 </style>

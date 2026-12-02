@@ -1,19 +1,49 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {customerRequest,customerPage,startSocialLogin,socialReturnMessage} from '../storefront/customer-account.js';
+import {customerRequest,customerPage,startSocialLogin,socialReturnMessage,prototypeSocialNotice} from '../storefront/customer-account.js';
 import {credits} from '../storefront/ai-membership.js';
 import {aiRequest} from '../storefront/ai-service.js';
 
-test('social sign-in shows only configured providers and pending verification keeps email flow',()=>{
+test('social sign-in shows configured and prototype providers and pending verification keeps email flow',()=>{
  const guest={authenticated:false,signupCredits:8,emailEnabled:true};
- assert.doesNotMatch(customerPage(guest,{}),/data-customer-action="social-/);
+ const prototype=customerPage(guest,{});
+ assert.match(prototype,/social-instagram/);assert.match(prototype,/social-tiktok/);assert.match(prototype,/data-social-prototype="1"/);
+ assert.doesNotMatch(prototype,/social-google|social-facebook/);
  const page=customerPage({...guest,socialProviders:['google','facebook','unknown']},{});
  assert.match(page,/social-google/);assert.match(page,/social-facebook/);assert.doesNotMatch(page,/social-unknown/);
+ assert.equal(prototypeSocialNotice('instagram'),'Instagram sign-in is coming soon.');
+ assert.match(prototype,/title="Instagram sign-in is coming soon\."/);
  assert.match(page,/8 <span>AI creations/);
  const pending=customerPage({...guest,socialProviders:['google'],socialPending:{provider:'google',email:'a@example.com'}},{});
  assert.doesNotMatch(pending,/data-customer-action="social-google"/);assert.match(pending,/Verify your email once/);assert.match(pending,/cancel-social/);
  const disabled=customerPage({...guest,emailEnabled:false},{});
  assert.match(disabled,/type="submit" disabled/);assert.match(disabled,/Email sign-in is temporarily unavailable/);
+});
+
+test('login puts Google and Facebook first and Apple at the start of the icon row',()=>{
+ const page=customerPage({authenticated:false,signupCredits:1,emailEnabled:true,socialProviders:['google','facebook']},{});
+ const [wide,rest]=page.split('social-login-icons');
+ const providers=html=>Array.from(html.matchAll(/data-customer-action="social-([a-z]+)"/g),match=>match[1]);
+ assert.deepEqual(providers(wide),['google','facebook']);
+ assert.deepEqual(providers(rest),['apple','instagram','tiktok','pinterest']);
+ assert.match(wide,/social-login-button--wide social-login-button--facebook[^>]*aria-label="Continue with Facebook"/);
+ assert.match(rest,/social-login-button--icon social-login-button--apple[^>]*data-social-prototype="1"[^>]*title="Apple sign-in is coming soon\."/);
+ assert.doesNotMatch(page,/Sign in with Google|· Preview/);
+ assert.match(page,/Email me a code/);assert.match(page,/terms\.html/);assert.match(page,/privacy\.html/);
+ assert.equal(prototypeSocialNotice('apple'),'Apple sign-in is coming soon.');
+});
+
+test('login shows three interactive case examples and the configured welcome gift',()=>{
+ const page=customerPage({authenticated:false,signupCredits:10},{});
+ assert.equal([...page.matchAll(/class="account-showcase-slide/g)].length,3);
+ assert.equal([...page.matchAll(/<button type="button" class="account-showcase-case"/g)].length,3);
+ assert.match(page,/data-position="center" aria-label="Good times, to go\." aria-pressed="true"/);
+ assert.match(page,/account-showcase-slide is-active" aria-hidden="false"/);
+ assert.doesNotMatch(page,/account-showcase-controls|data-showcase-pause/);
+ assert.match(page,/<h2>Good times, to go\.<\/h2>/);
+ assert.match(page,/<h2>Make it yours\.<\/h2>/);
+ assert.match(page,/<h2>Pet pic\. Pop art\.<\/h2>/);
+ assert.match(page,/10 <span>AI creations/);
 });
 
 test('social start protects CSRF, limits return context and rejects non-provider redirects',async()=>{

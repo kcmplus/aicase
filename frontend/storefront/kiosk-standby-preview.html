@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>POPOMO Kiosk Standby — International Edition</title>
+  <style>
+    @font-face {
+      font-family: 'DM Sans';
+      src: url('./assets/v35/fonts/dm-sans-400.ttf') format('truetype');
+      font-weight: 400 900;
+      font-display: swap;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background: #f6f2eb;
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Hardware Kiosk Chassis (9:16 Portrait Touchscreen Proportion) */
+    .kiosk-chassis {
+      width: 540px;
+      height: 940px;
+      background: #0f2628;
+      border-radius: 46px;
+      padding: 13px;
+      box-shadow:
+        0 34px 72px rgba(15, 38, 40, 0.24),
+        0 8px 20px rgba(15, 38, 40, 0.12),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.22);
+      position: relative;
+    }
+
+    /* Top Camera / Sensor Dot in Bezel */
+    .kiosk-chassis::before {
+      content: '';
+      position: absolute;
+      top: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 44px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    /* Full-Bleed Brand Teal Screen */
+    .kiosk-screen {
+      width: 100%;
+      height: 100%;
+      border-radius: 34px;
+      background-color: #2ab5b7;
+      background-image:
+        radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.20) 0%, transparent 56%),
+        radial-gradient(rgba(15, 38, 40, 0.10) 1.2px, transparent 1.2px);
+      background-size: 100% 100%, 16px 16px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 36px 28px 20px;
+      border: 2px solid #09181a;
+    }
+
+    /* Top Brand Identity Block */
+    .kiosk-head {
+      text-align: center;
+      position: relative;
+      z-index: 4;
+    }
+    .kiosk-logo-wrap {
+      display: inline-block;
+      position: relative;
+      margin-bottom: 8px;
+    }
+    .kiosk-logo {
+      font-size: 68px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      line-height: 1;
+      color: #e44592;
+      paint-order: stroke fill;
+      -webkit-text-stroke: 11px #ffffff;
+      filter: drop-shadow(0 5px 0 rgba(15, 38, 40, 0.28));
+      user-select: none;
+    }
+    .kiosk-slogan {
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.20em;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(15, 38, 40, 0.18);
+      margin-bottom: 14px;
+    }
+    .kiosk-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 20px;
+      border-radius: 999px;
+      background: #e44592;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      border: 2px solid #0f2628;
+      box-shadow: 3px 3px 0 #0f2628;
+    }
+
+    /* Middle Stage Area: Left Language Dock + Center Showcase */
+    .kiosk-stage {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 8px 0;
+    }
+
+    /* Concentric Studio Halo Rings */
+    .stage-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      pointer-events: none;
+    }
+    .stage-ring--1 { width: 290px; height: 290px; }
+    .stage-ring--2 { width: 376px; height: 376px; border-style: dashed; border-color: rgba(255, 255, 255, 0.18); }
+
+    /* Left Native-Script Language Dock (Fixes "日本" & Chinese-written foreign labels) */
+    .lang-dock {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 8;
+      background: #fcf4e8;
+      border: 2px solid #0f2628;
+      border-radius: 20px;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 4px 4px 0 rgba(15, 38, 40, 0.28);
+      width: 68px;
+    }
+    .lang-btn {
+      height: 36px;
+      border-radius: 12px;
+      border: 1.5px solid #dfd3be;
+      background: #ffffff;
+      color: #0f2628;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      letter-spacing: 0.01em;
+    }
+    .lang-btn.is-active {
+      background: #e44592;
+      color: #ffffff;
+      border: 2px solid #0f2628;
+      box-shadow: 0 2px 0 #0f2628;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+    }
+
+    /* Center Case Showcase + Taped Polaroid */
+    .hero-composition {
+      position: relative;
+      margin-left: 34px;
+      width: 380px;
+      height: 430px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Subtle Peek Side Cases */
+    .side-case {
+      position: absolute;
+      width: 152px;
+      height: 300px;
+      border-radius: 30px;
+      border: 4.5px solid #0f2628;
+      background: #ffffff;
+      overflow: hidden;
+      box-shadow: 6px 10px 0 rgba(15, 38, 40, 0.26);
+      z-index: 2;
+    }
+    .side-case img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .side-case--left {
+      left: 16px;
+      top: 78px;
+      transform: rotate(-10deg);
+    }
+    .side-case--right {
+      right: 10px;
+      top: 76px;
+      transform: rotate(10deg);
+    }
+
+    /* Main Center Case with Crisp White Sticker Rim + Dark Bezel */
+    .main-case-wrap {
+      position: relative;
+      z-index: 5;
+      transform: rotate(1.5deg);
+    }
+    .main-case {
+      width: 204px;
+      height: 396px;
+      border-radius: 38px;
+      border: 6px solid #0f2628;
+      outline: 4px solid #ffffff;
+      background: #0f2628;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 22px 38px rgba(15, 38, 40, 0.34);
+    }
+    .main-case img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Realistic Camera Module */
+    .cam-island {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      width: 54px;
+      height: 54px;
+      border-radius: 15px;
+      background: rgba(252, 244, 232, 0.92);
+      border: 2px solid #0f2628;
+      box-shadow: 0 4px 10px rgba(15, 38, 40, 0.25);
+    }
+    .cam-island i {
+      position: absolute;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #3a5256 0%, #0f2628 65%);
+      border: 1.5px solid #ffffff;
+    }
+    .cam-island i:nth-child(1) { top: 6px; left: 6px; }
+    .cam-island i:nth-child(2) { bottom: 6px; left: 6px; }
+    .cam-island i:nth-child(3) { top: 17px; right: 6px; }
+    .cam-island b {
+      position: absolute;
+      top: 7px;
+      right: 10px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #f6d58e;
+    }
+    .cam-island--sm {
+      width: 38px;
+      height: 38px;
+      top: 10px;
+      left: 10px;
+      border-radius: 11px;
+    }
+    .cam-island--sm i { width: 11px; height: 11px; }
+    .cam-island--sm i:nth-child(1) { top: 4px; left: 4px; }
+    .cam-island--sm i:nth-child(2) { bottom: 4px; left: 4px; }
+    .cam-island--sm i:nth-child(3) { top: 12px; right: 4px; }
+
+    /* Taped Original Photo Polaroid (Top-Left of Case) */
+    .polaroid {
+      position: absolute;
+      top: 6px;
+      left: 2px;
+      z-index: 7;
+      width: 106px;
+      padding: 6px 6px 8px;
+      background: #ffffff;
+      border: 2px solid #0f2628;
+      border-radius: 10px;
+      box-shadow: 5px 6px 0 rgba(15, 38, 40, 0.32);
+      transform: rotate(-9deg);
+      text-align: center;
+    }
+    .polaroid::before {
+      content: '';
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-2deg);
+      width: 40px;
+      height: 13px;
+      background: rgba(252, 244, 232, 0.94);
+      border: 1px solid rgba(15, 38, 40, 0.2);
+    }
+    .polaroid img {
+      width: 100%;
+      height: 98px;
+      object-fit: cover;
+      border-radius: 5px;
+      display: block;
+    }
+    .polaroid span {
+      display: block;
+      margin-top: 5px;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #0f2628;
+    }
+
+    /* Spark Arrow Pill Between Polaroid & Case */
+    .spark-arrow {
+      position: absolute;
+      top: 44px;
+      left: 98px;
+      z-index: 8;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #e44592;
+      color: #ffffff;
+      border: 2px solid #0f2628;
+      box-shadow: 2px 2px 0 #0f2628;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 900;
+    }
+
+    /* Floating Result Style Tag */
+    .case-style-tag {
+      position: absolute;
+      bottom: 16px;
+      right: -22px;
+      z-index: 8;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: #fcf4e8;
+      color: #0f2628;
+      border: 2px solid #0f2628;
+      box-shadow: 3px 3px 0 #0f2628;
+      font-size: 11.5px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .case-style-tag b {
+      color: #e44592;
+    }
+
+    /* Bottom Dock: Primary CTA + Scan Card + Telemetry */
+    .kiosk-foot {
+      position: relative;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Tactile Neo-Pop Primary Touchscreen Button */
+    .kiosk-cta {
+      width: 100%;
+      height: 70px;
+      border-radius: 20px;
+      background: #e44592;
+      color: #ffffff;
+      border: 2.5px solid #0f2628;
+      box-shadow:
+        0 6px 0 #0f2628,
+        inset 0 2px 0 rgba(255, 255, 255, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+    }
+    .kiosk-cta-arrow {
+      display: inline-grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      font-size: 18px;
+    }
+
+    /* Warm Cream Scan-to-Phone & Live Queue Card */
+    .scan-card {
+      background: #fcf4e8;
+      border: 2px solid #0f2628;
+      border-radius: 20px;
+      padding: 12px 14px;
+      box-shadow: 4px 4px 0 rgba(15, 38, 40, 0.26);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .qr-box {
+      width: 60px;
+      height: 60px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1.5px solid #0f2628;
+      padding: 6px;
+      display: grid;
+      place-items: center;
+    }
+    .qr-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .scan-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .scan-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #0f2628;
+      margin-bottom: 4px;
+      letter-spacing: -0.01em;
+    }
+    .scan-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: #4b6366;
+      margin-bottom: 6px;
+    }
+    .scan-sub strong {
+      color: #0f2628;
+      font-weight: 900;
+    }
+    .queue-bar {
+      width: 100%;
+      max-width: 210px;
+      height: 6px;
+      border-radius: 999px;
+      background: #e5dac8;
+      overflow: hidden;
+    }
+    .queue-fill {
+      width: 68%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #30b7b9, #e44592);
+    }
+    .status-btn {
+      flex-shrink: 0;
+      height: 42px;
+      padding: 0 16px;
+      border-radius: 13px;
+      background: #30b7b9;
+      color: #ffffff;
+      border: 2px solid #0f2628;
+      box-shadow: 0 3px 0 #0f2628;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+    }
+
+    /* Bottom Hardware Telemetry Bar */
+    .telemetry {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 4px 0;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: rgba(255, 255, 255, 0.94);
+    }
+    .telemetry-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .dot-online {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #7ef7b8;
+      box-shadow: 0 0 8px rgba(126, 247, 184, 0.9);
+    }
+  </style>
+</head>
+<body>
+  <div class="kiosk-chassis" id="kiosk">
+    <div class="kiosk-screen">
+      <!-- Top Brand Identity -->
+      <header class="kiosk-head">
+        <div class="kiosk-logo-wrap">
+          <div class="kiosk-logo">POPOMO</div>
+        </div>
+        <p class="kiosk-slogan">A MOMENT. ALWAYS WITH YOU.</p>
+        <div class="kiosk-badge">✦ AI × DIY CASE STATION</div>
+      </header>
+
+      <!-- Middle Stage: Left Native Language Dock + Center Showcase -->
+      <div class="kiosk-stage">
+        <span class="stage-ring stage-ring--1" aria-hidden="true"></span>
+        <span class="stage-ring stage-ring--2" aria-hidden="true"></span>
+
+        <aside class="lang-dock" aria-label="Language switcher">
+          <div class="lang-btn is-active">EN</div>
+          <div class="lang-btn">中文</div>
+          <div class="lang-btn">日本語</div>
+          <div class="lang-btn">한국어</div>
+        </aside>
+
+        <div class="hero-composition">
+          <div class="side-case side-case--left" aria-hidden="true">
+            <img src="./assets/ai-styles/3d.png" alt="">
+            <span class="cam-island cam-island--sm"><i></i><i></i><i></i></span>
+          </div>
+
+          <div class="side-case side-case--right" aria-hidden="true">
+            <img src="./assets/v35/inspiration/2.webp" alt="">
+            <span class="cam-island cam-island--sm"><i></i><i></i><i></i></span>
+          </div>
+
+          <figure class="polaroid">
+            <img src="./assets/ai-styles/pets-original.png" alt="Original photo">
+            <span>YOUR PHOTO</span>
+          </figure>
+          <span class="spark-arrow" aria-hidden="true">→</span>
+
+          <div class="main-case-wrap">
+            <div class="main-case">
+              <img src="./assets/ai-styles/pets-anime.png" alt="AI Pet Anime Case">
+              <span class="cam-island" aria-hidden="true"><i></i><i></i><i></i><b></b></span>
+            </div>
+            <span class="case-style-tag"><b>✦</b> AI PET ANIME</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom CTA + Scan Card + Station Telemetry -->
+      <footer class="kiosk-foot">
+        <div class="kiosk-cta">
+          <span>TAP TO CREATE YOUR CASE</span>
+          <span class="kiosk-cta-arrow">→</span>
+        </div>
+
+        <div class="scan-card">
+          <div class="qr-box" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="#0f2628">
+              <path d="M2 2h11v11H2V2zm2.5 2.5v6h6v-6h-6zM6 6h3v3H6V6zm17-4h11v11H23V2zm2.5 2.5v6h6v-6h-6zM27 6h3v3h-3V6zM2 23h11v11H2V23zm2.5 2.5v6h6v-6h-6zM6 27h3v3H6v-3z"/>
+              <rect x="16" y="2" width="3" height="3"/><rect x="16" y="8" width="3" height="5"/>
+              <rect x="2" y="16" width="5" height="3"/><rect x="10" y="16" width="4" height="3"/>
+              <rect x="16" y="16" width="4" height="4" fill="#e44592" rx="1"/>
+              <rect x="23" y="16" width="4" height="3"/><rect x="30" y="16" width="4" height="3"/>
+              <rect x="16" y="23" width="3" height="5"/><rect x="22" y="22" width="4" height="4"/>
+              <rect x="29" y="22" width="5" height="3"/><rect x="22" y="29" width="5" height="5"/>
+              <rect x="30" y="28" width="4" height="6"/><rect x="16" y="31" width="4" height="3"/>
+            </svg>
+          </div>
+          <div class="scan-info">
+            <div class="scan-title">OR SCAN TO DESIGN ON PHONE</div>
+            <div class="scan-sub">Printing now: <strong>#1088 (68%)</strong></div>
+            <div class="queue-bar"><div class="queue-fill"></div></div>
+          </div>
+          <div class="status-btn">STATUS ↗</div>
+        </div>
+
+        <div class="telemetry">
+          <span>STATION · ST-001</span>
+          <span class="telemetry-right"><i class="dot-online"></i> ONLINE · READY IN 3 MIN</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+</body>
+</html>

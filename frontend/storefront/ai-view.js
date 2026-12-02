@@ -78,16 +78,35 @@ function generationProgress(job){
  </section>`;
 }
 function renderResultDialog(job,saved,busy,ui){
- const ready=job.status==='ready',hasResult=ready&&Boolean(job.resultPhoto),expired=ready&&job.imageExpired&&!hasResult;
+ const ready=job.status==='ready',active=['queued','generating'].includes(job.status),hasResult=ready&&Boolean(job.resultPhoto),expired=ready&&job.imageExpired&&!hasResult;
  const title=expired?'Your saved image has expired.':hasResult?'Your AI creation':ready?'Loading your image…':'Creating your new look';
  const disabled=busy?'disabled':'';
- return `<section class="studio-flow studio-render-flow" data-render-status="${esc(job.status)}"><dialog class="studio-render-dialog" aria-labelledby="studio-render-title">
-  <header class="studio-render-header"><h2 id="studio-render-title" tabindex="-1" autofocus>AI Studio</h2><a href="#choose" class="studio-render-close" aria-label="${esc(t('Close AI Studio'))}">${icon('close',22)}</a></header>
-  <div class="studio-render-body"><h1>${title}</h1><p class="studio-render-style">${esc(localized(saved))} / ${esc(localized(saved,'styleName'))}</p>
-   ${expired?'<div class="studio-render-expired" role="status"><h2>Image retention period ended</h2><p>The saved image has expired. You can create a new look from your original photo.</p></div>':`<button type="button" class="studio-render-image" data-ai-photo="${hasResult?'after':'original'}" aria-label="${esc(t('Enlarge photo'))}">${imageTag(hasResult?job.resultPhoto:job.photo,{alt:hasResult?'Your AI image':'Your original photo',sizes:'(max-width: 760px) 100vw, 650px',loading:'eager'})}</button>`}
-   ${!hasResult&&!expired?generationProgress(job):''}
-   ${hasResult?`<div class="studio-render-actions"><button type="button" class="button studio-render-again" data-ai-action="retry" ${disabled}>Generate again</button><button type="button" class="button studio-render-apply" data-ai-action="apply" ${disabled}>${busy&&ui.busyAction==='apply'?'Applying your look…':'Use AI image'} ${icon('arrow',18)}</button></div>`:expired?`<button type="button" class="button studio-render-apply" data-ai-action="retry" ${disabled}>Create a new look</button>`:job.status==='queued'?`<button type="button" class="text-button studio-render-cancel" data-ai-action="cancel" ${disabled}>Cancel & return generation</button>`:ready?`<button type="button" class="text-button" data-ai-action="refresh" ${disabled}>Reload my image</button>`:''}
-   ${ui.error?`<p class="studio-inline-error" role="alert">${esc(ui.error)}</p>`:''}
+ // A finished render opens in Compare so the before/after is visible without an extra tap.
+ const mode=hasResult?(['pair','compare','case'].includes(ui.mode)?ui.mode:'compare'):'pair';
+ const compare=Math.max(0,Math.min(100,Number.isFinite(Number(ui.compare))?Number(ui.compare):50));
+ const caseDesign=hasResult?makePersonalDesign({source:'photo',photo:job.resultPhoto,effect:'original',intensity:0,zoom:100,x:50,y:50,addedArtwork:[]}):null;
+ return `<section class="studio-flow studio-render-flow" data-render-status="${esc(job.status)}"><dialog class="studio-render-dialog" data-split="1" aria-labelledby="studio-render-title">
+  <div class="studio-render-split">
+   <section class="studio-render-stage-col" aria-label="Style example preview">
+    ${hasResult?`<div class="studio-render-tabs" role="group" aria-label="${esc(t('Preview view'))}">${[['pair','AI result'],['compare','Compare'],['case','On your case']].map(([value,label])=>`<button type="button" data-ai-view="${value}" aria-pressed="${mode===value}">${t(label)}</button>`).join('')}</div>`:''}
+    ${expired?'<div class="studio-render-expired" role="status"><h2>Image retention period ended</h2><p>The saved image has expired. You can create a new look from your original photo.</p></div>':`<div class="studio-render-stage">
+     <div data-ai-pane="pair" ${hasResult&&mode!=='pair'?'hidden':''}>
+      ${active?`<div class="v35-gen-visual"><button type="button" class="studio-render-image is-generating v35-gen-card" data-ai-photo="original" aria-label="${esc(t('Enlarge photo'))}">${imageTag(job.photo,{alt:'Your original photo',sizes:'(max-width: 760px) 100vw, 480px',loading:'eager'})}<span class="v35-gen-beam" aria-hidden="true"></span></button><div class="v35-gen-case-outline" aria-hidden="true"><span class="v35-demo-camera"><i></i><i></i><i></i></span></div></div>`:`<div class="v35-res-pair"><div class="v35-res-art"><button type="button" class="studio-render-image" data-ai-photo="after" aria-label="${esc(t('Enlarge photo'))}">${imageTag(hasResult?job.resultPhoto:job.photo,{alt:hasResult?'Your AI image':'Your original photo',sizes:'(max-width: 760px) 100vw, 480px',loading:'eager'})}</button><button type="button" class="v35-res-polaroid-mini" data-ai-photo="original" aria-label="${esc(t('Original'))}">${imageTag(job.photo,{alt:'',sizes:'64px'})}<span>${t('Original')}</span></button></div>${hasResult?`<div class="v35-demo-phone"><span class="v35-demo-camera"><i></i><i></i><i></i></span>${imageTag(job.resultPhoto,{alt:'',sizes:'200px'})}</div>`:''}</div>`}
+     </div>
+     ${hasResult?`<div class="studio-compare-pane" data-ai-pane="compare" ${mode!=='compare'?'hidden':''}><div class="studio-compare-image" style="--reveal:${compare}%">${imageTag(job.resultPhoto,{alt:'Your AI result',loading:'eager'})}<div class="studio-compare-original">${imageTag(job.photo,{alt:'Your original photo',loading:'eager'})}</div><span class="studio-compare-divider" aria-hidden="true"><span>↔</span></span><span class="studio-compare-before">${t('Original')}</span><span class="studio-compare-after">${t('AI result')}</span></div><label class="studio-compare-control" for="ai-compare-range"><span>${t('Drag to compare')}</span><input id="ai-compare-range" type="range" min="0" max="100" value="${compare}" aria-label="Original photo visibility" aria-valuetext="${compare}%" data-ai-compare></label></div>
+     <div class="studio-case-pane" data-ai-pane="case" ${mode!=='case'?'hidden':''}><span class="studio-case-star" aria-hidden="true">✦</span><div class="studio-case-model">${phone(caseDesign,job.model).replace(/aria-label="[^"]*"/,`aria-label="${esc(job.model+' · '+t('Phone case preview'))}"`).replace('alt="你上传的设计照片"',`alt="${esc(t('Your AI image'))}"`)}</div><div class="studio-case-copy"><strong>${esc(job.model)}</strong><span>${t('Made a little more you.')}</span></div><p class="studio-case-note">${t('Template preview · Print alignment pending confirmation')}</p></div>`:''}
+    </div>`}
+   </section>
+   <div class="studio-render-body">
+    <header class="studio-render-header"><span class="studio-render-pill ${hasResult?'is-ready':''}">${hasResult?`✓ ${t('Generation complete')}`:`✦ ${t('Generating AI look…')}`}</span><a href="#choose" class="studio-render-close" aria-label="${esc(t('Close AI Studio'))}">${icon('close',20)}</a></header>
+    <h1 id="studio-render-title" tabindex="-1" autofocus>${title}</h1>
+    <p class="studio-render-style">${esc(localized(saved))} / ${esc(localized(saved,'styleName'))}</p>
+    ${!hasResult&&!expired?generationProgress(job):''}
+    <div class="studio-render-foot">
+     ${hasResult?`<div class="studio-render-actions"><button type="button" class="button studio-render-apply" data-ai-action="apply" ${disabled}>${busy&&ui.busyAction==='apply'?'Applying your look…':'Use AI image'} ${icon('arrow',18)}</button><div class="studio-render-sub"><button type="button" class="button studio-render-again" data-ai-action="retry" ${disabled}>${t('Generate again')}</button><button type="button" class="text-button" data-ai-action="change-style" ${disabled}>${t('Try another style with this photo')} →</button></div></div>`:expired?`<button type="button" class="button studio-render-apply" data-ai-action="retry" ${disabled}>Create a new look</button>`:job.status==='queued'?`<button type="button" class="text-button studio-render-cancel" data-ai-action="cancel" ${disabled}>${t('Cancel & return generation')}</button>`:ready?`<button type="button" class="text-button" data-ai-action="refresh" ${disabled}>Reload my image</button>`:''}
+     ${ui.error?`<p class="studio-inline-error" role="alert">${esc(ui.error)}</p>`:''}
+    </div>
+   </div>
   </div></dialog>${photoDialog(job,saved)}</section>`;
 }
 
