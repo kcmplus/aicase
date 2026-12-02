@@ -83,7 +83,7 @@ test('shell menu updates its expanded state and restores focus when closed',()=>
  const classes=new Set();
  const originalDocument=globalThis.document;
  globalThis.document={body:{classList:{add:value=>classes.add(value),remove:value=>classes.delete(value)}}};
- const root={querySelector(selector){return selector==='#v35-menu'?menu:opener;},addEventListener(type,fn){listeners[type]=fn;},removeEventListener(type){delete listeners[type];}};
+ const root={querySelector(selector){return selector==='#v35-menu'?menu:selector==='[data-shell-menu]'?opener:null;},addEventListener(type,fn){listeners[type]=fn;},removeEventListener(type){delete listeners[type];}};
  const click=selector=>listeners.click({target:{closest(){return {matches(value){return value.split(',').includes(selector);},dataset:{}};}}});
  try{
   const cleanup=mountShell(root);
@@ -105,8 +105,10 @@ test('Works center filters the existing editable catalog, preserves bilingual se
  for(const lang of ['en-US','zh-CN']){
   const all=worksPage({works:designs,preview,lang});
   for(const work of designs)assert.match(all,new RegExp(`href="#work\\?id=${work.id}"`));
-  assert.doesNotMatch(all,/id="v35-work-search"|v35-works-toolbar/);assert.match(all,/role="status"/);assert.match(all,/v35-community-grid/);assert.match(all,/href="#my-designs"/);
+  assert.doesNotMatch(all,/id="v35-work-search"|v35-works-toolbar/);assert.match(all,/role="status"/);assert.match(all,/v35-community-grid/);assert.match(all,/href="#my-designs"/);assert.match(all,/v35-works-tabs/);assert.match(all,/role="tablist"/);
  }
+ const masonry=worksPage({works:designs,preview,params:new URLSearchParams({category:'graphic',layout:'masonry'})});
+ assert.match(masonry,/v35-community-grid is-masonry/);assert.match(masonry,/data-layout="masonry"/);assert.match(masonry,/aria-label="Masonry layout" aria-current="page"/);assert.doesNotMatch(masonry,/data-template="bloom"/);
 });
 test('Work details resolve only available template ids and lead to the real editor without simulated orders',()=>{
  const html=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'popomo-bloom'})});
@@ -114,6 +116,16 @@ test('Work details resolve only available template ids and lead to the real edit
  assert.doesNotMatch(html,/sessionStorage|data-like|data-use="print"|quantity/);
  const missing=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'unpublished-customer-photo'})});
  assert.match(missing,/Design not found/);assert.doesNotMatch(missing,/data-template|href="#choose/);
+});
+test('Works center preview collection has 28 unique designs without adding mock designs to the editor',()=>{
+ const html=worksPage({works:designs,preview});
+ assert.equal((html.match(/class="v35-community-card"/g)||[]).length,28);
+ assert.equal(new Set([...html.matchAll(/data-template="([^"]+)"/g)].map(match=>match[1])).size,28);
+ assert.equal(designs.length,6);
+ const filtered=worksPage({works:designs,preview,params:new URLSearchParams({category:'cute',layout:'masonry'})});
+ assert.match(filtered,/data-template="cats"/);assert.doesNotMatch(filtered,/View all designs|v35-work-filter-note/);
+ const sample=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'cats'})});
+ assert.match(sample,/data-template="cats"/);assert.match(sample,/Preview only/);assert.doesNotMatch(sample,/href="#choose/);
 });
 test('Tutorial and about retain real destinations and explain the current printing boundaries in both languages',()=>{
  for(const lang of ['en-US','zh-CN']){
@@ -262,7 +274,8 @@ test('saved design, payment page and order receipt render shared statuses from s
      }
      assert.match(html,/<h1>Order details<\/h1>/);
      assert.match(html,new RegExp(`<span class="checkout-status">${label}</span>`));
-     assert.doesNotMatch(html,/class="order-progress|PRINT PROGRESS|progress below/);
+     if(order.progress)assert.match(html,/class="order-progress|PRINT PROGRESS/);
+     else assert.doesNotMatch(html,/class="order-progress|PRINT PROGRESS|progress below/);
      assert.equal((html.match(/id="pickup-station-panel"/g)||[]).length,1);
     }
 
@@ -759,7 +772,7 @@ async function qaOrdersNavigation(){
   loadOrderHistory:async({request,page,filter,search,initial})=>initial||request('?page='+page+'&status='+filter+'&q='+encodeURIComponent(search)),
   URLSearchParams,location:{hash:'#orders'},navigationId:0,
   syncAIAccount:()=>new Promise(resolve=>identity.push(resolve)),
-  workspace:{active:true},customerUI:{},clearTimeout:()=>{},
+  workspace:{active:true},customerUI:{},clearTimeout:()=>{},mockPrint:false,
   stopPaymentPolling:()=>{},syncStationFinder:()=>{},paymentPollCount:0,paymentLoading:false,
   orderFilter:'all',orderSearch:'',orderCounts:null,
   orderLoading:false,orderError:'',orderRows:[],orderHasMore:false,
@@ -1036,7 +1049,7 @@ test('photo fit survives save/restore and uses matching cover/contain geometry',
 test('prototype checkout dock preserves consent, loading, fulfillment and availability gates',async()=>{
  const source=await readFile(new URL('../storefront/simple-app.js',import.meta.url),'utf8');
  const declarations=['checkoutDesignCard','checkoutDock','checkoutPage'].map(name=>appFunction(source,name)).join('\n');
- const base={checkoutDraft:{quantity:1,fulfillmentType:'pickup',pass:{source:'photo',model:'Synthetic phone',caseMaterial:'standard'}},orderBook:{orders:{}},locale:()=> 'en-US',
+ const base={mockPrint:false,localPreview:false,checkoutDraft:{quantity:1,fulfillmentType:'pickup',pass:{source:'photo',model:'Synthetic phone',caseMaterial:'standard'}},orderBook:{orders:{}},locale:()=> 'en-US',
   PRINT_PRICE:'$12.34',PRINT_AVAILABLE:true,paymentConfig:{available:true,provider:'stripe',mode:'live'},paymentError:'',paymentLoading:false,passBusy:false,
   providerName:()=> 'Stripe',money:()=> '12.34',esc,caseMaterialLabel,phoneColorName,passPreview:()=>'<div class="phone-case"></div>',passName:()=> 'My design',arrow:()=> '→',
   courierAddressForm:()=>'<form id="courier-address-form"></form>',pickupStationPanel:()=>'',pickupCheckoutReady:()=>true,singlePrintNotice:()=>'',deliveryOptions:()=>'',deliveryLabel:()=> 'Courier delivery',scannedStation:null,
@@ -1204,7 +1217,7 @@ test('scoped checkout needs fresh stock for the exact scanned device, without re
  const source=await readFile(new URL('../storefront/simple-app.js',import.meta.url),'utf8');
  const scope={shop_id:'351',device_id:'789'},context={key:'checkout',scope};
  const state={key:'checkout',error:false,busy:false,loadedAt:Date.now(),rows:[{...scope,availability:'available',coordinates:null}]};
- const ready=(changes={},ctx=context)=>vm.runInNewContext(appFunction(source,'pickupCheckoutReady')+';pickupCheckoutReady()', {pickupContext:()=>ctx,stationFinder:{state:{...state,...changes}}});
+ const ready=(changes={},ctx=context)=>vm.runInNewContext(appFunction(source,'pickupCheckoutReady')+';pickupCheckoutReady()', {mockPrint:false,pickupContext:()=>ctx,stationFinder:{state:{...state,...changes}}});
  assert.equal(ready(),true);
  for(const changes of [{error:true},{busy:true},{loadedAt:Date.now()-61000},{key:'old'},{rows:[]},{rows:[{...scope,availability:'out_of_stock'}]},{rows:[{...scope,device_id:'999',availability:'available'}]},{rows:[{...scope,shop_id:'999',availability:'available'}]}])assert.equal(ready(changes),false);
  assert.equal(ready({}, {key:'checkout'}),true);

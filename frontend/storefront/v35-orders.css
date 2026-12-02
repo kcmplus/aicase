@@ -1,7 +1,7 @@
 /* V35 checkout.css / checkout-theme.css, adapted to server-backed order controls.
    Consent, channel errors and station controls remain in flow above the payment dock. */
 body:is([data-v35-route="checkout"],[data-v35-route="orders"],[data-v35-route="payment"],[data-v35-route="pass"]) {
-  --ink:#100519; --muted:#786785; --line:#dfcceb; background:#faf6ff; color:var(--ink);
+  --ink:#100519; --muted:#786785; --line:#dfcceb; color:var(--ink);
 }
 .v35-checkout,.v35-orders {max-width:1050px;margin:auto;padding:32px 28px 72px;overflow-wrap:anywhere}
 .v35-checkout .ai-heading,.v35-orders .ai-heading {text-align:left;margin:24px 0 28px}
@@ -161,9 +161,11 @@ body.order-success-open{overflow:hidden}
 .v35-orders .orders-refresh button{font-size:12px;color:#786785;min-height:30px;padding:4px 0}
 .v35-orders .order-list{display:grid;gap:16px}
 .v35-orders .order-row{display:block;padding:0;border:1px solid #dfcceb;border-radius:13px;background:white;overflow:hidden;box-shadow:none}
+.v35-orders .order-row.is-active-order{border-color:#b764e7;box-shadow:0 8px 28px #6f219010}
 .v35-orders .order-card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:15px 16px;border-bottom:1px solid #dfcceb;background:#f0e4fa;font-size:14px;line-height:1.5}
 .v35-orders .order-card-header>span:first-child{min-width:0}
 .v35-orders .order-card-header strong{display:block;margin-top:5px;font-weight:500;overflow-wrap:anywhere}
+.v35-orders .order-current-kicker{display:block;margin-bottom:6px;color:#7021b0;font-size:11px;font-weight:700;letter-spacing:.1em}
 .v35-orders .order-status-badge{flex-shrink:0;max-width:47%;border-radius:24px;background:#ebd6fa;padding:6px 9px;color:#7826b5;line-height:1.5;font-size:13px}
 .v35-orders .order-card-content{display:grid;grid-template-columns:76px minmax(0,1fr);gap:18px 14px;padding:20px 16px 16px;align-items:center}
 .v35-orders .order-cover{display:flex;align-items:center;justify-content:center;width:76px;height:106px;padding:8px;border:0;border-radius:9px;background:#f0e5fa;overflow:hidden}
@@ -192,7 +194,7 @@ body[data-v35-route="orders"] .v35-footer{display:none}
 @media(max-width:360px){.v35-orders{width:calc(100% - 28px)}.v35-orders .orders-tabs{gap:1px}.v35-orders .orders-tabs button{font-size:13px;padding:0 8px;gap:3px}.v35-orders .order-card-header{font-size:12px;padding:12px}.v35-orders .order-status-badge{font-size:12px;max-width:48%}.v35-orders .order-card-content{padding:15px 12px;grid-template-columns:58px minmax(0,1fr);gap:14px 10px}.v35-orders .order-cover{width:58px;height:88px;padding:7px}.v35-orders .order-card-info h2{font-size:15px}.v35-orders .order-card-info p,.v35-orders .order-delivery-tag,.v35-orders .order-card-info time{font-size:12px}}
 
 /* Saved orders share the checkout card rhythm, without the legacy editor gutters. */
-.v35-order-detail{width:calc(100% - 40px);max-width:900px;padding:14px 0 60px}
+.v35-order-detail{width:calc(100% - 40px);max-width:1100px;padding:14px 0 60px}
 .v35-order-detail .ai-heading{margin:14px 0 24px}
 .v35-order-detail .ai-heading>.back-link{display:inline-flex;align-items:center;min-height:44px;margin-bottom:18px;color:#100519;font-size:15px}
 .v35-order-detail .ai-heading h1{font-size:clamp(28px,5vw,38px);margin:0;line-height:1.25}
@@ -209,4 +211,13 @@ body[data-v35-route="orders"] .v35-footer{display:none}
 .v35-order-detail .payment-receipt{margin-top:14px}
 .v35-order-detail .payment-receipt summary{font-size:15px}
 body[data-v35-route="payment"]:has(.v35-order-detail) .v35-footer{display:none}
+@media(min-width:761px){
+ .v35-order-detail .ai-order-layout{grid-template-columns:minmax(280px,.78fr) minmax(430px,1.22fr);gap:24px}
+ .v35-order-detail .checkout-preview{display:block;padding:0 0 22px;position:sticky;top:20px}
+ .v35-order-detail .checkout-preview>.checkout-case{height:420px;width:100%;margin:0 0 22px;padding:28px;border-radius:0;background:#efe3fa}
+ .v35-order-detail .checkout-preview>.checkout-case>.phone-case{height:100%;width:auto;max-width:100%}
+ .v35-order-detail .checkout-preview>.checkout-design-copy{padding:0 22px}
+ .v35-order-detail .checkout-preview>.checkout-design-copy h2{font-size:20px}
+}
+@media(max-width:760px){.v35-order-detail .ai-order-card{order:-1}.v35-order-detail .checkout-preview{order:2}.v35-order-detail .ai-heading{margin-bottom:18px}}
 @media(max-width:360px){.v35-order-detail{width:calc(100% - 28px)}.v35-order-detail .ai-order-card{padding:14px}.v35-order-detail .device-fulfillment{padding:14px}}

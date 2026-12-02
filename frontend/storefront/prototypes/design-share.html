@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>POPOMO · 设计分享预览</title>
+  <style>
+    @font-face{font-family:DM Sans;src:url(../assets/v35/fonts/dm-sans-400.ttf)}
+    @font-face{font-family:DM Sans;src:url(../assets/v35/fonts/dm-sans-800.ttf);font-weight:800}
+    :root{--ink:#170f24;--muted:#675d73;--purple:#6d26c1;--line:#e7dcef;--paper:#fcfaff;color-scheme:light}
+    *,*::before,*::after{box-sizing:border-box}
+    [hidden]{display:none!important}
+    body{margin:0;min-height:100dvh;color:var(--ink);font:16px/1.5 "DM Sans","Microsoft YaHei",sans-serif;background:#f3eafa url(../assets/v35/backgrounds/bg-ss1-h1-.webp) center top/cover fixed}
+    button,a,input{font:inherit}
+    button,a{-webkit-tap-highlight-color:transparent}
+    button{cursor:pointer}
+    button:disabled{cursor:default;opacity:.62}
+    a{color:var(--purple)}
+    :focus-visible{outline:3px solid #8741d4;outline-offset:4px}
+    .top{width:min(1100px,calc(100% - 40px));margin:24px auto 0;min-height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border:1px solid #fff;border-radius:14px;background:#ffffffbc}
+    .mark{color:var(--ink);font-size:32px;font-weight:800;font-style:italic;letter-spacing:-.07em;line-height:1}
+    .mark b{color:#a234fd}
+    .preview-label{font-size:13px;color:var(--muted)}
+    .shelf{width:min(1100px,calc(100% - 40px));margin:48px auto 64px}
+    .eyebrow{margin:0 0 6px;color:var(--purple);font-size:14px;font-weight:800;letter-spacing:.02em}
+    h1,h2,p{margin-top:0}
+    h1{margin-bottom:8px;font-size:clamp(32px,5vw,54px);line-height:1.1;letter-spacing:-.055em}
+    .muted{color:var(--muted)}
+    .count{margin-bottom:20px;font-size:14px}
+    .card{max-width:350px;background:#fbf7ff;border:1px solid #fff;border-radius:19px;overflow:hidden;box-shadow:0 12px 34px #36204b18}
+    .art-stage{position:relative;display:grid;place-items:center;min-height:284px;padding:27px 0 25px;background:radial-gradient(ellipse at 48% 44%,#faf4ff 0,#e7d8f6 80%)}
+    .phone{display:block;width:113px;height:auto;filter:drop-shadow(8px 13px 12px #30254046)}
+    .card-tools{position:absolute;top:12px;right:12px;display:flex;gap:8px}
+    .chip,.status{display:inline-flex;align-items:center;gap:6px;border:1px solid #fff;border-radius:9px;padding:6px 10px;color:var(--ink);background:#fcfaff;font-size:13px;font-weight:800}
+    .chip{min-height:44px;color:var(--purple);box-shadow:0 3px 10px #41235914}
+    .chip:hover{background:#f3e7ff}
+    .delete-chip{justify-content:center;width:44px;padding:0;color:#50435b}
+    .delete-chip:hover{color:#a52142;background:#fff0f3}
+    .status{position:absolute;bottom:10px;left:11px;background:#30243d;color:white;border:0;font-size:12px}
+    .card-body{padding:15px}
+    .card-body h2{margin:0 0 4px;font-size:22px;letter-spacing:-.025em}
+    .card-body p{margin:0 0 14px;font-size:14px}
+    .card-actions,.image-actions,.confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .button{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:46px;border:1px solid transparent;border-radius:10px;padding:9px 14px;font-weight:800;text-align:center;text-decoration:none;color:var(--ink);background:#f2eaf9}
+    .button:hover:not(:disabled){background:#e9dcf5}
+    .button.primary{background:#782dd2;color:#fff}
+    .button.primary:hover:not(:disabled){background:#6621b9}
+    .button.outline{border-color:#e1d4eb;background:#fff}
+    .button.outline:hover:not(:disabled){background:#f6effb}
+    .button.dark{background:var(--ink);color:#fff}
+    .icon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+    dialog{width:min(820px,calc(100% - 40px));max-width:none;max-height:calc(100dvh - 32px);border:1px solid #fff;border-radius:22px;padding:0;background:var(--paper);color:var(--ink);box-shadow:0 24px 110px #24133745}
+    dialog::backdrop{background:#2214378a;backdrop-filter:blur(4px)}
+    .dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 22px;border-bottom:1px solid var(--line);background:var(--paper)}
+    .dialog-head h2{margin:0;font-size:21px;letter-spacing:-.03em}
+    .close{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--ink);font-size:23px;line-height:1}
+    .dialog-content{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1fr)}
+    .poster-side{display:grid;place-items:center;align-content:center;gap:10px;padding:22px 20px;background:#f0e7f8}
+    .poster{display:block;width:min(100%,310px);height:auto;aspect-ratio:4/5;border-radius:11px;background:#dcc2f8;box-shadow:0 12px 27px #3b20572e}
+    .poster-caption{margin:0;font-size:12px;color:var(--muted)}
+    .options{padding:22px;align-self:center}
+    .options h3{margin:0 0 5px;font-size:17px}
+    .options p{margin:0 0 12px;font-size:14px}
+    .image-actions{grid-template-columns:1.2fr 1fr}
+    .link-section{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+    .link-section .wide{width:100%}
+    .confirm-box{padding:12px;border:1px solid #e7d4fa;border-radius:12px;background:#f4ebfd}
+    .share-address{height:43px;width:100%;border:1px solid #d9c9e7;border-radius:8px;color:var(--ink);background:#fff;padding:0 9px;font-size:14px}
+    .manage-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:8px}
+    .text-button{padding:8px 0;border:0;background:none;color:var(--purple);font-weight:800;font-size:14px;text-underline-offset:4px;text-decoration:underline}
+    .manage-actions .text-button:last-child{margin-left:auto;color:var(--muted)}
+    .feedback{color:var(--purple);margin:12px 0 0!important;font-size:13px!important}
+    .feedback:empty{display:none}
+    .delete-dialog{width:min(425px,calc(100% - 32px))}
+    .delete-body{padding:24px}
+    .delete-mark{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#fceaf0;color:#a02140;margin-bottom:16px}
+    .delete-mark .icon{width:23px;height:23px}
+    .delete-body h2{margin-bottom:8px;font-size:23px;letter-spacing:-.04em}
+    .delete-body p{margin-bottom:12px}
+    .delete-note{font-size:14px}
+    .delete-body .confirm-actions{margin-top:20px}
+    .button.danger{background:#b42646;color:white}
+    .button.danger:hover:not(:disabled){background:#95203a}
+    .empty-card{max-width:350px;border:1px dashed #dbc2ec;border-radius:16px;padding:24px;background:#fcf7ffc9}
+    .empty-card p{margin-bottom:12px}
+    .friend{width:min(900px,calc(100% - 40px));margin:48px auto 64px}
+    .friend-card{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,5vw,54px);align-items:center;padding:clamp(20px,5vw,48px);border:1px solid #fff;border-radius:24px;background:#fbf8ff}
+    .friend-card h1{font-size:clamp(32px,5vw,56px);margin:0 0 12px}
+    .friend-card .poster{width:min(100%,345px);justify-self:center}
+    .return{display:inline-block;margin-top:16px;font-size:14px}
+    .expired{max-width:620px;margin:64px auto;padding:24px}
+    @media(max-width:620px){
+      .top,.shelf,.friend{width:calc(100% - 28px)}
+      .top{margin-top:14px;min-height:56px;padding:0 14px}
+      .mark{font-size:26px}
+      .shelf,.friend{margin-top:30px}
+      .card{max-width:360px}
+      dialog{position:fixed;inset:auto 0 0;width:100%;margin:0;max-height:94dvh;border-radius:20px 20px 0 0}
+      dialog.delete-dialog{inset:0;margin:auto;width:min(425px,calc(100% - 32px));border-radius:20px}
+      .dialog-head{padding:8px 14px;position:sticky;top:0;z-index:1}
+      .dialog-content,.friend-card{grid-template-columns:minmax(0,1fr)}
+      .poster-side{padding:13px 12px 10px;gap:6px}
+      .poster-side .poster{width:min(56vw,200px,31dvh)}
+      .options{padding:14px 14px max(18px,env(safe-area-inset-bottom))}
+      .link-section{margin-top:12px;padding-top:12px}
+      .friend-card .poster{width:min(100%,286px)}
+    }
+  </style>
+</head>
+<body>
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute">
+    <symbol id="icon-share" viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M6 11H4v10h16V11h-2"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13m-8 4v5m4-5v5"/></symbol>
+  </svg>
+  <header class="top">
+    <span class="mark" aria-label="POPOMO">POPOM<b>O</b></span>
+    <span class="preview-label" id="preview-label">交互原型</span>
+  </header>
+  <main class="shelf" id="owner">
+    <p class="eyebrow">你的专属收藏</p>
+    <h1>我的设计</h1>
+    <p class="muted count" id="design-count" role="status">1 个设计</p>
+    <article class="card" id="design-card">
+      <div class="art-stage">
+        <canvas class="phone" id="case-preview" width="430" height="825" role="img" aria-label="月亮图案的 iPhone 16 Pro 手机壳"></canvas>
+        <div class="card-tools">
+          <button class="chip" id="open-share" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-share"/></svg>分享</button>
+          <button class="chip delete-chip" id="open-delete" type="button" aria-label="删除设计" title="删除设计"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
+        </div>
+        <span class="status">私密草稿</span>
+      </div>
+      <div class="card-body">
+        <h2>我的专属设计</h2>
+        <p class="muted">iPhone 16 Pro <span id="link-indicator" hidden>· 分享链接已创建</span></p>
+        <div class="card-actions"><button class="button primary" disabled>打印</button><button class="button dark" disabled>编辑</button></div>
+      </div>
+    </article>
+    <section class="empty-card" id="empty-card" hidden>
+      <p>示例设计已删除。</p>
+      <button class="button outline" id="restore-demo" type="button">恢复示例</button>
+    </section>
+  </main>
+  <main class="friend" id="friend" lang="en-US" hidden>
+    <article class="friend-card" id="friend-card">
+      <canvas class="poster" id="friend-poster" width="1080" height="1350" role="img" aria-label="POPOMO share poster featuring a moon-themed phone case"></canvas>
+      <div>
+        <p class="eyebrow">Shared with you</p>
+        <h1>Check out my custom case.</h1>
+        <p class="muted">iPhone 16 Pro</p>
+        <a class="button primary" href="../?lang=en-US#choose?source=photo&amp;fresh=1">Design your own case</a>
+        <br><a class="return" href="./design-share.html?view=share">Back to the demo</a>
+      </div>
+    </article>
+    <section class="expired" id="expired" hidden>
+      <h1>This link is unavailable.</h1>
+      <p class="muted">This demo link may have been revoked or created in a different browser.</p>
+      <a class="return" href="./design-share.html?view=share">Back to the demo</a>
+    </section>
+  </main>
+  <dialog id="share-dialog" aria-labelledby="share-title">
+    <div class="dialog-head">
+      <h2 id="share-title">分享你的设计</h2>
+      <form method="dialog"><button class="close" aria-label="关闭分享面板">×</button></form>
+    </div>
+    <div class="dialog-content">
+      <div class="poster-side">
+        <canvas class="poster" id="poster" width="1080" height="1350" role="img" aria-label="带 POPOMO Logo、手机壳图案和英文文案的 4 比 5 分享图"></canvas>
+        <p class="poster-caption">1080 × 1350 · PNG</p>
+      </div>
+      <div class="options">
+        <h3>分享图片</h3>
+        <p class="muted">带 POPOMO Logo 的英文海报，适合发给好友。</p>
+        <div class="image-actions">
+          <button class="button primary" id="share-image" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#icon-share"/></svg>分享给好友</button>
+          <button class="button outline" id="save-image" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>保存图片</button>
+        </div>
+        <section class="link-section" aria-labelledby="link-title">
+          <h3 id="link-title">分享链接</h3>
+          <p class="muted">好友打开后可查看设计预览。原稿继续保存在你的设计里。</p>
+          <button class="button outline wide" id="create-link" type="button">创建分享链接</button>
+          <div class="confirm-box" id="publish-confirm" hidden>
+            <p>正式功能中，持有链接的人都能查看这张预览。</p>
+            <div class="confirm-actions"><button class="button outline" id="cancel-publish" type="button">取消</button><button class="button primary" id="publish" type="button">确认创建</button></div>
+          </div>
+          <div id="active-link" hidden>
+            <input class="share-address" id="link-address" readonly aria-label="本地演示链接">
+            <div class="manage-actions">
+              <button class="button outline" id="copy-link" type="button">复制链接</button>
+              <a class="text-button" id="view-link" target="_blank" rel="noopener">好友视角</a>
+              <button class="text-button" id="revoke" type="button">撤销链接</button>
+            </div>
+          </div>
+        </section>
+        <p class="feedback" id="feedback" role="status"></p>
+        <p class="muted" style="margin:12px 0 0;font-size:12px">演示链接仅在当前浏览器有效。</p>
+      </div>
+    </div>
+  </dialog>
+  <dialog class="delete-dialog" id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description delete-impact">
+    <div class="delete-body">
+      <span class="delete-mark"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></span>
+      <h2 id="delete-title">删除这个设计？</h2>
+      <p id="delete-description">「我的专属设计」<br><span class="muted">iPhone 16 Pro</span></p>
+      <p class="muted delete-note" id="delete-impact">删除后将从「我的设计」移除。</p>
+      <div class="confirm-actions">
+        <button class="button outline" id="cancel-delete" type="button" autofocus>取消</button>
+        <button class="button danger" id="confirm-delete" type="button">确认删除</button>
+      </div>
+    </div>
+  </dialog>
+  <script>
+    const byId = id => document.getElementById(id);
+    const query = new URLSearchParams(location.search);
+    const storageKey = 'popomo-design-share-prototype-v1';
+    const dialog = byId('share-dialog');
+    const deleteDialog = byId('delete-dialog');
+    const poster = byId('poster');
+    const feedback = byId('feedback');
+    let posterFile;
+
+    function fillRound(ctx, x, y, width, height, radius, color) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, width, height, radius);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+
+    function circle(ctx, x, y, radius, color) {
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+
+    function drawCase(art) {
+      const phone = byId('case-preview');
+      const ctx = phone.getContext('2d');
+      const metal = ctx.createLinearGradient(0, 0, 430, 825);
+      metal.addColorStop(0, '#eee8eb');
+      metal.addColorStop(.54, '#9e8a9e');
+      metal.addColorStop(1, '#e9d9eb');
+      fillRound(ctx, 1, 1, 428, 823, 69, metal);
+      fillRound(ctx, 8, 8, 414, 809, 63, '#e7dded');
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(16, 16, 398, 793, 56);
+      ctx.clip();
+      ctx.drawImage(art, 16, 16, 398, 793);
+      ctx.restore();
+      fillRound(ctx, 29, 30, 207, 200, 49, '#33273e');
+      fillRound(ctx, 34, 35, 197, 190, 45, metal);
+      fillRound(ctx, 39, 40, 187, 180, 41, '#b8aabc');
+      for (const [x, y] of [[89, 88], [173, 130], [89, 173]]) {
+        circle(ctx, x, y, 39, '#706778');
+        circle(ctx, x, y, 34, '#1d1927');
+        circle(ctx, x, y, 24, '#0c0b16');
+        circle(ctx, x - 3, y - 4, 11, '#27293f');
+        circle(ctx, x - 8, y - 8, 3, '#a7add3');
+      }
+      circle(ctx, 175, 68, 13, '#f5eee5');
+      circle(ctx, 181, 189, 10, '#5b5264');
+      return phone;
+    }
+
+    function sparkle(ctx, x, y, size) {
+      ctx.beginPath();
+      ctx.moveTo(x, y - size);
+      ctx.quadraticCurveTo(x + size / 8, y - size / 8, x + size, y);
+      ctx.quadraticCurveTo(x + size / 8, y + size / 8, x, y + size);
+      ctx.quadraticCurveTo(x - size / 8, y + size / 8, x - size, y);
+      ctx.quadraticCurveTo(x - size / 8, y - size / 8, x, y - size);
+      ctx.fillStyle = '#fff5eb';
+      ctx.fill();
+    }
+
+    function drawPoster(canvas, phone) {
+      const ctx = canvas.getContext('2d');
+      const backdrop = ctx.createLinearGradient(0, 0, 1080, 1350);
+      backdrop.addColorStop(0, '#faf2ff');
+      backdrop.addColorStop(.53, '#d9b9f8');
+      backdrop.addColorStop(1, '#fbe2ec');
+      ctx.fillStyle = backdrop;
+      ctx.fillRect(0, 0, 1080, 1350);
+      const glow = ctx.createRadialGradient(540, 560, 55, 540, 560, 486);
+      glow.addColorStop(0, '#fff7ff');
+      glow.addColorStop(1, '#fff7ff00');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 145, 1080, 900);
+
+      ctx.save();
+      ctx.translate(540, 580);
+      ctx.rotate(-.25);
+      ctx.strokeStyle = '#fff9ffad';
+      ctx.lineWidth = 2;
+      for (const radius of [366, 401]) {
+        ctx.beginPath();
+        ctx.ellipse(0, 0, radius, 272, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+      for (const [x, y, size] of [[204, 425, 37], [860, 415, 21], [803, 758, 39], [205, 823, 17], [755, 234, 14]]) {
+        sparkle(ctx, x, y, size);
+      }
+
+      ctx.save();
+      ctx.translate(540, 571);
+      ctx.rotate(-.16);
+      ctx.shadowColor = '#3d216951';
+      ctx.shadowBlur = 70;
+      ctx.shadowOffsetX = 30;
+      ctx.shadowOffsetY = 52;
+      const width = 417;
+      const height = width * phone.height / phone.width;
+      ctx.drawImage(phone, -width / 2, -height / 2, width, height);
+      ctx.restore();
+
+      ctx.font = 'italic 800 76px "DM Sans", Arial';
+      ctx.fillStyle = '#1c1129';
+      ctx.fillText('POPOM', 66, 122);
+      ctx.fillStyle = '#9733ef';
+      ctx.fillText('O', 66 + ctx.measureText('POPOM').width - 3, 122);
+      ctx.fillStyle = '#251334';
+      ctx.font = '800 118px "DM Sans", Arial';
+      ctx.fillText('I made', 65, 1118);
+      ctx.fillText('this case.', 65, 1229);
+      ctx.font = '36px "DM Sans", Arial';
+      ctx.fillStyle = '#584468';
+      ctx.fillText('iPhone 16 Pro', 71, 1290);
+    }
+
+    function currentToken() {
+      try { return localStorage.getItem(storageKey); }
+      catch { return null; }
+    }
+
+    function renderLink() {
+      const token = currentToken();
+      byId('create-link').hidden = Boolean(token);
+      byId('active-link').hidden = !token;
+      byId('link-indicator').hidden = !token;
+      byId('publish-confirm').hidden = true;
+      if (token) {
+        const url = new URL(location.pathname, location.href);
+        url.searchParams.set('shared', token);
+        byId('link-address').value = url.href;
+        byId('view-link').href = url.href;
+      }
+    }
+
+    function showRecipient() {
+      const token = query.get('shared');
+      const valid = Boolean(token && currentToken() === token);
+      document.documentElement.lang = 'en-US';
+      document.title = 'Custom case · POPOMO';
+      byId('preview-label').textContent = 'Shared design demo';
+      byId('owner').hidden = true;
+      byId('friend').hidden = false;
+      byId('friend-card').hidden = !valid;
+      byId('expired').hidden = valid;
+    }
+
+    function showShare() {
+      feedback.textContent = '';
+      renderLink();
+      dialog.showModal();
+    }
+
+    function saveImage() {
+      const url = URL.createObjectURL(posterFile);
+      const download = document.createElement('a');
+      download.href = url;
+      download.download = posterFile.name;
+      document.body.append(download);
+      download.click();
+      download.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    }
+
+    function showExample(visible) {
+      byId('design-card').hidden = !visible;
+      byId('empty-card').hidden = visible;
+      byId('design-count').textContent = visible ? '1 个设计' : '0 个设计';
+      byId(visible ? 'open-delete' : 'restore-demo').focus();
+    }
+
+    function showDelete() {
+      byId('delete-impact').textContent = currentToken()
+        ? '删除后将从「我的设计」移除，该设计的分享链接也会失效。'
+        : '删除后将从「我的设计」移除。';
+      deleteDialog.showModal();
+      byId('cancel-delete').focus();
+    }
+    byId('open-delete').addEventListener('click', showDelete);
+    byId('cancel-delete').addEventListener('click', () => deleteDialog.close());
+    byId('confirm-delete').addEventListener('click', () => {
+      if (currentToken()) localStorage.removeItem(storageKey);
+      renderLink();
+      deleteDialog.close();
+      showExample(false);
+    });
+    byId('restore-demo').addEventListener('click', () => showExample(true));
+    byId('open-share').addEventListener('click', showShare);
+    byId('save-image').addEventListener('click', saveImage);
+    byId('share-image').addEventListener('click', async () => {
+      const data = {files: [posterFile]};
+      if (!navigator.share || !navigator.canShare?.(data)) {
+        feedback.textContent = '当前浏览器可先保存 PNG，再在聊天应用里发送。';
+        return;
+      }
+      try { await navigator.share(data); }
+      catch (error) {
+        if (error.name !== 'AbortError') feedback.textContent = '系统分享未能打开。你可以先保存图片。';
+      }
+    });
+    byId('create-link').addEventListener('click', () => {
+      feedback.textContent = '';
+      byId('create-link').hidden = true;
+      byId('publish-confirm').hidden = false;
+      byId('cancel-publish').focus();
+    });
+    byId('cancel-publish').addEventListener('click', () => {
+      renderLink();
+      byId('create-link').focus();
+    });
+    byId('publish').addEventListener('click', () => {
+      try {
+        localStorage.setItem(storageKey, crypto.randomUUID());
+        renderLink();
+        byId('copy-link').focus();
+        feedback.textContent = '演示链接已创建。';
+      } catch {
+        feedback.textContent = '当前浏览器无法保存演示链接。';
+      }
+    });
+    byId('copy-link').addEventListener('click', async () => {
+      const input = byId('link-address');
+      try {
+        await navigator.clipboard.writeText(input.value);
+        feedback.textContent = '已复制演示链接。';
+      } catch {
+        input.focus();
+        input.select();
+        feedback.textContent = '链接已选中，可以手动复制。';
+      }
+    });
+    byId('revoke').addEventListener('click', () => {
+      localStorage.removeItem(storageKey);
+      renderLink();
+      byId('create-link').focus();
+      feedback.textContent = '演示链接已撤销。';
+    });
+    window.addEventListener('storage', event => {
+      if (event.key !== storageKey) return;
+      if (query.has('shared')) showRecipient();
+      else renderLink();
+    });
+
+    if (query.has('shared')) showRecipient();
+    else {
+      renderLink();
+      if (query.get('view') === 'share') showShare();
+      if (query.get('view') === 'delete') showDelete();
+    }
+
+    const artwork = new Image();
+    artwork.src = '../assets/optimized/cosmos-29343080fd1c8fd64b41-640.webp';
+    async function renderArtwork() {
+      await artwork.decode();
+      await Promise.all([document.fonts.load('800 118px DM Sans'), document.fonts.load('36px DM Sans')]);
+      const phone = drawCase(artwork);
+      drawPoster(poster, phone);
+      drawPoster(byId('friend-poster'), phone);
+      poster.toBlob(blob => {
+        if (!blob) {
+          feedback.textContent = '分享图生成失败，请重新加载页面。';
+          return;
+        }
+        posterFile = new File([blob], 'popomo-my-case.png', {type: 'image/png'});
+        byId('save-image').disabled = false;
+        byId('share-image').disabled = false;
+      }, 'image/png');
+    }
+    renderArtwork().catch(() => { feedback.textContent = '分享图加载失败，请重新加载页面。'; });
+  </script>
+</body>
+</html>
