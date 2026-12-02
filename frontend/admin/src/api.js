@@ -4,12 +4,13 @@ export const session = reactive({user:null,ready:false});
 let csrfToken = '';
 export function can(permission){return Boolean(session.user?.is_superuser || session.user?.permissions.includes(permission));}
 export async function api(path,options={}){
-  if(import.meta.env.DEV && path.startsWith('admin/') &&
-    /^\/admin\/(?:brands|inventory(?:\/[^/]+)?)\/?$/i.test(window.location.pathname) &&
-    new URLSearchParams(window.location.search).get('demo')==='1'){
-    const {demoAdminApi}=await import('./admin-demo.js');
-    return demoAdminApi(path,options);
-  }
+  // 已停用 ?demo=1 本地调试模拟数据，统一请求真实后端接口
+  // if(import.meta.env.DEV && path.startsWith('admin/') &&
+  //   /^\/admin\/(?:brands|inventory(?:\/[^/]+)?)\/?$/i.test(window.location.pathname) &&
+  //   new URLSearchParams(window.location.search).get('demo')==='1'){
+  //   const {demoAdminApi}=await import('./admin-demo.js');
+  //   return demoAdminApi(path,options);
+  // }
   const method=options.method||'GET';
   if(!['GET','HEAD'].includes(method)&&!csrfToken){const result=await api('auth/csrf/');csrfToken=result.csrfToken;}
   const headers={Accept:'application/json',...options.headers};

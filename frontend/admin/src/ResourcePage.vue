@@ -21,7 +21,7 @@ const isBrand=computed(()=>props.resource==='brands');
 const hasActiveFilter=computed(()=>!isBrand.value&&Boolean(schema.value?.fields?.some(f=>f.key==='active')));
 const route=useRoute();
 const hideDecorations=computed(()=>props.embedded||props.resource==='ai-styles'||route.path.startsWith('/settings/'));
-const brandDemo=computed(()=>import.meta.env.DEV&&isBrand.value&&route.query.demo==='1');
+// const brandDemo=computed(()=>import.meta.env.DEV&&isBrand.value&&route.query.demo==='1');
 const brandCounts=ref(null);
 const statusCounts=ref(null);
 const forceReadOnly=ref(false);
@@ -132,13 +132,13 @@ async function save(){
     if(props.resource==='users'&&!editing.value&&!body.password)throw new Error('请设置初始密码（至少 12 位）。');
     saving.value=true;
     await api(`admin/${props.resource}/${editing.value?editing.value.id+'/':''}`,{method:editing.value?'PATCH':'POST',body});
-    open.value=false;ElMessage.success(brandDemo.value?'已保存演示数据':'已保存到后台数据库');await load();if(isBrand.value)await loadBrandCounts();else if(hasActiveFilter.value)await loadStatusCounts();
+    open.value=false;ElMessage.success('已保存到后台数据库');await load();if(isBrand.value)await loadBrandCounts();else if(hasActiveFilter.value)await loadStatusCounts();
   }catch(e){formError.value=e instanceof SyntaxError?'图层布局 JSON 格式不正确，请检查。':e.message;}
   finally{saving.value=false;}
 }
 async function remove(row){
   try{
-    await ElMessageBox.confirm(`确认删除“${row.name||row.username||row.id}”？此操作将删除${brandDemo.value?'当前演示记录':'后台记录'}。`,'删除记录',{type:'warning',confirmButtonText:'删除',cancelButtonText:'取消'});
+    await ElMessageBox.confirm(`确认删除“${row.name||row.username||row.id}”？此操作将删除后台记录。`,'删除记录',{type:'warning',confirmButtonText:'删除',cancelButtonText:'取消'});
     await api(`admin/${props.resource}/${row.id}/`,{method:'DELETE'});ElMessage.success('已删除');
     if(rows.value.length===1&&page.value>1)page.value--;else await load();
     if(isBrand.value)await loadBrandCounts();else if(hasActiveFilter.value)await loadStatusCounts();
@@ -164,7 +164,6 @@ function beforeUnload(event){if(dirty.value||templateDirty.value||templateBusy.v
 onMounted(()=>window.addEventListener('beforeunload',beforeUnload));
 onBeforeUnmount(()=>window.removeEventListener('beforeunload',beforeUnload));
 onBeforeRouteLeave(canLeave);
-onBeforeRouteUpdate((to,from)=>isBrand.value&&to.query.demo!==from.query.demo?canLeave():true);
 defineExpose({canLeave,load});
 function format(row,key){const value=row[key];if(props.resource==='orders'&&key==='mode')return displayLabels[value]||value;if(key==='payment_status')return progressPaymentText(row.progress,'zh-CN');if(key==='progress_device')return row.progress?.device?`${row.progress.device.name} · ${row.progress.device.location||'位置未填写'}`:'尚未绑定';if(key==='progress_updated')return progressTime(row.progress,'zh-CN');if(key==='results')return `${value.length} 个效果`;if(key==='permissions')return `${value.length} 项`;if(Array.isArray(value))return value.join('、')||'未分配';if(key.endsWith('_at'))return new Date(value).toLocaleString('zh-CN');return displayLabels[value]||value||'—';}
 </script>
