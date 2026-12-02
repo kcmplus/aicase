@@ -1,4 +1,4 @@
-# Production：手动发布 main
+# Production：通过版本标签发布
 
 生产地址：`https://popomoshop.com`，原地址 `https://popomo.chunpat.cc` 保留访问，服务器 `2.25.179.110`，SSH `root:22`。
 服务器为 Debian 12 / Python 3.11 / PostgreSQL 17；数据库、媒体、密钥均独立于 dev。
@@ -69,23 +69,28 @@ certbot certonly --webroot -w /var/lib/aicase-prod/acme \
 
 ## GitHub 发布
 
-1. 将审核通过的代码合入 `main`。
-2. 打开 **Actions → Prod · manual deploy main → Run workflow**，分支选择 **main**。
-3. 等待检查、构建、备份、迁移、上线和 HTTPS 检查全部成功。
+1. 将审核通过的代码合入 `main`。面向 `main` 的 PR 会执行测试和构建。
+2. 从最新的远端 `main` 创建一个新版本标签。下面的 `v1.2.3` 是示例，使用时替换成实际版本号。
 
-合并或推送 `main` **不会自动上线**。面向 main 的 PR 只测试和构建，不接触生产 secrets。
-PR 检查不上传 Actions Artifact；手动发布在通过 `prod` 环境保护后，于同一 runner 测试、构建并通过 SSH 上传已校验的发布包，不依赖 GitHub Artifact 存储配额。
-工作流修改后需对新提交重新发起运行；重跑旧任务仍使用旧版工作流。
-手动选择其他分支会失败；发布前还会检查 main 最新提交，拒绝旧运行覆盖新代码。
-工作流按生产环境串行，服务器同时用文件锁避免手工发布和定时备份冲突。
+   ```bash
+   git fetch origin main
+   git tag -a v1.2.3 origin/main -m "Release v1.2.3"
+   git push origin refs/tags/v1.2.3
+   ```
+
+3. 在 **Actions → Prod · deploy release tag** 查看测试、构建、备份、迁移及生产 HTTPS 检查。生产环境按原有审批设置执行。
+
+生产发布使用新建的 `v数字.数字.数字` 标签，支持轻量与附注标签。构建前和上传前均校验标签及当前 main 指向本次检出的提交。若 main 已前进，从确认后的最新提交创建新版本号。工作流和服务器继续串行发布，在同一 runner 完成构建与上传。
 
 GitHub **Settings → Environments → prod**：
 
 | 配置 | 值 |
 | --- | --- |
-| Deployment branches and tags | Selected branches，只有 `main`，不允许 tag |
+| Deployment branches and tags | Selected branches and tags，新增类型为 Tag 的规则 `v*.*.*`，用于允许版本标签部署 |
 | Environment secret `SSH_PRIVATE_KEY` | 已授权访问生产主机的 SSH 私钥 |
 | Environment secret `SSH_KNOWN_HOSTS` | 经验证的 `2.25.179.110` SSH 主机密钥 |
+
+在 Settings → Rules → Rulesets 为发布标签限制创建、更新和删除权限，仅授权发布人员操作。标签上的工作流取自该标签指向的提交，创建权限决定谁能触发生产流程。
 
 不需要配置 `PROD_DEPLOY_ENABLED` 或其他变量。主机和域名已固定在工作流中。
 SSH 使用严格主机密钥校验。服务端配置和业务密钥不上传 GitHub，也不进入构建包。
@@ -166,7 +171,7 @@ cat /opt/aicase-prod/current/VERSION
 nginx -t
 ```
 
-回退通常通过在 main 创建 revert/修复提交后重新手动发布完成。保留的发布目录和备份用于事故恢复；
+回退通常通过在 main 创建 revert/修复提交后推送新版本标签完成。保留的发布目录和备份用于事故恢复；
 恢复数据库前应先停止写入并保留当前数据，不直接对在线数据库执行覆盖恢复。
 
 
