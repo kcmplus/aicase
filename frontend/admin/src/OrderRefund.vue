@@ -45,5 +45,5 @@ function showConfirm(){reason.value=refund.value?.reason||'';error.value='';open
  </section>
 </template>
 <style scoped>
-.refund-panel{border:1px solid #e5d6cc;border-radius:10px;padding:18px;margin:20px 0}.refund-panel h3{margin-top:0}.refund-panel p{font-size:13px;line-height:1.8;overflow-wrap:anywhere}.refund-amount{font-size:20px;font-weight:700;color:#b13d3d}
+.refund-panel{border:1px solid var(--admin-divider);border-radius:10px;background:var(--admin-canvas);padding:18px;margin:20px 0}.refund-panel h3{margin-top:0;color:var(--admin-ink)}.refund-panel p{font-size:13px;line-height:1.8;overflow-wrap:anywhere;color:var(--admin-secondary)}.refund-amount{font-size:20px;font-weight:700;color:#dc2626}
 </style>

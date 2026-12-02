@@ -11,5 +11,5 @@ defineProps({customerId:String,email:String});
  </div>
 </template>
 <style scoped>
-.order-customer{overflow-wrap:anywhere;line-height:1.6}.order-customer a{color:#216059;text-decoration:none}.order-customer a:hover span{text-decoration:underline}.order-customer small{display:block;font-size:11px;color:#718174}.order-customer a small{color:inherit}
+.order-customer{overflow-wrap:anywhere;line-height:1.6}.order-customer a{color:var(--brand-link);font-weight:500;text-decoration:none}.order-customer a:hover span{text-decoration:underline}.order-customer small{display:block;font-size:11px;color:var(--admin-secondary)}.order-customer a small{color:inherit}
 </style>
