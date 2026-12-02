@@ -1,20 +1,80 @@
 <script setup>
-import {computed,nextTick,onMounted,onBeforeUnmount,ref} from 'vue';
+import {computed,nextTick,onMounted,onBeforeUnmount,ref,watch} from 'vue';
 import {onBeforeRouteLeave} from 'vue-router';
+import {Plus,Refresh,Search} from '@element-plus/icons-vue';
 import {ElMessage,ElMessageBox} from 'element-plus';
 import {api,allRecords,can} from './api.js';
 import {imageAttributes} from '../../storefront/image-view.js';
 import {groupAIExamples} from '../../storefront/ai-example-groups.js';
 import AIResultsField from './AIResultsField.vue';
+import AdminPagination from './AdminPagination.vue';
 
-const rows=ref([]),styles=ref([]),models=ref([]),query=ref(''),loading=ref(false),error=ref('');
+const rows=ref([]),styles=ref([]),models=ref([]),query=ref(''),activeStyle=ref('all'),page=ref(1),pageSize=6,loading=ref(false),error=ref('');
 const open=ref(false),form=ref(null),saved=ref(''),reading=ref(false),saving=ref(false),uploading=ref(false),formError=ref(''),initialStyle=ref(null);
 const effectEditor=ref(null);
 const busy=computed(()=>reading.value||saving.value||uploading.value);
 const editable=computed(()=>can(`management_api.${form.value?.id?'change':'add'}_aiexample`));
 const dirty=computed(()=>form.value&&JSON.stringify(form.value)!==saved.value);
-const filtered=computed(()=>groupAIExamples(rows.value).filter(group=>group.examples.some(row=>`${row.name} ${row.name_zh} ${row.subject} ${row.subject_zh} ${row.results.map(item=>`${item.style_name} ${item.phone_model_name} ${item.prompt}`).join(' ')}`.toLowerCase().includes(query.value.trim().toLowerCase()))).map(group=>({...group,effects:group.examples.flatMap(row=>row.results.map(result=>({row,result})))})));
+
+const allGroups=computed(()=>groupAIExamples(rows.value).map(group=>({
+ ...group,
+ effects:group.examples.flatMap(row=>row.results.map(result=>({row,result}))),
+})));
+
+const styleTabs=computed(()=>{
+ const map=new Map();
+ for(const group of allGroups.value){
+  const seenInGroup=new Set();
+  for(const {result} of group.effects){
+   if(!result.style)continue;
+   const key=String(result.style);
+   if(!map.has(key))map.set(key,{key,label:result.style_name||`风格 #${key}`,count:0});
+   if(!seenInGroup.has(key)){
+    seenInGroup.add(key);
+    map.get(key).count++;
+   }
+  }
+ }
+ return [{key:'all',label:'全部风格',count:allGroups.value.length},...map.values()];
+});
+
+const filtered=computed(()=>{
+ const term=query.value.trim().toLowerCase();
+ return allGroups.value
+  .map(group=>{
+   const scopedEffects=activeStyle.value==='all'
+    ?group.effects
+    :group.effects.filter(({result})=>String(result.style)===activeStyle.value);
+   if(!scopedEffects.length&&activeStyle.value!=='all')return null;
+   const matchesSearch=!term||group.examples.some(row=>
+    `${row.name} ${row.name_zh} ${row.subject} ${row.subject_zh}`.toLowerCase().includes(term)
+   )||scopedEffects.some(({result})=>
+    `${result.style_name} ${result.phone_model_name} ${result.prompt}`.toLowerCase().includes(term)
+   );
+   if(!matchesSearch)return null;
+   const matchedRowIds=new Set(scopedEffects.map(({row})=>row.id));
+   return {
+    ...group,
+    effects:scopedEffects,
+    scopedExamples:activeStyle.value==='all'?group.examples:group.examples.filter(row=>matchedRowIds.has(row.id)),
+   };
+  })
+  .filter(Boolean);
+});
+
+const pagedGroups=computed(()=>filtered.value.slice((page.value-1)*pageSize,page.value*pageSize));
+const totalEffects=computed(()=>filtered.value.reduce((sum,group)=>sum+group.effects.length,0));
 const filled=group=>group.effects.filter(({result})=>result.prompt?.trim()).length;
+
+watch([query,activeStyle],()=>{page.value=1;});
+watch(styleTabs,tabs=>{
+ if(activeStyle.value!=='all'&&!tabs.some(t=>t.key===activeStyle.value))activeStyle.value='all';
+});
+watch(filtered,list=>{
+ const maxPage=Math.max(1,Math.ceil(list.length/pageSize));
+ if(page.value>maxPage)page.value=maxPage;
+});
+
 async function load(){
  loading.value=true;error.value='';
  try{rows.value=await allRecords('ai-examples');}catch(e){error.value=e.message;}finally{loading.value=false;}
@@ -64,6 +124,7 @@ async function remove(row){
  try{await ElMessageBox.confirm(`删除“${row.name}”及其案例提示词？共用风格与机型配置会保留。`,'删除案例',{confirmButtonText:'删除案例',cancelButtonText:'取消',type:'warning'});await api(`admin/ai-examples/${row.id}/`,{method:'DELETE'});await load();}
  catch(e){if(e!=='cancel'&&e!=='close')ElMessage.error(e.message||'删除失败');}
 }
+function resetFilter(){query.value='';activeStyle.value='all';page.value=1;}
 function beforeUnload(event){if(dirty.value){event.preventDefault();event.returnValue='';}}
 onMounted(()=>{load();window.addEventListener('beforeunload',beforeUnload);});
 onBeforeUnmount(()=>window.removeEventListener('beforeunload',beforeUnload));
@@ -72,21 +133,87 @@ onBeforeRouteLeave(confirmDiscard);
 
 <template>
  <section class="case-workbench">
-  <div class="case-toolbar"><div><h2>一组原图，多种 AI 效果</h2><p class="muted">与用户端一致，使用同一张原图的案例合并展示。点击效果图即可编辑对应的英文提示词。</p></div><el-button v-if="can('management_api.add_aiexample')" type="primary" @click="edit(null)">新增案例</el-button></div>
-  <div class="case-search"><el-input v-model="query" aria-label="搜索案例与提示词" clearable placeholder="搜索案例、风格、机型或提示词"/><span class="muted">{{filtered.length}} 组图片 · {{filtered.reduce((sum,group)=>sum+group.effects.length,0)}} 个效果</span><el-button :loading="loading" @click="load">刷新案例</el-button></div>
+  <header class="case-heading">
+   <div>
+    <h1>AI 案例</h1>
+    <p class="muted">与用户端一致，使用同一张原图的案例合并展示；按风格切换查看，点击效果图即可编辑英文提示词。</p>
+   </div>
+   <div class="case-heading-actions">
+    <el-button :icon="Refresh" :loading="loading" @click="load">刷新</el-button>
+    <el-button v-if="can('management_api.add_aiexample')" type="primary" :icon="Plus" @click="edit(null)">新增案例</el-button>
+   </div>
+  </header>
+
   <el-alert v-if="error" :title="error" type="error" :closable="false"/>
-  <div v-loading="loading" class="case-grid">
-   <article v-for="group in filtered" :key="group.key" class="case-card">
-    <header class="case-body case-title"><div><h3>{{group.example.name_zh||group.example.name}}</h3><p>{{group.example.subject_zh||group.example.subject}}</p></div><el-tag type="info">{{group.effects.length}} 个效果</el-tag></header>
-    <div class="case-comparison">
-     <figure class="case-source"><img v-bind="imageAttributes(group.original,{sizes:'180px'})" :alt="group.example.name+' 原图'"/><figcaption>原图</figcaption></figure>
-     <div class="case-result-grid"><button v-for="{row,result} in group.effects" :key="row.id+'-'+result.style" type="button" class="case-result" :aria-label="'查看效果 '+result.style_name+' · '+row.name" @click="edit(row,result.style)"><img v-bind="imageAttributes(result.image_path,{sizes:'200px'})" :alt="result.style_name+' 效果图'"/><strong>{{result.style_name}}</strong><span>{{result.prompt?.trim()?'查看提示词':'待填写提示词'}}<span v-if="!row.active"> · 案例已停用</span></span></button></div>
+
+  <section class="admin-card admin-list-card case-workspace">
+   <div v-if="styleTabs.length>1" class="case-tabs-bar">
+    <div class="case-segmented-tabs" role="tablist" aria-label="按风格筛选案例">
+     <button
+      v-for="tab in styleTabs"
+      :key="tab.key"
+      type="button"
+      role="tab"
+      class="case-tab"
+      :class="{'is-active':activeStyle===tab.key}"
+      :aria-selected="activeStyle===tab.key"
+      @click="activeStyle=tab.key"
+     >
+      <span>{{tab.label}}</span>
+      <span class="case-tab-count">{{tab.count}}</span>
+     </button>
     </div>
-    <footer class="case-body case-footer"><p class="case-meta">{{filled(group)}} / {{group.effects.length}} 份提示词 · {{group.examples.length}} 个关联案例</p><div class="case-records"><div v-for="row in group.examples" :key="row.id" class="case-actions"><span>{{row.name_zh||row.name}}</span><el-tag v-if="!row.active" type="info" size="small">已停用</el-tag><el-button link type="primary" :aria-label="'查看案例 '+row.name" @click="edit(row)">{{can('management_api.change_aiexample')?'编辑案例':'查看案例'}}</el-button><el-button v-if="can('management_api.delete_aiexample')" link type="danger" :aria-label="'删除案例 '+row.name" @click="remove(row)">删除</el-button></div></div></footer>
-   </article>
-  </div>
-  <el-empty v-if="!loading&&!error&&!filtered.length" description="暂无匹配案例，可新增原图、效果图及提示词"/>
-  <el-drawer v-model="open" :title="form?.id?'案例与提示词 · '+form.name:'新增案例与提示词'" size="min(960px, 100vw)" :before-close="close" :close-on-click-modal="false" :close-on-press-escape="!busy" :show-close="!busy" destroy-on-close @opened="revealEffect">
+   </div>
+
+   <div class="admin-filter-bar case-filter">
+    <el-input v-model="query" class="case-filter-input" :prefix-icon="Search" aria-label="搜索案例与提示词" clearable placeholder="搜索案例名称、机型或提示词"/>
+    <el-button v-if="query||activeStyle!=='all'" @click="resetFilter">重置</el-button>
+    <span class="record-count">{{filtered.length}} 组原图 · {{totalEffects}} 个效果</span>
+   </div>
+
+   <div v-loading="loading" class="case-body-wrap">
+    <div v-if="pagedGroups.length" class="case-grid" :class="{'is-single-style':activeStyle!=='all'}">
+     <article v-for="group in pagedGroups" :key="group.key" class="case-card">
+      <header class="case-body case-title">
+       <div>
+        <h3>{{group.example.name_zh||group.example.name}}</h3>
+        <p>{{group.example.subject_zh||group.example.subject}}</p>
+       </div>
+       <el-tag type="info" effect="light" round>{{group.effects.length}} 个效果</el-tag>
+      </header>
+      <div class="case-comparison" :class="{'is-compact':activeStyle!=='all'}">
+       <figure class="case-source">
+        <img v-bind="imageAttributes(group.original,{sizes:'180px'})" :alt="group.example.name+' 原图'"/>
+        <figcaption>原图</figcaption>
+       </figure>
+       <div class="case-result-grid" :class="{'is-compact':activeStyle!=='all'}">
+        <button v-for="{row,result} in group.effects" :key="row.id+'-'+result.style" type="button" class="case-result" :aria-label="'查看效果 '+result.style_name+' · '+row.name" @click="edit(row,result.style)">
+         <img v-bind="imageAttributes(result.image_path,{sizes:'200px'})" :alt="result.style_name+' 效果图'"/>
+         <strong>{{result.style_name}}<template v-if="result.phone_model_name"> · {{result.phone_model_name}}</template></strong>
+         <span>{{result.prompt?.trim()?'查看提示词':'待填写提示词'}}<span v-if="!row.active"> · 案例已停用</span></span>
+        </button>
+       </div>
+      </div>
+      <footer class="case-body case-footer">
+       <p class="case-meta">{{filled(group)}} / {{group.effects.length}} 份提示词 · {{group.scopedExamples.length}} 个关联案例</p>
+       <div class="case-records">
+        <div v-for="row in group.scopedExamples" :key="row.id" class="case-actions">
+         <span>{{row.name_zh||row.name}}</span>
+         <el-tag v-if="!row.active" type="info" size="small" effect="light" round>已停用</el-tag>
+         <el-button link type="primary" :aria-label="'查看案例 '+row.name" @click="edit(row,activeStyle==='all'?null:Number(activeStyle))">{{can('management_api.change_aiexample')?'编辑案例':'查看案例'}}</el-button>
+         <el-button v-if="can('management_api.delete_aiexample')" link type="danger" :aria-label="'删除案例 '+row.name" @click="remove(row)">删除</el-button>
+        </div>
+       </div>
+      </footer>
+     </article>
+    </div>
+    <el-empty v-else-if="!loading&&!error" description="暂无匹配案例，可切换风格或新增原图、效果图及提示词"/>
+   </div>
+
+   <AdminPagination v-model:current-page="page" :total="filtered.length" :page-size="pageSize" :disabled="loading" unit="组原图"/>
+  </section>
+
+  <el-drawer v-model="open" :title="form?.id?'案例与提示词 · '+form.name:'新增案例与提示词'" size="min(960px, 100vw)" :before-close="close" :close-on-click-modal="!busy" :close-on-press-escape="!busy" :show-close="!busy" destroy-on-close @opened="revealEffect">
    <div v-loading="reading"><el-alert v-if="formError" :title="formError" type="error" :closable="false" class="form-alert"/>
     <template v-if="form">
      <el-alert title="修改提示词不会自动重生成效果图。请保存实际测试使用的内容，便于后续复用。" type="info" :closable="false" class="form-alert"/>
@@ -100,18 +227,54 @@ onBeforeRouteLeave(confirmDiscard);
 </template>
 
 <style scoped>
-.case-toolbar{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:24px 0}.case-toolbar h2{font-size:20px;margin:0 0 10px}.case-toolbar p{font-size:12px;line-height:1.7;margin:0}
-.case-search{display:flex;align-items:center;gap:18px;margin-bottom:22px;flex-wrap:wrap}.case-search .el-input{max-width:330px}.case-search span{font-size:12px}
-.case-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}.case-card{min-width:0;background:white;border:1px solid #e0e7e2;border-radius:12px;overflow:hidden}
-.case-body{padding:20px 24px}.case-title{display:flex;align-items:center;justify-content:space-between;gap:14px}.case-title h3{margin:0;font-size:18px}.case-title p{font-size:12px;line-height:1.7;color:#7c8a80;margin:7px 0 0}
-.case-comparison{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,4fr);gap:20px;background:#f7f9f6;padding:18px 24px;align-items:start}
-.case-source{margin:0;min-width:0;padding-right:16px;border-right:1px solid #dce5dc}.case-source img,.case-result img{display:block;width:100%;height:200px;object-fit:contain;border-radius:7px;background:#e9eee7}
-.case-source figcaption{font-size:12px;line-height:1.5;color:#697a70;margin-top:12px;text-align:center}
-.case-result-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
-.case-result{display:flex;flex-direction:column;min-width:0;border:1px solid #dce5dc;border-radius:9px;background:white;padding:6px;cursor:pointer;text-align:left;color:#314b3e;transition:border-color .15s,box-shadow .15s}
-.case-result:hover{border-color:#268278;box-shadow:0 3px 12px #28564916}.case-result:focus-visible{outline:3px solid #196967;outline-offset:3px}.case-result strong{font-size:12px;font-weight:600;line-height:1.5;margin:10px 4px 4px;overflow-wrap:anywhere}.case-result>span{font-size:10px;line-height:1.6;color:#7c8a80;margin:0 4px 5px}
-.case-footer{padding-top:14px;padding-bottom:16px}.case-meta{font-size:11px;color:#7c8a80;line-height:1.6;margin:0 0 10px}.case-records{display:flex;gap:8px 20px;flex-wrap:wrap}.case-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px}.case-actions .el-button+.el-button{margin-left:0}.case-actions>span{color:#52685b}
-.case-basics{display:grid;grid-template-columns:1fr 1fr;gap:20px}.case-original{display:flex;gap:20px;width:100%;align-items:center}.case-original img{width:100px;height:145px;object-fit:contain;background:#edf2ec;border-radius:8px}.case-original>div{flex:1;min-width:0}.case-original .upload-button{margin-top:12px}
-@media(max-width:1100px){.case-comparison{grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:14px}.case-result-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.case-source img,.case-result img{height:170px}}
-@media(max-width:650px){.case-basics{grid-template-columns:1fr;gap:0}.case-toolbar{align-items:start}.case-search{gap:10px}.case-body{padding:16px}.case-comparison{padding:14px;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.case-result-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.case-source{padding-right:8px}.case-source img,.case-result img{height:auto;aspect-ratio:2/3}.case-result{padding:4px}.case-result strong{font-size:10px}.case-result>span{font-size:9px}}
+.case-workbench{display:grid;gap:16px;min-width:0}
+.case-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.case-heading h1{margin:0 0 4px;font-size:24px;font-weight:700;color:var(--admin-ink)}
+.case-heading .muted{margin:0;font-size:13px}
+.case-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.case-heading-actions :deep(.el-button + .el-button){margin-left:0}
+.case-workspace{display:flex;flex-direction:column}
+
+.case-tabs-bar{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid var(--admin-divider);background:var(--admin-surface)}
+.case-segmented-tabs{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;padding:3px;border-radius:9px;background:#f3f4f6;max-width:100%}
+.case-tab{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 12px;border:0;border-radius:7px;background:transparent;color:var(--admin-secondary);font-size:13px;font-weight:500;transition:background-color 140ms ease,color 140ms ease,box-shadow 140ms ease}
+.case-tab:hover{color:var(--admin-ink)}
+.case-tab.is-active{background:var(--admin-surface);color:var(--admin-ink);font-weight:600;box-shadow:0 1px 3px rgba(16,24,40,.08)}
+.case-tab-count{padding:1px 7px;border-radius:999px;background:rgba(15,23,42,.06);color:var(--admin-secondary);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+.case-tab.is-active .case-tab-count{background:var(--brand-teal-soft);color:var(--brand-link)}
+
+.case-filter-input{max-width:340px;flex:1 1 220px}
+.case-body-wrap{flex:1;padding:16px;min-height:220px}
+.case-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.case-grid.is-single-style{grid-template-columns:repeat(2,minmax(0,1fr))}
+.case-card{min-width:0;background:var(--admin-surface);border:1px solid var(--admin-divider);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.case-body{padding:14px 18px}
+.case-title{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.case-title h3{margin:0;font-size:15px;color:var(--admin-ink)}
+.case-title p{font-size:12px;line-height:1.6;color:var(--admin-secondary);margin:3px 0 0}
+.case-comparison{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,4fr);gap:16px;background:var(--admin-canvas);padding:14px 18px;align-items:start;border-top:1px solid var(--admin-divider);border-bottom:1px solid var(--admin-divider)}
+.case-comparison.is-compact{grid-template-columns:130px minmax(0,1fr);gap:14px}
+.case-source{margin:0;min-width:0;padding-right:14px;border-right:1px solid var(--admin-divider)}
+.case-source img,.case-result img{display:block;width:100%;height:165px;object-fit:contain;border-radius:7px;background:#eef2f6}
+.case-source figcaption{font-size:12px;line-height:1.5;color:var(--admin-secondary);margin-top:8px;text-align:center}
+.case-result-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+.case-result-grid.is-compact{grid-template-columns:repeat(auto-fill,minmax(135px,1fr))}
+.case-result{display:flex;flex-direction:column;min-width:0;border:1px solid var(--admin-divider);border-radius:9px;background:var(--admin-surface);padding:6px;cursor:pointer;text-align:left;color:var(--admin-ink);transition:border-color .15s,box-shadow .15s}
+.case-result:hover{border-color:var(--el-color-primary);box-shadow:0 3px 10px rgba(48,183,185,.14)}
+.case-result:focus-visible{outline:3px solid var(--el-color-primary);outline-offset:2px}
+.case-result strong{font-size:12px;font-weight:600;line-height:1.5;margin:8px 4px 3px;overflow-wrap:anywhere}
+.case-result>span{font-size:11px;line-height:1.5;color:var(--admin-secondary);margin:0 4px 4px}
+.case-footer{padding-top:12px;padding-bottom:14px;margin-top:auto}
+.case-meta{font-size:12px;color:var(--admin-secondary);line-height:1.6;margin:0 0 8px}
+.case-records{display:flex;gap:8px 20px;flex-wrap:wrap}
+.case-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px}
+.case-actions .el-button+.el-button{margin-left:0}
+.case-actions>span{color:var(--admin-ink);font-weight:500}
+.case-basics{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.case-original{display:flex;gap:20px;width:100%;align-items:center}
+.case-original img{width:100px;height:145px;object-fit:contain;background:var(--admin-canvas);border-radius:8px}
+.case-original>div{flex:1;min-width:0}
+.case-original .upload-button{margin-top:12px}
+@media(max-width:1100px){.case-grid.is-single-style{grid-template-columns:minmax(0,1fr)}.case-comparison{grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:14px}.case-result-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.case-source img,.case-result img{height:150px}}
+@media(max-width:650px){.case-basics{grid-template-columns:1fr;gap:0}.case-body-wrap{padding:12px}.case-body{padding:14px}.case-comparison,.case-comparison.is-compact{padding:12px;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.case-result-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.case-source{padding-right:8px}.case-source img,.case-result img{height:auto;aspect-ratio:2/3}.case-result{padding:4px}}
 </style>
