@@ -2,6 +2,7 @@ import {createPhotoDraftLibrary} from './photo-drafts.js';
 import {homeCollection} from './v35-home.js';
 import {mountWorkLikes} from './v35-work-likes.js';
 import {loadOrderHistory} from './order-history.js';
+import {mockPrintStations,createMockPrintOrder,mockPrintStatus,mockOrderRow} from './mock-print-flow.js';
 import {orderListPage,mountOrderPreviews} from './v35-order-list.js';
 import {createEditorHistory} from './editor-history.js';
 import {openPhoneModelDialog} from './phone-model-dialog.js';
@@ -42,13 +43,14 @@ import {effects, validateAddedArtwork, validatePlacement, validatePhotoPlacement
 import {readDesign, writeDesign, updateDesign} from './simple-storage.js';
 import {stylePanel, aiPage} from './ai-view.js';
 import {setAIView,setAIComparison,mountAIStudio} from './ai-interactions.js';
-import {activeLook,lookBrowserContent,setLookMode,setLookComparison,updateLookImageState} from './ai-look-browser.js';
+import {activeLook,lookBrowserContent,aiEmbeddedContent,aiEmbeddedJobView,aiStylePickerContent,setLookMode,setLookComparison,updateLookImageState} from './ai-look-browser.js';
 import {aiStyles,refreshAIOrder,canApplyAIOrder} from './ai-core.js';
 import {generatedPhotoPlacement,createLiveRender,getAIAccount,changeAIAccount,submitLiveRender,refreshLiveRender,cancelLiveRender} from './ai-service.js';
 import {importPhoto} from './simple-upload.js';
-import {accountStatusPage,customerPage,sendEmailCode,verifyEmailCode,signOutCustomer,updateCustomerName,getCustomerCredits,startSocialLogin,socialReturnMessage} from './customer-account.js';
+import {accountStatusPage,customerPage,sendEmailCode,verifyEmailCode,signOutCustomer,updateCustomerName,getCustomerCredits,startSocialLogin,socialReturnMessage,PROTOTYPE_SOCIAL_PROVIDERS,prototypeSocialNotice} from './customer-account.js';
 import {createDesignWorkspace,createDesignLibrary,designOwner} from './design-workspace.js';
 import {myDesignsPage,designReview} from './v35-designs.js';
+import {confirmDesignRemoval,openDesignShare,revokeDesignShare} from './design-sharing.js';
 import {showStorageStartupError} from './v35-startup.js';
 
 async function startStorefront(){
@@ -58,10 +60,12 @@ const initialHash=location.hash;
 const accountEntry=initialHash.split('?')[0]==='#account';
 if(accountEntry){
  document.body.dataset.v35Route='account';
- app.innerHTML=shellHeader({lang:locale(),language:languageControl(),route:'account'})+
+ app.innerHTML=shellHeader({lang:locale(),language:languageControl(true),route:'account'})+
   `<main id="main" tabindex="-1">${accountStatusPage()}</main>`;
 }else app.textContent=t('Loading POPOMO…');
-const stockScope=deviceScope();
+const localPreview=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+const mockPrint=localPreview&&new URLSearchParams(location.search).get('mock_print')==='1';
+const stockScope=mockPrint?null:deviceScope();
 if(stockScope){const url=new URL(location.href);for(const [key,value] of new URLSearchParams(stockScope))url.searchParams.set(key,value);history.replaceState(null,'',url);}
 const scannedIds=scopeIds(stockScope);
 let stationError='',lastScannedStation=null;
@@ -80,10 +84,11 @@ const library=createDesignLibrary(workspace,{validate:pass=>readPass(pass.code,p
 const photoDraftLibrary=createPhotoDraftLibrary(workspace);
 let localPhotoDrafts=[];
 let localDesigns=[],localDesignError='',localDesignBusy=false,reviewPass=null,reviewSaved=false,noticeTimer;
+let savedDesignDialog;
 let state = {designId:'bloom',model:'',caseMaterial:'',pass:null,stationId:'DEMO-01',job:null,source:'collection',photo:'',effect:'original',intensity:65,zoom:100,x:50,y:50,aiStyle:'anime',aiExample:'portrait',artworkLayouts:{},photoArtwork:[],keepCollection:false,photoPlacement:null,photoOrigin:'upload',ai:null,aiJobId:null};
 let storageWarning = false;
 let aiJob=null,aiBusy=false;
-const aiUi={mode:'pair',compare:50,lookMode:'effect',lookCompare:50,accepted:false,error:'',reconnecting:false};
+const aiUi={mode:'',compare:50,lookMode:'effect',lookCompare:50,accepted:false,error:'',reconnecting:false};
 let cleanupAIStudio=()=>{};
 let cleanupShell=()=>{};
 let cleanupWorkLikes=()=>{};
@@ -105,6 +110,15 @@ try{checkoutDraft=singlePrintDraft(await privateRead('checkout-draft'));if(check
 catch{return stopForStorage();}
 for(const order of Object.values(orderBook.orders||{}))if(order.phoneTemplate)try{registerSupplierTemplates([order.phoneTemplate]);}catch{}
 if(checkoutDraft?.phoneTemplate)try{registerSupplierTemplates([checkoutDraft.phoneTemplate]);}catch{}
+const mockSamplePass=mockPrint?createPersonalPass({source:'collection',designId:'bloom',model:'iPhone 16 Pro',caseMaterial:'standard',effect:'original',intensity:0,zoom:100,x:50,y:50}):null;
+const mockPass=()=>checkoutDraft?.pass||mockSamplePass;
+const mockOrdersKey='mock-print-orders';
+const mockOrderHistory=async()=>({results:Object.values(await privateRead(mockOrdersKey)||{}).reverse().map(mockOrderRow),has_more:false});
+async function readMockOrder(id){
+ const order=(await privateRead(mockOrdersKey))?.[id];
+ if(!order?.mockPrint)throw Error(locale()==='zh-CN'?'当前浏览器中没有这笔模拟订单。':'This mock order was not found in this browser.');
+ return mockPrintStatus(order);
+}
 let orderLoading=false;
 let orderFilter='all',orderSearch='',orderCounts=null,cleanupOrderPreviews=()=>{};
 let orderRows=[],orderPage=1,orderHasMore=false,orderError='',entryOrders=null,entryOrderError='';
@@ -114,9 +128,13 @@ let paymentConfig=null,paymentError='',orderActionError='',paymentOrder=null,sto
 let userPosition=null,locatingStations=false,stationLocationError='';
 const openStationMaps=new Set(),stationChoices=new Map();
 let stationPicker=null;
-const stationFinder=createStationFinder({onChange:renderStationFinder});
+const stationFinder=createStationFinder({load:mockPrint?()=>mockPrintStations(locale()):undefined,onChange:renderStationFinder});
 function pickupContext(){
  const route=location.hash.split('?')[0];
+ if(mockPrint&&route==='#checkout'){
+  const {model,caseMaterial}=mockPass();
+  return {key:`mock-checkout:${model}:${caseMaterial}`,model,caseMaterial};
+ }
  if(route==='#checkout'&&checkoutDraft&&!checkoutDraft.editId&&(checkoutDraft.fulfillmentType||'pickup')==='pickup')return {key:'checkout:'+checkoutDraft.pass.model+':'+checkoutDraft.pass.caseMaterial+':'+stockScope,model:checkoutDraft.pass.model,caseMaterial:checkoutDraft.pass.caseMaterial,scope:scannedIds};
  const o=paymentOrder,f=o?.fulfillment;
  if(route==='#payment'&&o&&isPickup(o)&&['stripe_live','airwallex_live','free_test'].includes(o.mode)&&['pending','paid'].includes(o.status)&&(!o.refund||o.refund.status==='failed')&&(!f||!f.print_confirmed&&['draft','prepared','rejected'].includes(f.state)))return {key:o.id+':'+(f?.device_id||'')+':'+(f?.shop_id||''),orderId:o.id,model:o.pass.model,caseMaterial:o.pass.caseMaterial};
@@ -126,12 +144,12 @@ function syncStationFinder(){stationFinder.setContext(pickupContext());}
 function pickupStationPanel(){
  const context=pickupContext();if(!context)return '';
  const finder=stationFinder.state.key===context.key?stationFinder.state:{rows:[],busy:true};
- return stationChoicePanel(finder,{selectedKey:stationChoices.get(context.key),scope:context.scope,station:scannedStation,lang:locale()});
+ return stationChoicePanel(finder,{selectedKey:stationChoices.get(context.key),scope:context.scope,station:scannedStation,lang:locale(),mock:mockPrint});
 }
 function stationPickerContents(search=''){
  const context=pickupContext();if(!context)return '';
  const finder=stationFinder.state.key===context.key?stationFinder.state:{rows:[],busy:true};
- return stationFinderPanel(finder,{selectable:true,selectedKey:stationChoices.get(context.key),search,model:context.model+' · '+caseMaterialLabel(context.caseMaterial,locale()),lang:locale(),position:userPosition,locating:locatingStations,locationError:stationLocationError,openMaps:openStationMaps});
+ return stationFinderPanel(finder,{selectable:true,selectedKey:stationChoices.get(context.key),search,model:context.model+' · '+caseMaterialLabel(context.caseMaterial,locale()),lang:locale(),position:userPosition,locating:locatingStations,locationError:stationLocationError,openMaps:openStationMaps,mock:mockPrint});
 }
 function showStationPicker(){
  if(stationPicker||passBusy)return;
@@ -150,10 +168,10 @@ function showStationPicker(){
     stationChoices.set(context.key,key);stationPicker?.close();renderStationFinder();document.querySelector('[data-action="open-station-picker"]')?.focus({preventScroll:true});
    }
   }});
- void requestStationLocation();
+ if(!mockPrint)void requestStationLocation();
  if(Date.now()-stationFinder.state.loadedAt>60000)void stationFinder.refresh();
 }
-function pickupCheckoutReady(){const c=pickupContext(),v=stationFinder.state;return c&&v.key===c.key&&!v.error&&!v.busy&&Date.now()-v.loadedAt<=60000&&v.rows.some(s=>s.availability==='available'&&(!c.scope||s.device_id===c.scope.device_id&&s.shop_id===c.scope.shop_id));}
+function pickupCheckoutReady(){const c=pickupContext(),v=stationFinder.state;return c&&v.key===c.key&&!v.error&&!v.busy&&Date.now()-v.loadedAt<=60000&&(mockPrint?Boolean(chosenStation(v,stationChoices.get(c.key))):v.rows.some(s=>s.availability==='available'&&(!c.scope||s.device_id===c.scope.device_id&&s.shop_id===c.scope.shop_id)));}
 async function requestStationLocation({force=false}={}){
  if(locatingStations||passBusy||(!force&&userPosition&&Date.now()-userPosition.acquiredAt<300000))return;
  locatingStations=true;stationLocationError='';
@@ -167,7 +185,7 @@ function renderStationFinder(){
  if(panel)panel.innerHTML=pickupStationPanel();
  if(restoreFocus)panel.querySelector('[data-action="open-station-picker"]')?.focus({preventScroll:true});
  stationPicker?.update();
- const button=document.querySelector('#print-checkout-form button');if(button&&!checkoutDraft?.editId&&(checkoutDraft?.fulfillmentType||'pickup')==='pickup')button.disabled=passBusy||!pickupCheckoutReady();
+ const button=document.querySelector('#print-checkout-form button');if(button&&(mockPrint||!checkoutDraft?.editId&&(checkoutDraft?.fulfillmentType||'pickup')==='pickup'))button.disabled=passBusy||!pickupCheckoutReady();
 }
 
 try {
@@ -218,6 +236,7 @@ const editorHistory=createEditorHistory();
 let editorTool='base',editorToolsOpen=true;
 let phoneSettingsOpen=false;
 let effectPanelOpen=false,cropPanelOpen=false,selectedArtwork=null,libraryExpanded=false;
+let designMode='custom',customPopup='',stylePickerOpen=false,aiPreviewMode='',photoControlsOpen=false;
 const editorPanels={collection:false,graphics:false};
 let canvasExpanded=false,canvasObserver=null,canvasHome=null;
 let textDraft={font:'sans',color:'#242822'},inlineTextId=null;
@@ -379,7 +398,7 @@ function highlightArtwork(){
  const visualScale=isPhotoLayer?Math.min(placement.scale,100)/100:1;
  const cx=phone.offsetLeft+phone.clientLeft+(isPhotoLayer?phone.clientWidth*placement.x/100:all?phone.clientWidth*layout.x/100:element.offsetLeft),cy=phone.offsetTop+phone.clientTop+(isPhotoLayer?phone.clientHeight*placement.y/100:all?phone.clientHeight*layout.y/100:element.offsetTop),width=isPhotoLayer?phone.clientWidth*visualScale:all?phone.clientWidth*layout.zoom/100:element.offsetWidth,height=isPhotoLayer?phone.clientHeight*visualScale:all?phone.clientHeight*layout.zoom/100:element.offsetHeight;
  const box=document.createElement('div');box.className='artwork-gizmo';box.style.cssText=`left:${cx}px;top:${cy}px;width:${width}px;height:${height}px;transform:translate(-50%,-50%) rotate(${isPhotoLayer?placement.rotation:all?0:layer.rotation}deg)`;
- box.innerHTML=`${['nw','ne','sw','se'].map(c=>`<button type="button" class="artwork-handle resize-${c}" data-transform="scale" aria-label="Resize artwork ${c}" title="Drag to resize"></button>`).join('')}<span class="rotation-stem" aria-hidden="true"></span><button type="button" class="artwork-handle rotate-handle" data-transform="rotate" aria-label="Rotate artwork" title="Drag to rotate">↻</button><button type="button" class="artwork-reset" data-action="reset-artwork" aria-label="Reset selected artwork" title="Reset selected artwork">↺</button>${layer?.type==='text'?`<button type="button" class="artwork-edit-text" data-action="edit-text" aria-label="${inlineTextId?'Finish editing text':'Edit text on case'}" title="${inlineTextId?'Done':'Edit text'}">${inlineTextId?'✓':'✎'}</button>`:''}`;
+ box.innerHTML=`${['nw','ne','sw','se'].map(c=>`<button type="button" class="artwork-handle resize-${c}" data-transform="scale" aria-label="Resize artwork ${c}" title="Drag to resize"></button>`).join('')}<span class="rotation-stem" aria-hidden="true"></span><button type="button" class="artwork-handle rotate-handle" data-transform="rotate" aria-label="Rotate artwork" title="Drag to rotate">↻</button><div class="artwork-gizmo-bar"><button type="button" class="artwork-reset" data-action="reset-artwork" aria-label="Reset selected artwork" title="Reset selected artwork">↺</button>${layer?.type==='text'?`<button type="button" class="artwork-edit-text" data-action="edit-text" aria-label="${inlineTextId?'Finish editing text':'Edit text on case'}" title="${inlineTextId?'Done':'Edit text'}">${inlineTextId?'✓':'✎'}</button>`:''}${layer?`<button type="button" class="artwork-delete" data-action="delete-artwork" aria-label="Delete selected artwork" title="Delete selected artwork">×</button>`:''}</div>`;
  localize(box);canvas.append(box);
 }
 function refreshArtworkControls(){highlightArtwork();}
@@ -457,7 +476,10 @@ function steps(active) {
 }
 function home() {
  const gallery=homeCollection({works:designs,preview:casePreview,lang:locale()});
- return homePresentation({lang:locale(),busy:photoBusy,gallery,station:stockScope?`<div class="v35-wrap">${stationContext()}</div>`:''});
+ const params=new URLSearchParams(location.search);
+ const homeVariant=params.get('home')||'';
+ const fullshot=params.get('fullshot')==='1';
+ return homePresentation({lang:locale(),busy:photoBusy,gallery,variant:homeVariant,fullshot,station:stockScope?`<div class="v35-wrap">${stationContext()}</div>`:''});
 }
 function phonePicker(){
  const choice=stockSelection(state.model,state.caseMaterial),lang=locale(),zh=lang==='zh-CN';
@@ -517,17 +539,39 @@ function bindEditorPanel(panel){
  });
 }
 function refreshAIStudio({resetScroll=false}={}){
+ const embedded=document.querySelector('.v35-ai-embedded');
+ if(embedded){
+  embedded.innerHTML=aiEmbeddedContent(state,aiJob,aiUi);localize(embedded);
+  updateLookImageState(embedded);
+ }
+ const picker=document.querySelector('.v35-style-picker-dialog');
+ if(picker&&stylePickerOpen){
+  picker.innerHTML=aiStylePickerContent(state);localize(picker);
+ }
  const dialog=document.querySelector('.look-browser');if(!dialog)return;
  const scroll=resetScroll?0:dialog.querySelector('.look-filmstrip')?.scrollLeft||0,tabsScroll=dialog.querySelector('.look-subjects')?.scrollLeft||0;
  dialog.innerHTML=lookBrowserContent(state,aiJob,aiUi);localize(dialog);
  updateLookImageState(dialog);
- dialog.querySelector('.look-filmstrip').scrollLeft=scroll;dialog.querySelector('.look-subjects').scrollLeft=tabsScroll;
+ if(dialog.querySelector('.look-filmstrip'))dialog.querySelector('.look-filmstrip').scrollLeft=scroll;
+ if(dialog.querySelector('.look-subjects'))dialog.querySelector('.look-subjects').scrollLeft=tabsScroll;
  const selected=dialog.querySelector('.look-thumb[aria-pressed=true]');selected?.focus({preventScroll:true});selected?.scrollIntoView({block:'nearest',inline:'nearest'});
  const label=document.querySelector('.ai-picker-launch small');if(label)label.textContent=localized(activeLook(state).look.style);
 }
+// Warm the cache for the styles on either side so stepping through looks does not flash a loading state.
+function preloadNearbyLooks(){
+ const {group,index}=activeLook(state);if(!group)return;
+ for(const offset of [1,-1,2]){const look=group.looks[(index+offset+group.looks.length)%group.looks.length];if(look?.image)new Image().src=look.image;}
+}
+function stepAILook(delta){
+ const {group,index}=activeLook(state);if(!group||!delta)return;
+ const next=group.looks[(index+delta+group.looks.length)%group.looks.length];
+ state.aiExample=next.example.id;state.aiStyle=next.style.id;save();refreshAIStudio();preloadNearbyLooks();
+}
 function openAIStudio(){
- const dialog=document.querySelector('.look-browser');if(!dialog)return;
+ preloadNearbyLooks();
  effectPanelOpen=true;
+ if(designMode==='ai'){updateLookImageState(document.querySelector('.v35-ai-embedded'));return;}
+ const dialog=document.querySelector('.look-browser');if(!dialog)return;
  document.querySelectorAll('[data-editor-panel]').forEach(panel=>panel.open=false);
  if(!dialog.open)dialog.showModal();
  updateLookImageState(dialog);
@@ -586,47 +630,75 @@ function syncPhotoControls(){
 function photoControls(){
  if(state.source!=='photo'||!state.photo)return '';
  const zh=locale()==='zh-CN',p=photoTarget();
- return `<section class="v35-photo-controls" aria-label="${zh?'照片编辑':'Photo editing'}">
-  <div class="v35-photo-transform"><button type="button" data-photo-turn="90" aria-label="${zh?'顺时针旋转照片':'Rotate photo clockwise'}">↻</button><button type="button" data-photo-turn="-90" aria-label="${zh?'逆时针旋转照片':'Rotate photo counterclockwise'}">↶</button><label for="photo-size">${zh?'尺寸':'Size'}</label><input id="photo-size" type="range" min="25" max="200" step="1" value="${p.scale}"><output for="photo-size">${Math.round(p.scale)}%</output></div>
-  <div class="v35-photo-fit"><button type="button" data-action="crop-photo" aria-expanded="${cropPanelOpen}" aria-controls="photo-crop-controls">${icon('crop',16)} ${zh?'裁剪':'Crop'}</button>${[['cover','Fill','填满'],['contain','Fit','完整显示'],['blur','Blur fill','模糊填充']].map(([fit,en,cn])=>`<button type="button" data-photo-fit="${fit}" aria-pressed="${(p.fit||'cover')===fit}">${zh?cn:en}</button>`).join('')}<button type="button" data-action="reset-photo-fit">${zh?'重置适配':'Reset fit'}</button></div>
-  <div id="photo-crop-controls" class="v35-crop-controls" ${cropPanelOpen?'':'hidden'}><p>${zh?'调整照片在壳内的裁剪位置；也可以直接拖动画布上的照片。':'Adjust the crop inside your case, or drag the photo on the canvas.'}</p>${[['x','Horizontal','水平位置'],['y','Vertical','垂直位置']].map(([key,en,cn])=>`<label for="photo-crop-${key}">${zh?cn:en}<input id="photo-crop-${key}" type="range" data-crop="${key}" min="0" max="100" value="${state[key]}"><output id="${key}-value" for="photo-crop-${key}">${state[key]}%</output></label>`).join('')}</div>
- </section>`;
+ return `<div class="v35-photo-bar-wrap">
+  <button type="button" class="v35-photo-toggle" data-action="toggle-photo-controls" aria-expanded="${photoControlsOpen}">${icon('crop',15)}<span>${zh?(photoControlsOpen?'收起微调':'照片微调'):(photoControlsOpen?'Hide adjust':'Adjust photo')}</span><span>${photoControlsOpen?'▴':'▾'}</span></button>
+  <section class="v35-photo-controls" aria-label="${zh?'照片编辑':'Photo editing'}" ${photoControlsOpen?'':'hidden'}>
+   <div class="v35-photo-transform"><button type="button" data-photo-turn="-90" aria-label="${zh?'逆时针旋转照片':'Rotate photo counterclockwise'}">↶</button><button type="button" data-photo-turn="90" aria-label="${zh?'顺时针旋转照片':'Rotate photo clockwise'}">↻</button></div>
+   <div class="v35-photo-size"><label for="photo-size">${zh?'尺寸':'Size'}</label><input id="photo-size" type="range" min="25" max="200" step="1" value="${p.scale}"><output for="photo-size">${Math.round(p.scale)}%</output></div>
+   <div class="v35-photo-fit">${[['cover','Fill','填满'],['contain','Fit','完整'],['blur','Blur','模糊']].map(([fit,en,cn])=>`<button type="button" data-photo-fit="${fit}" aria-pressed="${(p.fit||'cover')===fit}">${zh?cn:en}</button>`).join('')}</div>
+   <button type="button" class="v35-photo-reset" data-action="reset-photo-fit">${zh?'重置':'Reset'}</button>
+   <div id="photo-crop-controls" class="v35-crop-controls" ${cropPanelOpen?'':'hidden'}><p>${zh?'调整照片在壳内的裁剪位置；也可以直接拖动画布上的照片。':'Adjust the crop inside your case, or drag the photo on the canvas.'}</p>${[['x','Horizontal','水平位置'],['y','Vertical','垂直位置']].map(([key,en,cn])=>`<label for="photo-crop-${key}">${zh?cn:en}<input id="photo-crop-${key}" type="range" data-crop="${key}" min="0" max="100" value="${state[key]}"><output id="${key}-value" for="photo-crop-${key}">${state[key]}%</output></label>`).join('')}</div>
+  </section>
+ </div>`;
+}
+function customPopupContent(){
+ const d=currentDesign(state.designId),zh=locale()==='zh-CN',disabled=state.source==='photo'&&!state.photo&&!state.keepCollection;
+ if(customPopup==='themes'){
+  return `<div class="v35-dialog-inner"><header class="look-header"><div><h2 id="v35-custom-dialog-title">${t('Recommended themes')}</h2></div><button type="button" class="look-close" data-custom-popup-close="1" aria-label="${zh?'关闭':'Close'}" autofocus>${icon('close',20)}</button></header><div class="v35-dialog-scroll"><fieldset class="design-choices visual-design-choices v35-theme-grid"><legend class="sr-only">${t('Recommended themes')}</legend>${designs.map(item=>`<button type="button" data-design="${item.id}" class="design-thumbnail ${d.id===item.id?'selected':''}" aria-label="${item.name}" aria-pressed="${d.id===item.id}" style="--swatch:${designFor(item.id).background}"><span class="design-thumbnail-case">${casePreview(item.id,state.model||phoneModels[0])}</span><span class="v35-theme-name">${esc(item.name)}</span><span class="design-thumbnail-check" aria-hidden="true">${d.id===item.id?'✓':''}</span></button>`).join('')}</fieldset></div></div>`;
+ }
+ if(customPopup==='stickers'){
+  const items=[...stickers.slice(12),...stickers.slice(0,12)];
+  return `<div class="v35-dialog-inner"><header class="look-header"><div><h2 id="v35-custom-dialog-title">${zh?'贴纸':'Stickers'}</h2></div><button type="button" class="look-close" data-custom-popup-close="1" aria-label="${zh?'关闭':'Close'}" autofocus>${icon('close',20)}</button></header><div class="v35-dialog-scroll"><div class="graphic-grid">${items.map(a=>`<button type="button" data-add-graphic="${a.id}" aria-label="Add ${esc(zh?a.zh:a.en)}" title="${esc(zh?a.zh:a.en)}" ${disabled?'disabled':''}>${imageTag(a.src,{alt:'',sizes:'64px'})}<span>${esc(zh?a.zh:a.en)}</span></button>`).join('')}</div>${disabled?`<p class="field-note">${zh?'请先上传照片或选择推荐主题后再添加贴纸。':'Upload a photo or pick a theme first to add stickers.'}</p>`:''}</div></div>`;
+ }
+ if(customPopup==='text'){
+  const fonts=[['sans',zh?'现代黑体':'Sans'],['serif',zh?'优雅衬线':'Serif'],['mono',zh?'等宽体':'Mono']];
+  const colors=['#11131a','#ffffff','#7c3aed','#ec4899','#ef4444','#f59e0b','#10b981','#2563eb'];
+  return `<div class="v35-dialog-inner"><header class="look-header"><div><h2 id="v35-custom-dialog-title">${zh?'添加文字':'Add text'}</h2></div><button type="button" class="look-close" data-custom-popup-close="1" aria-label="${zh?'关闭':'Close'}" autofocus>${icon('close',20)}</button></header><div class="v35-dialog-scroll v35-text-composer">
+   <label class="v35-text-field"><span>${zh?'文字内容':'Text content'}</span><input type="text" id="v35-text-input" maxlength="40" placeholder="${zh?'输入想要印在手机壳上的文字…':'Type your custom text…'}" value="${esc(textDraft.text||'')}"></label>
+   <div class="v35-text-group"><span>${zh?'字体':'Font'}</span><div class="v35-text-fonts">${fonts.map(([id,label])=>`<button type="button" data-popup-font="${id}" aria-pressed="${textDraft.font===id}">${label}</button>`).join('')}</div></div>
+   <div class="v35-text-group"><span>${zh?'颜色':'Color'}</span><div class="v35-text-colors">${colors.map(c=>`<button type="button" data-popup-color="${c}" aria-label="${c}" aria-pressed="${textDraft.color===c}" style="background:${c}"></button>`).join('')}</div></div>
+   <button type="button" class="button primary v35-text-confirm" data-action="popup-text-add" ${disabled?'disabled':''}>${zh?'添加到手机壳':'Add to case'} ${icon('spark',16)}</button>
+   ${disabled?`<p class="field-note">${zh?'请先上传照片或选择推荐主题后再添加文字。':'Upload a photo or pick a theme first to add text.'}</p>`:''}
+  </div></div>`;
+ }
+ return '';
 }
 function choose() {
  const d=currentDesign(state.designId),own=state.source==='photo',hasPhoto=Boolean(state.photo),empty=own&&!hasPhoto&&!state.keepCollection,zh=locale()==='zh-CN';
  editorHistory.record(state,workspace.owner);
- return `<section class="flow wrap editor-flow v35-editor v35-design-editor">${stationContext()}
- <header class="v35-design-top"><h1>${zh?'设计':'Design'}</h1>${phonePicker()}</header>
- <div class="choose-layout">
-  <div class="large-preview" ${own?'data-photo-drop':''} aria-busy="${photoBusy}">
-   <div class="v35-canvas-top">${own&&hasPhoto?`<button type="button" class="v35-crop-launch" data-action="crop-photo" aria-expanded="${cropPanelOpen}" aria-controls="photo-crop-controls">${icon('crop',18)}${zh?'裁剪照片':'Crop photo'}</button>`:`<p>${zh?'移动 · 缩放 · 旋转':'Move · Scale · Rotate'}</p>`}<div class="v35-canvas-buttons">
-    <button type="button" data-action="undo-design" aria-label="${zh?'撤销':'Undo'}" ${!editorHistory.canUndo||photoBusy?'disabled':''}>↶</button>
-    <button type="button" data-action="redo-design" aria-label="${zh?'重做':'Redo'}" ${!editorHistory.canRedo||photoBusy?'disabled':''}>↷</button>
-    <button type="button" data-action="open-canvas" aria-label="${zh?'放大编辑':'Expand to edit'}" ${empty||photoBusy?'disabled':''}>${icon('scan',20)}</button>
-   </div></div>
-   ${empty?`<div class="empty-photo-case" aria-hidden="true">${phone({art:'solid',background:'#f1def9',phoneTemplateId:state.phoneTemplateId,phoneColor:state.phoneColor},state.model||phoneModels[0])}</div><div class="photo-placeholder photo-start"><p>${zh?'从一张喜欢的照片开始':'Start with a photo you love'}</p><button type="button" class="button primary" data-source="photo" ${photoBusy?'disabled':''}>${icon('image',20)} ${zh?'上传照片':'Upload photo'}</button></div>`:`<div class="large-case artwork-canvas">${personalizedPreview(state,state.model||phoneModels[0],own?'Your photo':d.name,comparing)}</div>`}
+ const modeSwitch=`<div class="v35-mode-switch" role="tablist" aria-label="${zh?'设计模式':'Design mode'}"><button type="button" role="tab" data-design-mode="custom" aria-selected="${designMode==='custom'}">${icon('image',16)}<span>${t('Custom Design')}</span></button><button type="button" role="tab" data-design-mode="ai" aria-selected="${designMode==='ai'}">${icon('spark',16)}<span>${t('AI Studio')}</span></button></div>`;
+ const topBar=`<header class="v35-design-top"><h1>${zh?'设计':'Design'}</h1>${modeSwitch}${phonePicker()}</header>`;
+ const hiddenInput=`<input class="file-input" type="file" id="photo-file" accept="image/jpeg,image/png,image/webp" aria-label="Upload your photo" ${photoBusy?'disabled':''}>`;
+ if(designMode==='ai'){
+  const {group,look}=activeLook(state);
+  const mockJob=aiPreviewMode&&look?{mode:'live',isMockPreview:true,status:aiPreviewMode==='generating'?'queued':'ready',photo:state.photo||group.original,resultPhoto:aiPreviewMode==='result'?look.image:'',styleId:look.style.id,exampleId:look.example.id,styleName:localized(look.style)}:null;
+  const activePreview=(aiJob?.mode==='live'&&(['queued','generating'].includes(aiJob.status)||(aiJob.status==='ready'&&!aiJob.imageExpired)))?aiJob:mockJob;
+  const jobMarkup=activePreview?aiEmbeddedJobView(state,activePreview,aiUi):'';
+  return `<section class="flow wrap editor-flow v35-editor v35-design-editor is-ai-mode">${stationContext()}${topBar}${hiddenInput}<div class="v35-ai-embedded">${jobMarkup||aiEmbeddedContent(state,aiJob,aiUi)}</div><dialog class="v35-style-picker-dialog" aria-labelledby="ai-style-picker-title">${stylePickerOpen?aiStylePickerContent(state):''}</dialog><dialog class="look-browser" aria-labelledby="look-browser-title">${lookBrowserContent(state,aiJob,aiUi)}</dialog></section>`;
+ }
+ return `<section class="flow wrap editor-flow v35-editor v35-design-editor is-custom-mode">${stationContext()}${topBar}${hiddenInput}
+ <div class="v35-custom-card">
+  <div class="v35-custom-toolbar" role="toolbar" aria-label="${zh?'自定义工具':'Custom design tools'}">
+   <button type="button" class="v35-tool-pill ${customPopup==='themes'?'is-active':''}" data-custom-popup="themes" ${photoBusy?'disabled':''}>${icon('image',18)}<span>${t('Recommended themes')}</span></button>
+   <button type="button" class="v35-tool-pill ${own&&hasPhoto?'is-active':''}" data-source="photo" ${photoBusy?'disabled':''}>${icon('upload',18)}<span>${photoBusy?(zh?'读取照片中…':'Reading your photo…'):(hasPhoto?(zh?'更换照片':'Replace photo'):(zh?'上传照片':'Upload photo'))}</span></button>
+   <button type="button" class="v35-tool-pill ${customPopup==='stickers'?'is-active':''}" data-custom-popup="stickers">${icon('spark',18)}<span>${zh?'贴纸':'Stickers'}</span></button>
+   <button type="button" class="v35-tool-pill ${customPopup==='text'?'is-active':''}" data-custom-popup="text"><span class="v35-text-symbol" aria-hidden="true">T</span><span>${zh?'文字':'Text'}</span></button>
   </div>
-  <div class="choose-details" data-editor-tool-panel="${editorTool}">
-   ${editorTool==='base'?photoControls():''}
-   <input class="file-input" type="file" id="photo-file" accept="image/jpeg,image/png,image/webp" aria-label="Upload your photo" ${photoBusy?'disabled':''}>
-   <div id="editor-tool-content" class="v35-tool-content" ${!editorToolsOpen?'hidden':''}>
-    <div class="v35-base-tools" ${editorTool!=='base'?'hidden':''}>
-     <div class="v35-source-tools" role="group" aria-label="${zh?'设计素材':'Design sources'}">
-      <button type="button" data-source="collection" aria-pressed="${!own}" ${photoBusy?'disabled':''}>${icon('image',22)}<span>${zh?'模板':'Templates'}</span></button>
-      <button type="button" data-source="photo" aria-pressed="${own}" ${photoBusy?'disabled':''}>${icon('upload',22)}<span>${photoBusy?(zh?'读取照片中…':'Reading your photo…'):(zh?'更换照片':'Replace photo')}</span></button>
-      ${stylePanel(state,aiJob,effectPanelOpen,membership,aiUi)}
-     </div>
-     ${own?'':`<details class="editor-panel" data-editor-panel="collection" ${editorPanels.collection?'open':''}><summary><span class="editor-tool-icon" aria-hidden="true">${icon('image',18)}</span><span>Collection</span><small>${esc(d.name)}</small><span class="editor-chevron" aria-hidden="true">⌄</span></summary><div class="editor-panel-body"><fieldset class="design-choices visual-design-choices"><legend class="sr-only">Pick a design</legend>${designs.map(item=>`<button type="button" data-design="${item.id}" class="design-thumbnail ${d.id===item.id?'selected':''}" aria-label="${item.name}" aria-pressed="${d.id===item.id}" style="--swatch:${designFor(item.id).background}"><span class="design-thumbnail-case">${casePreview(item.id,state.model||phoneModels[0])}</span><span class="design-thumbnail-check" aria-hidden="true">${d.id===item.id?'✓':''}</span></button>`).join('')}</fieldset></div></details>`}
-    </div>
-    <div class="v35-artwork-tools" ${editorTool==='base'?'hidden':''}>${creativeLibrary(true)}</div>
+  <div class="v35-custom-stage">
+   <div class="large-preview" ${own?'data-photo-drop':''} aria-busy="${photoBusy}">
+    <div class="v35-canvas-top">${own&&hasPhoto?`<button type="button" class="v35-crop-launch" data-action="crop-photo" aria-expanded="${cropPanelOpen}" aria-controls="photo-crop-controls">${icon('crop',18)}${zh?'裁剪照片':'Crop photo'}</button>`:`<p>${zh?'移动 · 缩放 · 旋转':'Move · Scale · Rotate'}</p>`}<div class="v35-canvas-buttons">
+     <button type="button" data-action="undo-design" aria-label="${zh?'撤销':'Undo'}" ${!editorHistory.canUndo||photoBusy?'disabled':''}>↶</button>
+     <button type="button" data-action="redo-design" aria-label="${zh?'重做':'Redo'}" ${!editorHistory.canRedo||photoBusy?'disabled':''}>↷</button>
+     <button type="button" data-action="open-canvas" aria-label="${zh?'放大编辑':'Expand to edit'}" ${empty||photoBusy?'disabled':''}>${icon('scan',20)}</button>
+    </div></div>
+    ${empty?`<div class="empty-photo-case" aria-hidden="true">${phone({art:'solid',background:'#f1def9',phoneTemplateId:state.phoneTemplateId,phoneColor:state.phoneColor},state.model||phoneModels[0])}</div><div class="photo-placeholder photo-start"><p>${zh?'从一张喜欢的照片开始':'Start with a photo you love'}</p><button type="button" class="button primary" data-source="photo" ${photoBusy?'disabled':''}>${icon('image',20)} ${zh?'上传照片':'Upload photo'}</button></div>`:`<div class="large-case artwork-canvas">${personalizedPreview(state,state.model||phoneModels[0],own?'Your photo':d.name,comparing)}</div>`}
    </div>
-   <div class="v35-tool-tabs" role="group" aria-label="${zh?'编辑工具':'Editing tools'}">
-    ${[['base','image','Base','底图'],['stickers','spark','Stickers','贴纸'],['text','text','Text','文字']].map(([id,symbol,en,cn])=>`<button type="button" data-editor-tool="${id}" aria-pressed="${editorTool===id}" aria-controls="editor-tool-content">${id==='text'?'<span class="v35-text-symbol" aria-hidden="true">T</span>':icon(symbol,22)}<span>${zh?cn:en}</span></button>`).join('')}
-    <button type="button" data-action="toggle-editor-tools" aria-expanded="${editorToolsOpen}" aria-controls="editor-tool-content" aria-label="${zh?(editorToolsOpen?'收起工具':'展开工具'):(editorToolsOpen?'Collapse tools':'Expand tools')}">${editorToolsOpen?'⌄':'⌃'}</button>
-   </div>
+   ${photoControls()}
   </div>
+  <div class="editor-next v35-design-bottom"><a class="button" href="#home">← ${zh?'返回':'Back'}</a><form id="design-form"><button class="button primary" type="submit" ${photoBusy||passBusy||own&&!hasPhoto?'disabled':''}>${passBusy?(zh?'正在检查设计…':'Checking your design…'):(zh?'预览确认':'Review')} ${arrow()}</button></form></div>
  </div>
- <div class="editor-next v35-design-bottom"><a class="button" href="#home">← ${zh?'返回':'Back'}</a><form id="design-form"><button class="button primary full" type="submit" ${photoBusy||passBusy||own&&!hasPhoto?'disabled':''}>${passBusy?(zh?'正在检查设计…':'Checking your design…'):(zh?'预览确认':'Review')} ${arrow()}</button></form></div>
+ <dialog class="v35-custom-dialog" aria-labelledby="v35-custom-dialog-title">${customPopupContent()}</dialog>
+ <dialog class="look-browser" aria-labelledby="look-browser-title">${lookBrowserContent(state,aiJob,aiUi)}</dialog>
  ${canvasEditor()}</section>`;
 }
 function privateWorkspaceNotice(){
@@ -712,6 +784,7 @@ function stationContext(){
  return `<section class="station-context" aria-label="${zh?'当前打印设备':'Selected print station'}">${lastScannedStation?stationIdentity({...lastScannedStation,coordinates:null},{lang:locale()})+`<small>${zh?'上次读取的设备资料，当前待核实':'Previously loaded station details; verification pending'}</small>`:''}<p role="status">${esc(deviceInfoErrorMessage(stationError,locale()))}</p><button class="text-button" data-action="refresh-device-info" ${passBusy?'disabled':''}>${zh?'刷新设备信息':'Refresh station details'}</button></section>`;
 }
 async function savedOrderRoute(id){
+ if(mockPrint){await readMockOrder(id);return 'payment?order='+id;}
  const order=await refreshOrder(id);
  state.pass=order.pass;
  state.job=order.stationId&&['printing','ready','collected'].includes(order.status)?{pass:order.pass,stationId:order.stationId,status:order.status,orderId:order.id}:null;
@@ -731,6 +804,10 @@ async function openPaymentCheckout(id){
 }
 function deviceFulfillmentPanel(order){
  if(!isPickup(order))return '';
+ if(order.mockPrint){
+  const zh=locale()==='zh-CN';
+  return `<section class="device-fulfillment"><p role="status">${zh?'本地模拟订单 · $0.00，无需扫码或到店。':'Local mock order · $0.00. No scan or station visit required.'}</p>${order.progress.code==='awaiting_confirmation'?`<button type="button" class="button primary full" data-action="start-mock-print" ${passBusy?'disabled':''}>${zh?'模拟开始打印':'Start simulated printing'}</button>`:''}</section>`;
+ }
  if(!order.mode.endsWith('_live')&&order.mode!=='free_test')return previewStationPanel(order,{station:scannedStation,scope:stockScope,lang:locale()});
  const zh=locale()==='zh-CN',say=(en,cn)=>zh?cn:en,f=order.fulfillment,v=fulfillmentView(order);
  if(['refund','closed'].includes(v.state))return '';
@@ -743,7 +820,7 @@ function deviceFulfillmentPanel(order){
  stationScanPrompt(locale())}</section>`;
 }
 function providerOrderPage(order){
- const provider=providerName(order.mode.split('_')[0]);
+ const provider=order.mockPrint?(locale()==='zh-CN'?'本地模拟 · 免付':'Local simulation · No charge'):providerName(order.mode.split('_')[0]);
  const returned=new URLSearchParams(location.hash.split('?')[1]||'').get('result')==='success';
  const view=paymentState(order,{returned,exhausted:paymentPollCount>=12});
  const oldReceipt=document.querySelector('.payment-receipt');
@@ -758,7 +835,7 @@ function providerOrderPage(order){
  const canStartNew=['ready','completed','collected','cancelled'].includes(order.status)||order.refund?.status==='succeeded';
  return `<section class="flow wrap review-flow payment-flow v35-checkout ${view.fulfilled?'payment-fulfilled v35-order-detail':''} ${view.canPay&&(isPickup(order)||order.fulfillmentType==='courier'&&order.shippingQuote?.version===1)?'v35-checkout-design':''}" data-active-order="${esc(order.id)}"><div class="ai-heading">${view.pending||view.fulfilled?`<a class="back-link" href="#orders">← ${locale()==='zh-CN'?'我的订单':'My orders'}</a>`:''}${view.fulfilled?'':`<p class="eyebrow">${paymentLabel(order.mode)}</p>`}<div class="checkout-title-row"><h1>${esc(headline)}</h1>${view.canPay||view.fulfilled?`<span class="checkout-status">${esc(orderStatus(order.status,order.refund))}</span>`:''}</div><p role="status">${view.fulfilled?`${statusCaption} · <strong>${esc(detailStatus)}</strong>`:esc(headingMessage)}</p></div>${view.fulfilled?'':progressPanel(order.progress,{lang:locale()})}${!view.pending&&!view.fulfilled?`<div id="pickup-station-panel">${pickupStationPanel()}</div>`:''}
  <div class="ai-order-layout">${checkoutDesignCard(order.pass)}${view.pending?`<div id="pickup-station-panel">${pickupStationPanel()}</div>`:''}
- <div class="ai-order-card" aria-busy="${passBusy}">${view.fulfilled?'':`<p class="eyebrow">${esc(orderStatus(order.status,order.refund))}</p><h2>${esc(order.currency)} ${money(order.priceCents)}</h2>`}
+ <div class="ai-order-card" aria-busy="${passBusy}">${view.fulfilled&&isPickup(order)&&order.progress&&!order.refund?progressPanel(order.progress,{lang:locale(),detail:true,includeDevice:true,previewHtml:passPreview(order.pass)}):''}${view.fulfilled?'':`<p class="eyebrow">${esc(orderStatus(order.status,order.refund))}</p><h2>${esc(order.currency)} ${money(order.priceCents)}</h2>`}
  ${stationOrderEnding(order.progress,locale())}
  ${order.mode==='free_test'?`<p class="payment-environment">${locale()==='zh-CN'?'0 元免付联调，不产生实际收款。':'No-charge test order. No payment was collected.'}</p>`:order.mode.endsWith('_test')?`<p class="payment-environment">${provider} test mode · No real charge.</p>`:view.pending?'<p class="payment-environment">Live payment · Your payment method will be charged.</p>':''}
  ${orderActionError||paymentError?`<p class="error" role="alert">${esc(orderActionError||paymentError)}</p>`:''}
@@ -785,15 +862,15 @@ function schedulePaymentPoll(){
  stopPaymentPolling=startVisiblePolling({interval:5000,
   enabled:()=>location.hash===hash&&!stationPicker&&!passBusy&&!photoBusy&&!aiBusy&&(paymentOrder?.status==='pending'||!['dispensed','cancelled','closed','refunded','test','delivery','unspecified'].includes(paymentOrder?.progress?.code)||['requested','pending'].includes(paymentOrder?.refund?.status)),
   refresh:async alive=>{const before=paymentOrder;try{
-   const data=await orderRequest(id+'/progress/');
+   const data=before.mockPrint?await readMockOrder(id):await orderRequest(id+'/progress/');
    if(!alive()||location.hash!==hash||stationPicker||passBusy||paymentOrder!==before||paymentOrder?.id!==id)return;
-   paymentOrder=mergeOrderProgress(paymentOrder,data);syncStationFinder();paymentPollCount++;paymentError='';render(true);confirmOrderSuccess(paymentOrder);
+   paymentOrder=before.mockPrint?data:mergeOrderProgress(paymentOrder,data);syncStationFinder();paymentPollCount++;paymentError='';render(true);if(!before.mockPrint)confirmOrderSuccess(paymentOrder);
   }catch{if(alive()&&location.hash===hash&&!stationPicker){paymentError=locale()==='zh-CN'?'进度暂时无法刷新，已保留上次结果。':'Progress could not be refreshed. Showing the last known result.';render(true);}}}
  });
 }
 startVisiblePolling({interval:15000,enabled:()=>location.hash.split('?')[0]==='#orders'&&!passBusy&&!photoBusy&&!aiBusy,
  refresh:async alive=>{const hash=location.hash,page=orderPage,nav=navigationId;try{
-  const data=await loadOrderHistory({request:orderRequest,page,filter:orderFilter,search:orderSearch,alive:()=>alive()&&location.hash===hash&&navigationId===nav});
+  const data=await loadOrderHistory({request:mockPrint?mockOrderHistory:orderRequest,page,filter:orderFilter,search:orderSearch,alive:()=>alive()&&location.hash===hash&&navigationId===nav});
   if(!alive()||location.hash!==hash||orderPage!==page||navigationId!==nav)return;
   orderRows=data.results;orderHasMore=data.has_more;orderCounts=data.counts||null;orderError='';render(true);
  }catch{if(alive()&&location.hash===hash&&navigationId===nav){orderError=locale()==='zh-CN'?'订单进度暂时无法刷新，已保留上次结果。':'Order progress could not be refreshed. Showing the last known results.';render(true);}}}
@@ -819,7 +896,17 @@ function checkoutDock({price,label,disabled=false,submit=false,orderId=''}){
  const zh=locale()==='zh-CN';
  return `<div class="checkout-pay-dock"><a class="button checkout-back" href="${orderId?'#orders':'#choose'}">← ${zh?(orderId?'我的订单':'返回设计'):(orderId?'My orders':'Back to design')}</a><strong class="checkout-due" aria-label="${zh?'应付金额':'Total due'}">${esc(price)}</strong><button type="${submit?'submit':'button'}" class="button primary" ${orderId?`data-action="pay-provider" data-id="${esc(orderId)}"`:''} ${disabled?'disabled':''}>${esc(label)} ${arrow()}</button></div>`;
 }
+function mockCheckoutPage(){
+ const zh=locale()==='zh-CN',say=(en,cn)=>zh?cn:en;
+ return `<section class="flow wrap review-flow v35-checkout v35-checkout-design">
+ <a class="back-link" href="#orders">← ${say('My orders','我的订单')}</a>
+ <header class="checkout-heading"><p class="eyebrow">${say('LOCAL PREVIEW','本地模拟')}</p><h1>${say('Review & confirm','确认你的订单')}</h1><p>${say('Choose a sample station to create a $0.00 mock order.','选一个示例网点，即可创建 $0.00 的模拟订单。')}</p></header>
+ <div class="ai-order-layout">${checkoutDesignCard(mockPass())}
+ <section class="ai-order-card checkout-fulfillment"><h2>${say('Nearby printing','附近打印')}</h2><div id="pickup-station-panel">${pickupStationPanel()}</div></section>
+ <section class="ai-order-card checkout-summary"><form id="print-checkout-form"><label class="ai-consent"><input name="accepted" type="checkbox" required><span>${say('I confirm this design and phone model. No charge or physical print.', '我已核对设计和机型。模拟订单不扣款，也不会实际打印。')}</span></label>${checkoutDock({price:'$0.00',label:say('Create mock order','创建模拟订单'),disabled:passBusy||!pickupCheckoutReady(),submit:true})}</form></section></div></section>`;
+}
 function checkoutPage(){
+ if(mockPrint)return mockCheckoutPage();
  if(!checkoutDraft)return '<section class="empty wrap"><h1>Choose your design first.</h1><a class="button primary" href="#choose">Back to your design</a></section>';
  const {pass,editId}=checkoutDraft,order=editId?orderBook.orders[editId]:null,locked=editId&&order?.status!=='paid';
  const delivery=order?.fulfillmentType||checkoutDraft.fulfillmentType||'pickup',pickup=delivery==='pickup',courier=delivery==='courier',supported=pickup||courier;
@@ -832,13 +919,19 @@ function checkoutPage(){
  const confirmation=`${!supported?`<p class="delivery-notice" role="status">${locale()==='zh-CN'?'此配送方式不再用于新订单，请选择附近打印或快递到家。':'This delivery method is not available for new orders. Choose nearby printing or courier delivery.'}</p>`:paymentLoading?'<p role="status" aria-live="polite">Loading checkout… If the service is busy, we will retry up to 3 times.</p>':!editId&&(!paymentConfig?.available||paymentError)?`<p class="error" role="alert">${esc(paymentError||'Payment is unavailable. Please try again later.')}</p><button class="text-button" data-action="refresh-payment">Reload checkout</button>`:!PRINT_AVAILABLE&&!editId?'<p class="error">Printing is unavailable. Please reload and try again.</p>':locked?'<p class="error">This order has started printing. Return to My design to create a new order.</p>':`<form id="print-checkout-form">${!editId?checkoutEmailField(membership):''}<label class="ai-consent"><input name="accepted" type="checkbox" required><span>I confirm this design and phone model. ${editId?'Update my existing design at no extra printing charge.':paidCheckout?`Pay ${price} for one case with ${provider}.${paymentConfig.mode==='test'?' Test mode: no real charge.':''}`:courier&&paymentConfig?.zero_price_test?'Create a no-charge delivery test order. No payment is taken.':devicePrinting.simulated?(locale()==='zh-CN'?'创建 0 元模拟订单，手机确认后模拟打印，不会操作真实设备。':'Create a no-charge simulation order. Phone confirmation starts simulated printing only.'):paymentConfig?.zero_price_test?(courier?'Create a no-charge delivery test order. No payment is taken.':'Create a no-charge integration order. Confirm at the station to start a real print.'):`Simulate a ${price} payment for one print. No real charge.`} The design and any photo will be securely saved with this order.</span></label>${checkoutDock({price:displayPrice,label:actionLabel,disabled:passBusy||!editId&&(pickup?!pickupCheckoutReady():!checkoutDraft.deliveryAddressSaved),submit:true})}</form>`}`;
  return `<section class="flow wrap review-flow v35-checkout v35-checkout-design">
  <a class="back-link" href="#orders">← ${say('My orders','我的订单')}</a>
+ ${localPreview?`<a class="back-link" href="?lang=${locale()}&amp;mock_print=1#checkout">${say('Try mock checkout ↗','体验模拟下单 ↗')}</a>`:''}
  <header class="checkout-heading"><p class="eyebrow">${say('ONE LAST LOOK. THEN MAKE IT YOURS.','最后确认，让设计成为你的专属。')}</p><div class="checkout-title-row"><h1>${editId?say('Review your changes','确认设计修改'):paidCheckout?say('Review & pay','确认并付款'):say('Review & confirm','确认你的订单')}</h1><span class="checkout-status">${paymentLoading?say('Loading checkout','正在加载'):!supported?say('Checkout paused','暂不可结算'):editId?say('Editing design','修改设计'):paymentConfig?.zero_price_test?say('No-charge test','免付测试'):paidCheckout?say('Awaiting payment','等待付款'):say('Review order','确认订单')}</span></div><span class="checkout-fulfillment-tag">${pickup?say('Nearby printing','附近打印'):deliveryLabel(delivery,locale())}</span><p>${say('Check your artwork and phone model before confirming.','确认前请检查图案和手机机型。')}</p></header>
  <div class="ai-order-layout">${checkoutDesignCard(pass)}
  <section class="ai-order-card checkout-fulfillment">${singlePrintNotice(checkoutDraft,locale())}${!editId?deliveryOptions(delivery,locale(),{pickupDetails:pickupStationPanel(),presentation:'checkout'}):`<h2>${deliveryLabel(delivery,locale())}</h2>`}${pickup&&scannedStation&&editId?stationIdentity(scannedStation,{lang:locale(),navigation:false}):''}${delivery==='courier'&&!editId?courierAddressForm(checkoutDraft,locale()):''}</section>
  <section class="ai-order-card checkout-summary">${supported&&(paymentConfig||editId)?quoteBreakdown(pass,price,Boolean(editId)):''}${pickup?`<p class="field-note">${paidCheckout||paymentConfig?.zero_price_test?'Check your design carefully. The artwork is locked when the payment order is created.':'You can edit your design until printing starts. Saving a revision updates your design. After printing starts, changes need a new order.'}</p>`:''}${confirmation}</section></div>
  ${canConfirm?'':checkoutDock({price:displayPrice,label:actionLabel,disabled:true})}</section>`;
 }
+let cleanupWorksScroll=()=>{};
 function render(preserveScroll=false) {
+  const previousRoute=document.body.dataset.v35Route;
+  const previousMainHeight=document.querySelector('#main')?.offsetHeight||0;
+  cleanupWorksScroll();
+  savedDesignDialog?.close();savedDesignDialog=null;
   stationPicker?.close();
   finishInlineText();
   cleanupAIStudio();
@@ -860,19 +953,30 @@ function render(preserveScroll=false) {
   document.body.classList.toggle('v35-home-page',!Object.hasOwn(pages,route));
   const privateRoute=['choose','review','pass','ai','membership','my-designs','checkout','orders','payment'].includes(route);
   document.body.dataset.v35Route=route;
-  app.innerHTML=header()+`<main id="main" tabindex="-1">${catalogStatus==='unavailable'?'<div class="catalog-warning" role="status">Prices and AI previews could not be loaded. Your saved designs are still available. <button class="text-button" data-action="reload-catalog">Try again</button></div>':''}${!workspace.active&&privateRoute?privateWorkspaceNotice():(Object.hasOwn(pages,route)?pages[route]:home)()}</main>`+footer(!Object.hasOwn(pages,route));
+  const activePrint=!Object.hasOwn(pages,route)&&Array.isArray(orderRows)?orderRows.find(o=>['printing','printed','delivering','dispensed','waiting_device'].includes(o.progress?.code)):null;
+  const activePrintOrderId=activePrint?(activePrint.id||activePrint.order_id||''):'';
+  const activePrintCode=activePrint?String(activePrint.progress?.station_order_ending||activePrintOrderId||'').slice(-6):'';
+  const activePrintBar=activePrint&&activePrintOrderId?`<a class="h5-active-print-bar" href="#payment?order=${encodeURIComponent(activePrintOrderId)}"><span>${locale()==='zh-CN'?`订单 ${esc(activePrintCode)} 正在打印中`:`Order ${esc(activePrintCode)} is printing`}</span><span>${locale()==='zh-CN'?'查看打印效果 →':'View live print →'}</span></a>`:'';
+  app.innerHTML=header()+`<main id="main" tabindex="-1">${catalogStatus==='unavailable'?'<div class="catalog-warning" role="status">Prices and AI previews could not be loaded. Your saved designs are still available. <button class="text-button" data-action="reload-catalog">Try again</button></div>':''}${activePrintBar}${!workspace.active&&privateRoute?privateWorkspaceNotice():(Object.hasOwn(pages,route)?pages[route]:home)()}</main>`+footer(!Object.hasOwn(pages,route));
   if(aiBusy)document.querySelectorAll('[data-ai-action],#ai-credit-form button,#ai-subscription-form button').forEach(el=>el.disabled=true);
   const title=({review:locale()==='zh-CN'?'预览确认':'Review & confirm',account:'My account','my-designs':'My designs',choose:'Choose your case',pass:'Your design pass',kiosk:'Print locations',designs:'Works center',work:'Design details','how-it-works':'How to use',about:'About POPOMO',locations:'Print locations',printers:'Print locations',ai:'Your AI render',membership:'AI membership',checkout:'Review print order',orders:'My orders',payment:'Payment status'})[route];
   document.title=title?`${t(title)} · POPOMO`:t('POPOMO — A little more you.');
   localize(app);document.querySelector('.skip-link').textContent=t('Skip to content');
   cleanupAIStudio=mountAIStudio(app,aiJob,aiUi);
-  cleanupShell=mountShell(app,{lang:locale(),onLanguage:value=>{const select=document.querySelector('#language');select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('[data-shell-menu]')?.focus({preventScroll:true});}});
+  cleanupShell=mountShell(app,{lang:locale(),onLanguage:switchLanguage});
   document.querySelector('#language').disabled=aiBusy||photoBusy||passBusy;
   document.querySelectorAll('[data-editor-panel]').forEach(bindEditorPanel);
   document.querySelector('.phone-settings')?.addEventListener('toggle',event=>{if(!event.target.isConnected)return;phoneSettingsOpen=event.target.open;event.target.querySelector('.model-summary-action').textContent=locale()==='zh-CN'?(phoneSettingsOpen?'收起':'更改'):(phoneSettingsOpen?'Done':'Change');});
   document.querySelector('.canvas-editor')?.addEventListener('cancel',event=>{event.preventDefault();closeCanvasEditor();});
   document.querySelector('.look-browser')?.addEventListener('cancel',event=>{event.preventDefault();closeAIStudio();});
-  if(route==='orders'&&workspace.active)cleanupOrderPreviews=mountOrderPreviews(app,{load:async id=>{const data=await orderRequest(id+'/');if(data.reference!==id)throw Error('Order identity mismatch.');return savedOrder(data);},preview:passPreview,active:()=>workspace.active,lang:locale()});
+  document.querySelector('.v35-custom-dialog')?.addEventListener('cancel',event=>{event.preventDefault();customPopup='';document.querySelector('.v35-custom-dialog')?.close();render(true);});
+  document.querySelector('.v35-style-picker-dialog')?.addEventListener('cancel',event=>{event.preventDefault();stylePickerOpen=false;document.querySelector('.v35-style-picker-dialog')?.close();render(true);});
+  const customDlg=document.querySelector('.v35-custom-dialog');
+  if(customPopup&&customDlg&&!customDlg.open)customDlg.showModal();
+  const pickerDlg=document.querySelector('.v35-style-picker-dialog');
+  if(stylePickerOpen&&pickerDlg&&!pickerDlg.open)pickerDlg.showModal();
+  if(designMode==='ai')updateLookImageState(document.querySelector('.v35-ai-embedded'));
+  if(route==='orders'&&workspace.active)cleanupOrderPreviews=mountOrderPreviews(app,{load:mockPrint?readMockOrder:async id=>{const data=await orderRequest(id+'/');if(data.reference!==id)throw Error('Order identity mismatch.');return savedOrder(data);},preview:passPreview,active:()=>workspace.active,lang:locale()});
   if(route==='designs')cleanupWorkLikes=mountWorkLikes(app,{read:()=>privateRead('liked-templates-v1'),update:fn=>privateUpdate('liked-templates-v1',fn,[]),active:()=>workspace.active,onError:()=>notify(locale()==='zh-CN'?'喜欢状态未能保存，请重试。':'Your like could not be saved. Please try again.')});
   observeCanvasPreview();
   if(canvasExpanded)openCanvasEditor();
@@ -880,6 +984,22 @@ function render(preserveScroll=false) {
   highlightArtwork();
   document.querySelector('.crop-panel')?.addEventListener('toggle',e=>cropPanelOpen=e.target.open);
   if(preserveScroll)window.scrollTo(0,oldY);
+  else if(route==='designs'&&previousRoute==='designs'){
+   const main=document.querySelector('#main'),controls=document.querySelector('.v35-works-controls'),list=document.querySelector('.v35-community-grid,.v35-works .v35-empty');
+   if(main&&controls&&list){
+    const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Keep the old scroll range while a shorter category replaces the list.
+    main.style.minHeight=previousMainHeight+'px';
+    window.scrollTo({top:oldY,behavior:'instant'});
+    const top=Math.max(0,window.scrollY+list.getBoundingClientRect().top-controls.offsetHeight-20);
+    let timer;
+    const finish=()=>{clearTimeout(timer);window.removeEventListener('scrollend',finish);main.style.minHeight='';cleanupWorksScroll=()=>{};};
+    cleanupWorksScroll=finish;
+    window.scrollTo({top,behavior:reducedMotion?'instant':'smooth'});
+    if(reducedMotion||Math.abs(oldY-top)<1)finish();
+    else {window.addEventListener('scrollend',finish,{once:true});timer=setTimeout(finish,1500);}
+   }
+  }
   else if(new URLSearchParams(query).has('section')){const section=new URLSearchParams(query).get('section');if(['steps','save','print','story','our-story'].includes(section))document.getElementById(section)?.scrollIntoView();else window.scrollTo(0,0);}
   else window.scrollTo(0,0);
 }
@@ -896,7 +1016,23 @@ document.addEventListener('pointerdown',event=>{
  if(event.isPrimary===false||event.button!==0||artworkDrag)return;
  if(!event.target.closest('.artwork-canvas [data-layer-id],.artwork-canvas [data-photo-layer],.artwork-gizmo,.text-quick-tools,.artwork-selection-actions,.canvas-toolbar,.canvas-editor-header'))deselectArtwork();
 });
+// Swipe or press ←/→ to flip through AI looks. Compare mode keeps horizontal drags for the slider.
+let lookSwipe=null;
+document.addEventListener('pointerdown',event=>{
+ const board=event.target.closest?.('.look-browser[open] .look-comparison[data-look-view="effect"]');
+ lookSwipe=board&&event.isPrimary!==false&&!event.target.closest('button,input')?{x:event.clientX,y:event.clientY,id:event.pointerId}:null;
+});
+document.addEventListener('pointerup',event=>{
+ const start=lookSwipe;lookSwipe=null;
+ if(!start||start.id!==event.pointerId||aiBusy||photoBusy||passBusy)return;
+ const dx=event.clientX-start.x,dy=event.clientY-start.y;
+ if(Math.abs(dx)>=48&&Math.abs(dx)>Math.abs(dy)*1.5)stepAILook(dx<0?1:-1);
+});
+document.addEventListener('pointercancel',()=>{lookSwipe=null;});
 document.addEventListener('keydown',event=>{
+ if((event.key==='ArrowLeft'||event.key==='ArrowRight')&&!event.isComposing&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&document.querySelector('.look-browser[open]')&&!event.target.closest?.('input,textarea,select,[contenteditable]')&&!aiBusy&&!photoBusy&&!passBusy){
+  event.preventDefault();stepAILook(event.key==='ArrowRight'?1:-1);return;
+ }
  if(event.key==='Escape'&&document.querySelector('.studio-render-dialog[open]')){
   if(document.querySelector('.studio-photo-dialog[open]'))return;
   event.preventDefault();go('choose');return;
@@ -972,6 +1108,18 @@ app.addEventListener('keydown',event=>{
 });
 app.addEventListener('toggle',event=>{const el=event.target;if(!el.isConnected||!el.matches('.pickup-stations .station-navigation'))return;const key=el.closest('[data-station-key]')?.dataset.stationKey;if(key){if(el.open)openStationMaps.add(key);else openStationMaps.delete(key);}},true);
 app.addEventListener('click',event=>{if(event.target.closest('.pickup-stations a,.pickup-choice a')&&(stationFinder.state.error||Date.now()-stationFinder.state.loadedAt>60000)){event.preventDefault();void stationFinder.refresh();}},true);
+function switchLanguage(value,returnFocus){
+  if(aiBusy||photoBusy||passBusy)return;
+  finishInlineText();
+  const controlSelector='input:not([type=file]),textarea,select';
+  const fields=[...app.querySelectorAll(controlSelector)].map(el=>({id:el.id,name:el.name,form:el.form?.id,type:el.type,value:el.value,checked:el.checked}));
+  const details=[...app.querySelectorAll('details')].map(el=>el.open);
+  setLocale(value);render(true);
+  const controls=[...app.querySelectorAll(controlSelector)];
+  for(const field of fields){const el=controls.find(el=>field.id?el.id===field.id:field.name&&el.name===field.name&&el.form?.id===field.form&&(field.type!=='radio'||el.value===field.value));if(el){if(el.type!=='radio')el.value=field.value;if('checked' in el)el.checked=field.checked;}}
+  [...app.querySelectorAll('details')].forEach((el,i)=>{if(details[i]!==undefined)el.open=details[i];});
+  app.querySelector(returnFocus)?.focus({preventScroll:true});
+}
 app.addEventListener('change',async event=>{
   if(event.target.matches('#ai-credit-form [name=accepted]'))aiUi.accepted=event.target.checked;
   if(event.target.name==='fulfillment_type'&&checkoutDraft&&!checkoutDraft.editId){
@@ -979,16 +1127,6 @@ app.addEventListener('change',async event=>{
     if(!['pickup','courier'].includes(event.target.value))return;
     checkoutDraft.fulfillmentType=event.target.value;checkoutDraft.requestKey=crypto.randomUUID();
     paymentConfig=null;paymentLoading=true;await privateWrite('checkout-draft',checkoutDraft);syncStationFinder();render(true);await navigate();return;
-  }
-  if(event.target.id==='language'){
-    if(aiBusy||photoBusy||passBusy)return;
-    finishInlineText();
-    const fields=[...app.querySelectorAll('input:not([type=file]),textarea,select:not(#language)')].map(el=>({id:el.id,name:el.name,form:el.form?.id,type:el.type,value:el.value,checked:el.checked}));
-    const details=[...app.querySelectorAll('details')].map(el=>el.open);
-    setLocale(event.target.value);render(true);
-    for(const field of fields){const el=[...app.querySelectorAll('input:not([type=file]),textarea,select:not(#language)')].find(el=>field.id?el.id===field.id:field.name&&el.name===field.name&&el.form?.id===field.form&&(field.type!=='radio'||el.value===field.value));if(el){if(el.type!=='radio')el.value=field.value;if('checked' in el)el.checked=field.checked;}}
-    [...app.querySelectorAll('details')].forEach((el,i)=>{if(details[i]!==undefined)el.open=details[i];});
-    document.querySelector('#language').focus({preventScroll:true});return;
   }
   if(event.target.id==='station'){state.stationId=event.target.value;save();render(true);document.querySelector('#station')?.focus({preventScroll:true});}
   if(event.target.id==='photo-file'){
@@ -1040,9 +1178,16 @@ app.addEventListener('submit',async event=>{
     await confirmAI(event.target.id==='ai-credit-form',accepted);return;
   }
 
-  if(event.target.id==='print-checkout-form'){event.preventDefault();if(passBusy||!checkoutDraft)return;passBusy=true;
+  if(event.target.id==='print-checkout-form'){event.preventDefault();if(passBusy||(!mockPrint&&!checkoutDraft))return;passBusy=true;
     const button=event.target.querySelector('button');button.disabled=true;button.textContent=t('Saving your order…');
     try{
+      if(mockPrint){
+       if(!new FormData(event.target).has('accepted')||!pickupCheckoutReady())throw Error(locale()==='zh-CN'?'请先选择示例网点并确认设计。':'Choose a sample station and confirm the design.');
+       const station=chosenStation(stationFinder.state,stationChoices.get(pickupContext().key));
+       const order=createMockPrintOrder(mockPass(),station);
+       await privateUpdate(mockOrdersKey,orders=>({...orders,[order.id]:order}),{});
+       orderFilter='all';orderSearch='';orderPage=1;go('orders');return;
+      }
       await syncAIAccount();workspace.check();
       const values=new FormData(event.target),accepted=values.has('accepted'),existing=orderBook.orders[checkoutDraft.editId];let order;
       if(!existing&&!['pickup','courier'].includes(checkoutDraft.fulfillmentType||'pickup'))throw Error('Choose nearby printing or courier delivery.');
@@ -1077,7 +1222,48 @@ app.addEventListener('submit',async event=>{
   if(event.target.id==='v35-work-search'){event.preventDefault();const fields=new FormData(event.target),params=new URLSearchParams({category:String(fields.get('category')||'all'),q:String(fields.get('q')||'').slice(0,100)});go('designs?'+params);}
 });
 app.addEventListener('click',async event=>{
-  const el=event.target.closest('[data-photo-fit],[data-photo-turn],[data-editor-tool],[data-case-material],[data-phone-color],[data-action],[data-design],[data-start-design],[data-source],[data-effect],[data-ai-action],[data-ai-look-example],[data-ai-look-step],[data-look-action],[data-look-mode],[data-ai-group],[data-ai-view],[data-artwork-item],[data-add-graphic],[data-quick-font],[data-quick-color]');if(!el||el.disabled||photoBusy||passBusy||aiBusy||sessionCheckBusy)return;
+  if(event.target?.tagName==='DIALOG'&&event.target.open){
+   if(event.target.classList.contains('look-browser'))closeAIStudio();
+   else if(event.target.classList.contains('v35-custom-dialog')){customPopup='';event.target.close();render(true);}
+   else if(event.target.classList.contains('v35-style-picker-dialog')){stylePickerOpen=false;event.target.close();render(true);}
+   else if(event.target.classList.contains('canvas-editor'))closeCanvasEditor();
+   else event.target.close();
+   return;
+  }
+  const el=event.target.closest('[data-design-mode],[data-custom-popup],[data-custom-popup-close],[data-popup-font],[data-popup-color],[data-ai-style-picker],[data-ai-preview],[data-photo-fit],[data-photo-turn],[data-editor-tool],[data-case-material],[data-phone-color],[data-action],[data-design],[data-start-design],[data-source],[data-effect],[data-ai-action],[data-ai-look-example],[data-ai-look-step],[data-look-action],[data-look-mode],[data-ai-group],[data-ai-view],[data-artwork-item],[data-add-graphic],[data-quick-font],[data-quick-color]');if(!el||el.disabled||photoBusy||passBusy||aiBusy||sessionCheckBusy)return;
+  if(el.dataset.aiPreview){
+   aiPreviewMode=el.dataset.aiPreview==='clear'?'':el.dataset.aiPreview;
+   if(aiPreviewMode==='result')aiUi.mode='result';
+   render(true);return;
+  }
+  if(el.dataset.popupFont){
+   textDraft.font=el.dataset.popupFont;
+   const box=document.querySelector('.v35-text-composer');
+   box?.querySelectorAll('[data-popup-font]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.popupFont===textDraft.font)));
+   return;
+  }
+  if(el.dataset.popupColor){
+   textDraft.color=el.dataset.popupColor;
+   const box=document.querySelector('.v35-text-composer');
+   box?.querySelectorAll('[data-popup-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.popupColor===textDraft.color)));
+   return;
+  }
+  if(el.dataset.designMode){
+   designMode=el.dataset.designMode==='ai'?'ai':'custom';customPopup='';stylePickerOpen=false;effectPanelOpen=false;render(true);return;
+  }
+  if(el.dataset.customPopup){
+   customPopup=el.dataset.customPopup;
+   if(customPopup==='stickers'||customPopup==='text')editorTool=customPopup;
+   render(true);return;
+  }
+  if(el.dataset.customPopupClose!==undefined){
+   customPopup='';document.querySelector('.v35-custom-dialog')?.close();render(true);return;
+  }
+  if(el.dataset.aiStylePicker){
+   stylePickerOpen=el.dataset.aiStylePicker==='open';
+   if(!stylePickerOpen)document.querySelector('.v35-style-picker-dialog')?.close();
+   render(true);return;
+  }
   if(el.dataset.photoFit||el.dataset.photoTurn||['crop-photo','reset-photo-fit'].includes(el.dataset.action)){
    if(state.source!=='photo'||!state.photo)return;
    finishInlineText();const p=photoTarget();selectedArtwork=null;editorTool='base';editorToolsOpen=true;
@@ -1093,6 +1279,7 @@ app.addEventListener('click',async event=>{
    finishInlineText();editorTool=el.dataset.editorTool;editorToolsOpen=true;render(true);
    document.querySelector(`[data-editor-tool="${editorTool}"]`)?.focus({preventScroll:true});return;
   }
+  if(el.dataset.action==='toggle-photo-controls'){photoControlsOpen=!photoControlsOpen;render(true);return;}
   if(el.dataset.action==='toggle-editor-tools'){editorToolsOpen=!editorToolsOpen;render(true);document.querySelector('[data-action="toggle-editor-tools"]')?.focus({preventScroll:true});return;}
   if(['undo-design','redo-design'].includes(el.dataset.action)){
    finishInlineText();const changed=editorHistory[el.dataset.action==='undo-design'?'undo':'redo'](state,workspace.owner);
@@ -1104,7 +1291,31 @@ app.addEventListener('click',async event=>{
   if(el.dataset.action==='home-ai'){event.preventDefault();openHomePhone();return;}
   if(['reload-private-workspace','reload-account'].includes(el.dataset.action)){location.reload();return;}
   if(el.dataset.action==='close-design-review'){closeDesignReview();return;}
-  if(['save-local-design','continue-design-checkout','restore-design','delete-design','refresh-designs','restore-legacy-draft','restore-photo-draft','delete-photo-draft','print-design','print-photo-draft'].includes(el.dataset.action)){
+  const savedAction=/^(share|delete)-(design|photo-draft)$/.exec(el.dataset.action||'');
+  if(savedAction){
+   const [,action,kind]=savedAction,photoDraft=kind==='photo-draft';
+   const row=(photoDraft?localPhotoDrafts:localDesigns).find(item=>item.id===el.dataset.id);
+   if(!row)return;
+   const value=photoDraft?row.snapshot:row.pass,lang=locale();
+   try{
+    const key=workspace.key(`share:${kind}:${row.id}`);
+    if(action==='share'){
+     const design=!photoDraft&&value.version!==2?designFor(value.designId):makePersonalDesign(layoutSelection(value));
+     savedDesignDialog=openDesignShare({design,model:value.model||'',key,lang,opener:el,check:workspace.check});
+    }else savedDesignDialog=confirmDesignRemoval({model:value.model,lang,opener:el,onConfirm:async()=>{
+     passBusy=true;
+     try{
+      workspace.check();
+      await revokeDesignShare(key);
+      await (photoDraft?photoDraftLibrary:library).remove(row.id);
+      await loadLocalDesigns();
+     }catch(error){notify(error.message);}
+     finally{passBusy=false;if(location.hash.split('?')[0]==='#my-designs')render(true);}
+    }});
+   }catch(error){notify(error.message);}
+   return;
+  }
+  if(['save-local-design','continue-design-checkout','restore-design','refresh-designs','restore-legacy-draft','restore-photo-draft','print-design','print-photo-draft'].includes(el.dataset.action)){
    event.preventDefault();passBusy=true;
    try{
     workspace.check();
@@ -1122,17 +1333,13 @@ app.addEventListener('click',async event=>{
      checkoutDraft={quantity:1,pass,fulfillmentType:orderBook.orders[state.editOrderId]?.fulfillmentType||checkoutDraft?.fulfillmentType||'pickup',phoneTemplate:phoneTemplate(pass.model,pass.phoneTemplateId),editId:state.editOrderId||null,requestKey:crypto.randomUUID(),revision:orderBook.orders[state.editOrderId]?.revision};
      await privateWrite('checkout-draft',checkoutDraft);reviewPass=null;go('checkout');
     }else if(el.dataset.action==='refresh-designs')await loadLocalDesigns();
-    else if(el.dataset.action==='delete-design'){
-     await library.remove(el.dataset.id);await loadLocalDesigns();
-    }else if(el.dataset.action==='restore-design'){
+    else if(el.dataset.action==='restore-design'){
      const row=localDesigns.find(row=>row.id===el.dataset.id);if(!row)throw Error('This saved design could not be found.');
      await restoreLocalDesign(row.pass);
     }else if(['print-design','print-photo-draft'].includes(el.dataset.action)){
      const photoDraft=el.dataset.action==='print-photo-draft';
      const row=(photoDraft?localPhotoDrafts:localDesigns).find(row=>row.id===el.dataset.id);if(!row)throw Error('This saved design could not be found.');
      await reviewSavedDesign(row,photoDraft);
-    }else if(el.dataset.action==='delete-photo-draft'){
-     await photoDraftLibrary.remove(el.dataset.id);await loadLocalDesigns();
     }else if(el.dataset.action==='restore-photo-draft'){
      const row=localPhotoDrafts.find(row=>row.id===el.dataset.id);if(!row)throw Error('This photo draft could not be found.');
      await restorePhotoDraft(row.snapshot);
@@ -1151,12 +1358,13 @@ app.addEventListener('click',async event=>{
   }
   if(el.dataset.lookAction==='open'){openAIStudio();return;}
   if(el.dataset.lookAction==='close'){closeAIStudio();return;}
-  if(el.dataset.lookAction==='zoom'){zoomAIStudio();return;}
-  if(el.dataset.lookMode){const dialog=document.querySelector('.look-browser');aiUi.lookMode=setLookMode(dialog,el.dataset.lookMode);updateLookImageState(dialog);return;}
-  if(el.dataset.aiLookStep){
-   const {group,index}=activeLook(state),next=group.looks[(index+Number(el.dataset.aiLookStep)+group.looks.length)%group.looks.length];
-   state.aiExample=next.example.id;state.aiStyle=next.style.id;save();refreshAIStudio();return;
+  if(el.dataset.lookAction==='zoom'){
+   const host=el.closest('.look-browser, .v35-ai-embedded');
+   if(host?.classList.contains('v35-ai-embedded')){host.classList.toggle('is-zoomed');return;}
+   zoomAIStudio();return;
   }
+  if(el.dataset.lookMode){const host=el.closest('.look-browser, .v35-ai-embedded')||document.querySelector('.look-browser');aiUi.lookMode=setLookMode(host,el.dataset.lookMode);updateLookImageState(host);return;}
+  if(el.dataset.aiLookStep){stepAILook(Number(el.dataset.aiLookStep));return;}
   if(el.dataset.action==='reload-catalog'){location.reload();return;}
   if(el.dataset.action==='refresh-models'){await refreshStockChoices();render(true);return;}
   if(el.dataset.action==='open-canvas'){openCanvasEditor();return;}
@@ -1174,7 +1382,10 @@ app.addEventListener('click',async event=>{
   if(el.dataset.addGraphic){
    if(extraArtwork().length>=20){notify('You can add up to 20 graphics and text elements.');return;}
    if(!stickers.some(a=>a.id===el.dataset.addGraphic)||state.source==='photo'&&!state.photo&&!state.keepCollection)return;
-   finishInlineText();const item={id:'extra-'+crypto.randomUUID(),type:'sticker',asset:el.dataset.addGraphic,x:50,y:55,scale:100,rotation:0};extraArtwork().push(item);selectedArtwork=item.id;save();updatePreview();revealArtwork();return;
+   finishInlineText();const item={id:'extra-'+crypto.randomUUID(),type:'sticker',asset:el.dataset.addGraphic,x:50,y:55,scale:100,rotation:0};extraArtwork().push(item);selectedArtwork=item.id;save();
+   if(customPopup){customPopup='';document.querySelector('.v35-custom-dialog')?.close();render(true);}
+   else{updatePreview();highlightArtwork();}
+   return;
   }
   if(el.dataset.artworkItem){selectedArtwork=el.dataset.artworkItem;refreshArtworkControls();document.querySelector(`[data-artwork-item="${selectedArtwork}"]`)?.focus({preventScroll:true});return;}
   if(el.dataset.aiGroup){
@@ -1182,14 +1393,29 @@ app.addEventListener('click',async event=>{
    const next=group.looks.find(l=>l.style.id===state.aiStyle)||group.looks[0];state.aiExample=next.example.id;state.aiStyle=next.style.id;save();refreshAIStudio({resetScroll:true});
    document.querySelector(`[data-ai-group="${CSS.escape(el.dataset.aiGroup)}"]`)?.focus({preventScroll:true});return;
   }
-  if(el.dataset.aiView){aiUi.mode=setAIView(app,el.dataset.aiView);return;}
+  if(el.dataset.aiView){if(aiPreviewMode){aiUi.mode=el.dataset.aiView;render(true);return;}if(document.querySelector('.v35-ai-embedded')){aiUi.mode=el.dataset.aiView;refreshAIStudio();return;}aiUi.mode=setAIView(app,el.dataset.aiView);return;}
   if(el.dataset.aiLookExample){
    const example=aiExamples.find(e=>e.id===el.dataset.aiLookExample),styleId=el.dataset.aiLookStyle;
    if(!example?.results[styleId])return;
-   state.aiExample=example.id;state.aiStyle=styleId;effectPanelOpen=true;save();refreshAIStudio();
+   state.aiExample=example.id;state.aiStyle=styleId;
+   const fromPicker=Boolean(el.closest('.v35-style-picker-dialog'));
+   if(fromPicker){stylePickerOpen=false;document.querySelector('.v35-style-picker-dialog')?.close();}
+   else if(designMode!=='ai')effectPanelOpen=true;
+   save();refreshAIStudio();
    document.querySelector(`[data-ai-look-example="${CSS.escape(example.id)}"][data-ai-look-style="${CSS.escape(styleId)}"]`)?.focus({preventScroll:true});return;
   }
-  if(el.dataset.aiAction){await handleAI(el.dataset.aiAction);return;}
+  if(el.dataset.aiAction){
+   if(aiPreviewMode){
+    if(el.dataset.aiAction==='cancel'){aiPreviewMode='';render(true);return;}
+    if(el.dataset.aiAction==='retry'){aiPreviewMode='generating';render(true);return;}
+    if(el.dataset.aiAction==='apply'){
+     const {look}=activeLook(state);
+     if(look?.image){const photo=await loadAssetPhoto(look.image);await privateWrite('draft-photo',photo);Object.assign(state,{photo,source:'photo',photoOrigin:'sample',effect:'original',zoom:100,x:50,y:50});save();}
+     aiPreviewMode='';designMode='custom';effectPanelOpen=false;document.querySelector('.look-browser')?.close();render(true);return;
+    }
+   }
+   await handleAI(el.dataset.aiAction);return;
+  }
   if(el.dataset.source){
    if(el.dataset.source==='photo'){openPhotoPicker();return;}
    finishInlineText();
@@ -1200,11 +1426,22 @@ app.addEventListener('click',async event=>{
    try{await selectCollectionDesign(el.dataset.design||el.dataset.startDesign,{startFresh});}
    catch(error){notify(error.message||'Your design could not be saved. Please try again.');return;}
    finally{photoBusy=false;}
-   editorPanels.collection=false;history.replaceState(null,'',`#choose?design=${state.designId}`);render(!startFresh);document.querySelector('[data-editor-panel=collection]>summary')?.focus({preventScroll:true});if(startFresh)notify('New design started. Previous edits cleared.');
+   editorPanels.collection=false;customPopup='';document.querySelector('.v35-custom-dialog')?.close();history.replaceState(null,'',`#choose?design=${state.designId}`);render(!startFresh);document.querySelector('[data-editor-panel=collection]>summary')?.focus({preventScroll:true});if(startFresh)notify('New design started. Previous edits cleared.');
    return;
   }
   if(el.dataset.effect){state.effect=el.dataset.effect;comparing=false;effectPanelOpen=true;save();render(true);document.querySelector(`[data-effect="${state.effect}"]`)?.focus({preventScroll:true});return;}
   try {
+    if(el.dataset.action==='start-mock-print'&&mockPrint&&paymentOrder?.progress.code==='awaiting_confirmation'){
+      passBusy=true;const {id}=paymentOrder,hash=location.hash,startedAt=Date.now();
+      try{
+       const orders=await privateUpdate(mockOrdersKey,orders=>{
+        if(!orders[id]?.mockPrint)throw Error(locale()==='zh-CN'?'模拟订单不存在。':'Mock order not found.');
+        return {...orders,[id]:{...orders[id],startedAt:orders[id].startedAt??startedAt}};
+       },{});
+       if(location.hash===hash){paymentOrder=mockPrintStatus(orders[id]);schedulePaymentPoll();}
+      }finally{passBusy=false;if(location.hash===hash)render(true);}
+      return;
+    }
     if(['refresh-stations','more-stations'].includes(el.dataset.action)){syncStationFinder();await stationFinder.refresh(el.dataset.action==='more-stations');return;}
     if(el.dataset.action==='open-station-picker'){showStationPicker();return;}
     if(el.dataset.action==='locate-stations'){await requestStationLocation({force:true});return;}
@@ -1234,6 +1471,17 @@ app.addEventListener('click',async event=>{
     }
     if(el.dataset.action==='toggle-library'){libraryExpanded=!libraryExpanded;render(true);return;}
     if(el.dataset.action==='edit-text'){if(inlineTextId)finishInlineText();else beginInlineText();return;}
+    if(el.dataset.action==='popup-text-add'){
+     if(extraArtwork().length>=20){notify('You can add up to 20 graphics and text elements.');return;}
+     finishInlineText();
+     const input=document.querySelector('#v35-text-input');
+     const val=(input?.value||'').trim()||(locale()==='zh-CN'?'我的专属文字':'Your text');
+     textDraft.text='';
+     const item={id:'extra-'+crypto.randomUUID(),type:'text',font:textDraft.font||'sans',color:textDraft.color||'#11131a',text:val,x:50,y:65,scale:100,rotation:0};
+     extraArtwork().push(item);selectedArtwork=item.id;save();
+     customPopup='';document.querySelector('.v35-custom-dialog')?.close();
+     render(true);return;
+    }
     if(el.dataset.action==='text-submit'){
      if(extraArtwork().length>=20){notify('You can add up to 20 graphics and text elements.');return;}
      finishInlineText();
@@ -1326,7 +1574,7 @@ async function navigate({useInitialAccount=false}={}){
  }
  if(currentNavigation!==navigationId)return;
  stopPaymentPolling();paymentPollCount=0;
- if(route==='checkout'){
+ if(route==='checkout'&&!mockPrint){
   paymentConfig=null;paymentError='';paymentLoading=true;render(true);
   const [config,account]=await Promise.allSettled([getPaymentConfig(fetch,undefined,checkoutDraft?.fulfillmentType||'pickup'),syncAIAccount()]);
   if(currentNavigation!==navigationId)return;
@@ -1336,7 +1584,7 @@ async function navigate({useInitialAccount=false}={}){
  }else paymentLoading=false;
  if(route==='payment'){
   const paymentHash=location.hash;paymentError='';orderActionError='';paymentOrder=null;render(true);
-  try{const latest=await refreshOrder(params.get('order'));if(location.hash!==paymentHash)return;paymentOrder=latest;verifiedNoticeOrder=latest;state.pass=paymentOrder.pass;save();}
+  try{const latest=await (mockPrint?readMockOrder:refreshOrder)(params.get('order'));if(location.hash!==paymentHash)return;paymentOrder=latest;if(!mockPrint){verifiedNoticeOrder=latest;state.pass=paymentOrder.pass;save();}}
   catch(e){if(location.hash!==paymentHash)return;paymentError=e.message;}
   schedulePaymentPoll();
  }
@@ -1347,7 +1595,7 @@ async function navigate({useInitialAccount=false}={}){
    if(detailRoute){history.replaceState(null,'','#'+detailRoute);return navigate();}
    if(order?.server)try{const latest=await refreshOrder(order.id);verifiedNoticeOrder=latest;state.pass=latest.pass;if(state.job?.orderId===latest.id)state.job={...state.job,status:latest.status,pass:latest.pass};}catch(e){notify(e.message);}
  }
- if(route==='orders'){orderLoading=true;orderError='';render(true);try{if(entryOrderError)throw Error(entryOrderError);const data=await loadOrderHistory({request:orderRequest,page:orderPage,filter:orderFilter,search:orderSearch,initial:entryOrders,alive:()=>currentNavigation===navigationId});if(currentNavigation!==navigationId)return;orderRows=data.results;orderHasMore=data.has_more;orderCounts=data.counts||null;orderError='';}catch(e){if(currentNavigation!==navigationId)return;orderError=e.message;}finally{if(currentNavigation===navigationId)orderLoading=false;entryOrders=null;entryOrderError='';}}
+ if(route==='orders'){orderLoading=true;orderError='';render(true);try{if(entryOrderError)throw Error(entryOrderError);const data=await loadOrderHistory({request:mockPrint?mockOrderHistory:orderRequest,page:orderPage,filter:orderFilter,search:orderSearch,initial:entryOrders,alive:()=>currentNavigation===navigationId});if(currentNavigation!==navigationId)return;orderRows=data.results;orderHasMore=data.has_more;orderCounts=data.counts||null;orderError='';}catch(e){if(currentNavigation!==navigationId)return;orderError=e.message;}finally{if(currentNavigation===navigationId)orderLoading=false;entryOrders=null;entryOrderError='';}}
  if(route==='choose'&&designs.some(d=>d.id===params.get('design'))){state.designId=params.get('design');state.source='collection';}
  if(route==='choose'&&params.get('source')==='photo'){
   // URL-based Studio entries start a new photo; the editor's Studio button
@@ -1365,11 +1613,12 @@ async function navigate({useInitialAccount=false}={}){
   }
   state.source='photo';save();
  }
- if(route==='choose'&&params.get('studio')==='1'){effectPanelOpen=true;editorTool='base';editorToolsOpen=true;}
+ if(route==='choose'&&['1','keep'].includes(params.get('studio'))){designMode='ai';effectPanelOpen=true;editorTool='base';editorToolsOpen=true;}
+ if(route==='choose'&&['generating','result'].includes(params.get('preview'))){designMode='ai';aiPreviewMode=params.get('preview');}
  if(currentNavigation!==navigationId)return;
  syncStationFinder();render();document.querySelector('#main')?.focus({preventScroll:true});
  if(verifiedNoticeOrder)confirmOrderSuccess(verifiedNoticeOrder,{returned:params.get('result')==='success'});
- if(route==='choose'&&params.get('studio')==='1')openAIStudio();
+ if(route==='choose'&&['1','keep'].includes(params.get('studio'))){if(params.get('studio')==='keep'){const kept=new URLSearchParams(params);kept.delete('studio');history.replaceState(null,'',`#choose?${kept}`);}openAIStudio();}
  if(route==='choose'&&params.get('step')==='model')openModelPicker();
  if(route==='payment'&&params.get('section')==='nearby')showStationPicker();
  if(['payment','pass'].includes(route)&&params.get('section')==='printer')(document.querySelector('.device-fulfillment')||document.querySelector('#pickup-station-panel'))?.scrollIntoView({block:'start'});
@@ -1474,7 +1723,7 @@ async function newAI(input){
  const selected=phoneTemplate(model,state.phoneTemplateId);
  const job=createLiveRender({...input,model,caseMaterial:state.caseMaterial||'standard',phoneTemplateId:selected?.id||''});
  if(aiJob?.mode==='live'&&aiJob.status==='awaiting_confirmation'&&!aiJob.remoteId)await rememberLiveJob({...aiJob,status:'cancelled'});
- Object.assign(aiUi,{mode:'pair',compare:50,accepted:false,error:'',reconnecting:false});
+ Object.assign(aiUi,{mode:'',compare:50,accepted:false,error:'',reconnecting:false});
  await rememberLiveJob(job);
  if(!membership.authenticated){customerUI.next='ai';go('account');}else go('ai');
 }
@@ -1498,6 +1747,11 @@ async function handleAI(action){
    else await newAI({photo:state.photo,sourceKind:state.photoOrigin===exampleFor(state.aiExample).origin?'sample':'upload',styleId:state.aiStyle,exampleId:state.aiExample});
   }
   if(action==='retry')await newAI({photo:aiJob.photo,sourceKind:aiJob.sourceKind,styleId:aiJob.styleId,exampleId:aiJob.exampleId,model:state.model||aiJob.model});
+  if(action==='change-style'&&aiJob?.photo){
+   await privateWrite('draft-photo',aiJob.photo);
+   Object.assign(state,{photo:aiJob.photo,source:'photo',aiExample:aiJob.exampleId||state.aiExample,aiStyle:aiJob.styleId||state.aiStyle});
+   save();go('choose?source=photo&studio=keep');return;
+  }
   if(action==='refresh')await rememberLiveJob(await refreshLiveRender(aiJob));
   if(action==='apply'){
    if(aiJob?.mode!=='live')throw Error('Choose your photo and start a new AI render.');
@@ -1508,7 +1762,7 @@ async function handleAI(action){
    if(aiJob.composition?.template_id&&phoneTemplate(state.model,state.phoneTemplateId)?.id!==aiJob.composition.template_id)throw Error('The case template has changed. Choose the original template or generate a new image.');
    const photo=aiJob.resultPhoto;await privateWrite('draft-photo',photo);
    Object.assign(state,{photo,source:'photo',photoOrigin:'upload',effect:'original',zoom:100,x:50,y:50,photoPlacement:generatedPhotoPlacement(aiJob),ai:{styleId:aiJob.styleId,jobId:aiJob.id,mode:'live'}});
-   save();go('choose');notify('AI image applied. Adjust your crop, then review your print order.');
+   designMode='custom';save();go('choose');notify('AI image applied. Adjust your crop, then review your print order.');
   }
  }catch(error){aiUi.error=error.message||'The AI service could not be reached. Please try again.';notify(aiUi.error);}
  finally{aiBusy=false;render(true);}
@@ -1545,10 +1799,16 @@ async function handleCustomer(action,fields){
  const code=String(fields?.get('code')||'').trim();
  render(true);
  try{
-  if(action==='social-google'||action==='social-facebook'){
-   save();
-   const url=await startSocialLogin(action.slice(7),{next:customerUI.next,search:location.search});
-   location.assign(url);return;
+  const socialProvider=action.startsWith('social-')?action.slice(7):'';
+  if(socialProvider){
+   if(PROTOTYPE_SOCIAL_PROVIDERS.includes(socialProvider)){
+    customerUI.busy=false;customerUI.error='';customerUI.success=prototypeSocialNotice(socialProvider);render(true);return;
+   }
+   if(socialProvider==='google'||socialProvider==='facebook'){
+    save();
+    const url=await startSocialLogin(socialProvider,{next:customerUI.next,search:location.search});
+    location.assign(url);return;
+   }
   }else if(action==='cancel-social'){
    await signOutCustomer();customerUI.email='';customerUI.codeSent=false;await syncAIAccount();
   }else if(action==='profile'){

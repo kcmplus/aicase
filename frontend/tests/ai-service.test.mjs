@@ -122,8 +122,8 @@ test('prototype result sheet uses the actual image and keeps repeat generation s
  const html=aiPage(j,freshMembership());
  assert.match(html,/<dialog class="studio-render-dialog"/);
  assert.match(html,/data-ai-photo="after"/);
- assert.match(html,/data-ai-action="retry"/);assert.match(html,/data-ai-action="apply"/);
- assert.doesNotMatch(html,/data-ai-view|studio-case-pane|STYLE REFERENCE/);
+ assert.match(html,/data-ai-action="retry"/);assert.match(html,/data-ai-action="apply"/);assert.match(html,/data-ai-action="change-style"/);
+ assert.match(html,/data-ai-view="compare"/);assert.match(html,/studio-case-pane/);assert.doesNotMatch(html,/STYLE REFERENCE/);
  const busy=aiPage(j,freshMembership(),true,{busyAction:'apply',error:'<bad>'});
  assert.match(busy,/data-ai-action="retry" disabled/);assert.match(busy,/data-ai-action="apply" disabled/);
  assert.match(busy,/&lt;bad&gt;/);assert.match(busy,/Applying your look/);

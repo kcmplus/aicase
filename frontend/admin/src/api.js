@@ -4,6 +4,12 @@ export const session = reactive({user:null,ready:false});
 let csrfToken = '';
 export function can(permission){return Boolean(session.user?.is_superuser || session.user?.permissions.includes(permission));}
 export async function api(path,options={}){
+  if(import.meta.env.DEV && path.startsWith('admin/') &&
+    /^\/admin\/(?:brands|inventory(?:\/[^/]+)?)\/?$/i.test(window.location.pathname) &&
+    new URLSearchParams(window.location.search).get('demo')==='1'){
+    const {demoAdminApi}=await import('./admin-demo.js');
+    return demoAdminApi(path,options);
+  }
   const method=options.method||'GET';
   if(!['GET','HEAD'].includes(method)&&!csrfToken){const result=await api('auth/csrf/');csrfToken=result.csrfToken;}
   const headers={Accept:'application/json',...options.headers};
@@ -27,8 +33,15 @@ export async function restoreSession(){
   try{session.user=await api('auth/session/');}catch(error){if(error.status!==403&&error.status!==401)throw error;session.user=null;if(window.location.pathname!=='/admin/login')window.location.assign('/admin/login');}
   finally{session.ready=true;}
 }
-export async function allRecords(resource){
+export async function allRecords(resource,filters={}){
   const rows=[];let page=1;
-  while(true){const result=await api(`admin/${resource}/?page=${page}`);rows.push(...result.results);if(!result.next)break;page++;if(page>100)throw new Error('选项过多，请先精简筛选。');}
+  while(true){
+    const query=new URLSearchParams({...filters,page:String(page)});
+    const result=await api(`admin/${resource}/?${query}`);
+    rows.push(...result.results);
+    if(!result.next)break;
+    page++;
+    if(page>100)throw new Error('选项过多，请先精简筛选。');
+  }
   return rows;
 }
