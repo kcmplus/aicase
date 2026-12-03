@@ -7,11 +7,11 @@ const curated=[
  ['sunset','warm','Scenic art','治愈风景','Lake & Peaks','山湖慢时光','./assets/v35/inspiration/3.webp','sky']
 ];
 const ai={
- pet:{original:'./assets/ai-styles/pets-original.png',result:'./assets/ai-styles/pets-anime.png',en:'Pet anime',zh:'萌宠动漫'},
- portrait:{original:'./assets/ai-styles/original.png',result:'./assets/ai-styles/anime.png',en:'Anime portrait',zh:'动漫人像'},
- travel:{original:'./assets/ai-styles/travel-original.png',result:'./assets/ai-styles/travel-anime.png',en:'Travel anime',zh:'旅行插画'},
- model3d:{original:'./assets/ai-styles/original.png',result:'./assets/ai-styles/3d.png',en:'3D portrait',zh:'3D 人像'},
- couples:{original:'./assets/ai-styles/couples-original.png',result:'./assets/ai-styles/couples-3d.png',en:'Couples 3D',zh:'情侣潮玩'}
+ pet:{original:'./assets/ai-styles/pets-original.png',result:'./assets/ai-styles/pets-3d.png',en:'Pet 3D Toy',zh:'萌宠 3D 手办'},
+ portrait:{original:'./assets/ai-styles/original.png',result:'./assets/ai-styles/anime.png',en:'Anime Portrait',zh:'动漫插画'},
+ model3d:{original:'./assets/ai-styles/couples-original.png',result:'./assets/ai-styles/couples-anime.png',en:'Couple Comic',zh:'情侣漫画'},
+ travel:{original:'./assets/ai-styles/travel-original.png',result:'./assets/ai-styles/travel-anime.png',en:'Scenic Anime',zh:'治愈风景画'},
+ couples:{original:'./assets/ai-styles/couples-original.png',result:'./assets/ai-styles/couples-3d.png',en:'Couples 3D',zh:'情侣 3D 潮玩'}
 };
 export const homeLooks=Object.fromEntries(Object.entries(ai).map(([k,v])=>[k,{original:v.original,result:v.result,en:v.en,zh:v.zh}]));
 
@@ -60,7 +60,7 @@ export function homeCollection(langOrOpts,filter='all'){
       <div class="v35-curated-foot">
        <div class="v35-curated-meta">
         <strong>${esc(tr(lang,titleEn,titleZh))}</strong>
-        <small>${tr(lang,'Swap photo · Add stickers','支持换图 · 自由加贴纸文字')}</small>
+        <small>${tr(lang,'Swap photo · Stickers','支持换图 · 自由贴纸')}</small>
        </div>
        <span class="v35-curated-cta">${tr(lang,'Customize','做同款')} →</span>
       </div>
