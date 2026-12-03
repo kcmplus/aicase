@@ -6,6 +6,7 @@ import {orderListPage,mountOrderPreviews} from './v35-order-list.js';
 import {createEditorHistory} from './editor-history.js';
 import {openPhoneModelDialog} from './phone-model-dialog.js';
 import {openHomePhoneDialog} from './home-phone-dialog.js';
+import {worksListHref,worksSample} from './works-center.js';
 import {worksPage,workDetailPage,tutorialPage,aboutPage,locationsPage,membershipInfoPage} from './v35-pages.js';
 import {shellHeader,shellFooter,homePresentation,mountShell} from './v35-shell.js';
 import {caseStylePicker,caseMaterialLabel,defaultCaseMaterial} from './case-styles.js';
@@ -854,7 +855,7 @@ function render(preserveScroll=false) {
   if(route!=='choose')canvasExpanded=false;
   if(route!=='choose')effectPanelOpen=false;
   document.body.classList.toggle('canvas-editor-open',canvasExpanded);
-  const pages={review:()=>designReview({pass:reviewPass,preview:passPreview,lang:locale(),busy:passBusy,saved:reviewSaved}),account:()=>customerPage(membership,customerUI),'my-designs':()=>myDesignsPage({rows:localDesigns,photoDrafts:localPhotoDrafts,lang:locale(),preview:passPreview,draftPreview:p=>personalizedPreview(p,p.model||'',locale()==='zh-CN'?'你的设计':'Your design'),error:localDesignError,busy:localDesignBusy,guest:workspace.owner==='guest'}),choose,pass:passPage,kiosk:()=>publicStationPage(true),designs:()=>worksPage({works:designs,preview:casePreview,model:phoneModels[0]||'',lang:locale(),params:new URLSearchParams(query)}),work:()=>workDetailPage({works:designs,preview:casePreview,lang:locale(),params:new URLSearchParams(query)}),'how-it-works':()=>tutorialPage({lang:locale()}),about:()=>aboutPage({lang:locale()}),locations:publicStationPage,printers:publicStationPage,ai:()=>aiPage(aiJob,membership,aiBusy,{...aiUi,phoneModels,stockCatalogStatus}),membership:()=>membershipInfoPage({account:membership,lang:locale()}),checkout:checkoutPage,orders:ordersPage,payment:paymentPage};
+  const pages={review:()=>designReview({pass:reviewPass,preview:passPreview,lang:locale(),busy:passBusy,saved:reviewSaved}),account:()=>customerPage(membership,customerUI),'my-designs':()=>myDesignsPage({rows:localDesigns,photoDrafts:localPhotoDrafts,lang:locale(),preview:passPreview,draftPreview:p=>personalizedPreview(p,p.model||'',locale()==='zh-CN'?'你的设计':'Your design'),error:localDesignError,busy:localDesignBusy,guest:workspace.owner==='guest'}),choose,pass:passPage,kiosk:()=>publicStationPage(true),designs:()=>worksPage({works:designs,preview:casePreview,lang:locale(),params:new URLSearchParams(query)}),work:()=>workDetailPage({works:designs,preview:casePreview,lang:locale(),params:new URLSearchParams(query)}),'how-it-works':()=>tutorialPage({lang:locale()}),about:()=>aboutPage({lang:locale()}),locations:publicStationPage,printers:publicStationPage,ai:()=>aiPage(aiJob,membership,aiBusy,{...aiUi,phoneModels,stockCatalogStatus}),membership:()=>membershipInfoPage({account:membership,lang:locale()}),checkout:checkoutPage,orders:ordersPage,payment:paymentPage};
   app.classList.toggle('is-ai-studio',route==='ai'&&aiJob?.mode==='live');
   app.classList.toggle('is-editor',route==='choose');
   document.body.classList.toggle('v35-home-page',!Object.hasOwn(pages,route));
@@ -973,6 +974,12 @@ app.addEventListener('keydown',event=>{
 app.addEventListener('toggle',event=>{const el=event.target;if(!el.isConnected||!el.matches('.pickup-stations .station-navigation'))return;const key=el.closest('[data-station-key]')?.dataset.stationKey;if(key){if(el.open)openStationMaps.add(key);else openStationMaps.delete(key);}},true);
 app.addEventListener('click',event=>{if(event.target.closest('.pickup-stations a,.pickup-choice a')&&(stationFinder.state.error||Date.now()-stationFinder.state.loadedAt>60000)){event.preventDefault();void stationFinder.refresh();}},true);
 app.addEventListener('change',async event=>{
+ const worksFilters=event.target.form;
+ if(worksFilters?.id==='works-center-filters'){
+  const params=new URLSearchParams(new FormData(worksFilters));
+  go(worksListHref(params).slice(1));
+  return;
+ }
   if(event.target.matches('#ai-credit-form [name=accepted]'))aiUi.accepted=event.target.checked;
   if(event.target.name==='fulfillment_type'&&checkoutDraft&&!checkoutDraft.editId){
     if(passBusy)return;
@@ -1074,7 +1081,6 @@ app.addEventListener('submit',async event=>{
     }catch(error){notify(error.message||'The design could not be saved. Please try again.');}
     finally{passBusy=false;if(location.hash.startsWith('#choose'))render(true);}
   }
-  if(event.target.id==='v35-work-search'){event.preventDefault();const fields=new FormData(event.target),params=new URLSearchParams({category:String(fields.get('category')||'all'),q:String(fields.get('q')||'').slice(0,100)});go('designs?'+params);}
 });
 app.addEventListener('click',async event=>{
   const el=event.target.closest('[data-photo-fit],[data-photo-turn],[data-editor-tool],[data-case-material],[data-phone-color],[data-action],[data-design],[data-start-design],[data-source],[data-effect],[data-ai-action],[data-ai-look-example],[data-ai-look-step],[data-look-action],[data-look-mode],[data-ai-group],[data-ai-view],[data-artwork-item],[data-add-graphic],[data-quick-font],[data-quick-color]');if(!el||el.disabled||photoBusy||passBusy||aiBusy||sessionCheckBusy)return;
@@ -1348,7 +1354,39 @@ async function navigate({useInitialAccount=false}={}){
    if(order?.server)try{const latest=await refreshOrder(order.id);verifiedNoticeOrder=latest;state.pass=latest.pass;if(state.job?.orderId===latest.id)state.job={...state.job,status:latest.status,pass:latest.pass};}catch(e){notify(e.message);}
  }
  if(route==='orders'){orderLoading=true;orderError='';render(true);try{if(entryOrderError)throw Error(entryOrderError);const data=await loadOrderHistory({request:orderRequest,page:orderPage,filter:orderFilter,search:orderSearch,initial:entryOrders,alive:()=>currentNavigation===navigationId});if(currentNavigation!==navigationId)return;orderRows=data.results;orderHasMore=data.has_more;orderCounts=data.counts||null;orderError='';}catch(e){if(currentNavigation!==navigationId)return;orderError=e.message;}finally{if(currentNavigation===navigationId)orderLoading=false;entryOrders=null;entryOrderError='';}}
- if(route==='choose'&&designs.some(d=>d.id===params.get('design'))){state.designId=params.get('design');state.source='collection';}
+ const workId=params.get('design');
+ const galleryEntry=route==='choose'&&params.get('from')==='works';
+ if(galleryEntry){
+  const sample=worksSample(workId);
+  const template=designs.some(design=>design.id===workId);
+  if(!sample&&!template){go('designs');return;}
+  photoBusy=true;
+  try{
+   const image=sample?await loadAssetPhoto(sample.image):null;
+   if(currentNavigation!==navigationId)return;
+   finishInlineText();
+   await photoDraftLibrary.save(state);
+   if(currentNavigation!==navigationId)return;
+   if(image){
+    await privateWrite('draft-photo',image);
+    if(currentNavigation!==navigationId)return;
+    Object.assign(state,{source:'photo',photo:image,photoOrigin:'upload',ai:null,effect:'original',intensity:65,x:50,y:50,zoom:100});
+    clearPreviousPhotoArtwork();
+    editorTool='base';
+   }else{
+    await selectCollectionDesign(workId);
+    editorTool='templates';
+   }
+   state.editOrderId=null;
+   effectPanelOpen=false;
+   cropPanelOpen=false;
+   save();
+   history.replaceState(null,'',image?'#choose?source=photo':'#choose?design='+encodeURIComponent(workId));
+  }catch(error){
+   if(currentNavigation===navigationId){notify(error.message||'The design could not be opened.');go('designs');}
+   return;
+  }finally{photoBusy=false;}
+ }else if(route==='choose'&&designs.some(design=>design.id===workId)){state.designId=workId;state.source='collection';}
  if(route==='choose'&&params.get('source')==='photo'){
   // URL-based Studio entries start a new photo; the editor's Studio button
   // opens the dialog directly and keeps the current composition.

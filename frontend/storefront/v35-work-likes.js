@@ -4,7 +4,13 @@ export function mountWorkLikes(root,{read,update,active=()=>true,onError=()=>{}}
  let closed=false;
  const buttons=[...root.querySelectorAll('[data-work-like]')];
  const normalize=rows=>Array.isArray(rows)?[...new Set(rows.filter(id=>typeof id==='string'))]:[];
- const paint=rows=>{const liked=new Set(normalize(rows));for(const button of buttons){const value=liked.has(button.dataset.workLike);button.setAttribute('aria-pressed',String(value));button.querySelector('span').textContent=value?'1':'0';button.disabled=!active();}};
+ const paint=rows=>{
+  const liked=new Set(normalize(rows));
+  for(const button of buttons){
+   button.setAttribute('aria-pressed',String(liked.has(button.dataset.workLike)));
+   button.disabled=!active();
+  }
+ };
  const live=()=>!closed&&active();
  async function click(event){
   const button=event.target.closest('[data-work-like]');if(!button||button.disabled||!live())return;

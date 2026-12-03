@@ -96,24 +96,42 @@ test('shell menu updates its expanded state and restores focus when closed',()=>
 });
 
 const preview=id=>`<div class="phone-case" data-template="${id}"></div>`;
-test('Works center filters the existing editable catalog, preserves bilingual search and has an empty state',()=>{
+test('Works center filters existing templates and AI samples without a search box',()=>{
  assert.deepEqual(matchingWorks(designs,{query:'花开'}).map(work=>work.id),['bloom']);
  assert.deepEqual(matchingWorks(designs,{category:'graphic',query:'statement'}).map(work=>work.id),['type']);
  assert.deepEqual(matchingWorks(designs,{category:'travel'}).map(work=>work.id),['sunset']);
- const html=worksPage({works:designs,preview,params:new URLSearchParams({category:'all',q:'<unmatched>"'})});
- assert.match(html,/No matching designs/);assert.match(html,/&lt;unmatched&gt;&quot;/);assert.doesNotMatch(html,/<unmatched>/);
+ const empty=worksPage({works:designs,preview,params:new URLSearchParams({category:'cute',model:'iPhone 16'})});
+ assert.match(empty,/No matching designs/);
  for(const lang of ['en-US','zh-CN']){
   const all=worksPage({works:designs,preview,lang});
-  for(const work of designs)assert.match(all,new RegExp(`href="#work\\?id=${work.id}"`));
-  assert.doesNotMatch(all,/id="v35-work-search"|v35-works-toolbar/);assert.match(all,/role="status"/);assert.match(all,/v35-community-grid/);assert.match(all,/href="#my-designs"/);
+  for(const work of designs)assert.match(all,new RegExp('href="#work\\?id='+work.id+'"'));
+  assert.doesNotMatch(all,/type="search"|role="search"|studio=1/);
+  assert.match(all,/href="#designs\?category=ai"/);
+  assert.match(all,/name="model"/);
+  assert.match(all,/name="sort"/);
+  assert.match(all,/role="status"/);
+  assert.match(all,/class="works-center-grid"/);
+  assert.match(all,/href="#my-designs"/);
  }
+ const ai=worksPage({works:designs,preview,params:new URLSearchParams({category:'ai',model:'iPhone 16',sort:'name'})});
+ assert.equal((ai.match(/class="works-center-ai"/g)||[]).length,2);
+ assert.doesNotMatch(ai,/data-template=/);
+ assert.match(ai,/category=ai&amp;model=iPhone\+16&amp;sort=name" aria-current="true"/);
+ assert.match(ai,/^.*Mountain Lake[\s\S]*Pet Pop Collage/m);
 });
-test('Work details resolve only available template ids and lead to the real editor without simulated orders',()=>{
- const html=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'popomo-bloom'})});
- assert.match(html,/data-template="bloom"/);assert.match(html,/href="#choose\?design=bloom"/);assert.match(html,/href="#designs"/);
+test('Work details preserve the filter route and lead to the real editor',()=>{
+ const html=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'popomo-bloom',category:'nature',model:'iPhone 16 Pro',sort:'name'})});
+ assert.match(html,/data-template="bloom"/);
+ assert.match(html,/href="#choose\?design=bloom&amp;from=works"/);
+ assert.match(html,/href="#designs\?category=nature&amp;model=iPhone\+16\+Pro&amp;sort=name"/);
  assert.doesNotMatch(html,/sessionStorage|data-like|data-use="print"|quantity/);
+ const sample=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'ai-pet-toy',category:'ai'})});
+ assert.match(sample,/AI sample/);
+ assert.match(sample,/href="#choose\?design=ai-pet-toy&amp;from=works"/);
+ assert.match(sample,/href="#designs\?category=ai"/);
  const missing=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'unpublished-customer-photo'})});
- assert.match(missing,/Design not found/);assert.doesNotMatch(missing,/data-template|href="#choose/);
+ assert.match(missing,/Design not found/);
+ assert.doesNotMatch(missing,/data-template|href="#choose/);
 });
 test('Tutorial and about retain real destinations and explain the current printing boundaries in both languages',()=>{
  for(const lang of ['en-US','zh-CN']){

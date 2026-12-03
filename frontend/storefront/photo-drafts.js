@@ -2,7 +2,7 @@ import {isPhoto} from './simple-personalize.js';
 
 // Unfinished photos need no purchasable phone model or print-ready pass.
 // Store only editing data; never restore order, payment or AI request authority.
-const fields=['designId','model','caseMaterial','phoneTemplateId','phoneColor','photo','effect','intensity','zoom','x','y','aiStyle','aiExample','artworkLayouts','photoArtwork','keepCollection','photoPlacement','photoOrigin','ai'];
+const fields=['designId','model','caseMaterial','phoneTemplateId','phoneColor','photo','effect','intensity','zoom','x','y','aiStyle','aiExample','artworkLayouts','photoArtwork','keepCollection','photoPlacement','photoOrigin','ai','frame'];
 export function createPhotoDraftLibrary(workspace,{now=Date.now,id=()=>crypto.randomUUID()}={}){
  const snapshot=value=>{
   if(value?.source!=='photo'||!isPhoto(value.photo))return null;
