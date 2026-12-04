@@ -1,15 +1,267 @@
-.order-progress{margin:16px 0;padding:18px;border:1px solid #dfcceb;border-radius:14px;background:#f8f0ff;text-align:left;overflow-wrap:anywhere;color:#100519}.progress-summary{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}.order-progress .eyebrow{font-size:11px;letter-spacing:.09em;margin:0 0 8px;color:#786785}.print-progress-label{font-size:20px;line-height:1.45}.order-progress p{font-size:14px;line-height:1.65;margin:9px 0}.order-progress small{display:block;font-size:12px;color:#786785}.order-progress.tone-warning{background:#fff8e8;border-color:#e2c880}.order-progress.tone-danger{background:#fff0ec;border-color:#dfa997}.order-progress.tone-success{background:#eff8f1;border-color:#a8c9b1}.progress-signal{display:inline-flex;align-items:center;gap:8px;flex:none;padding:7px 10px;border-radius:999px;background:#efe1fb;color:#7021b0;font-size:12px}.progress-signal i{width:8px;height:8px;border-radius:50%;background:#8e2dd0;box-shadow:0 0 0 4px #a234fd1f}.progress-signal.is-stale{background:#fff0cc;color:#765113}.progress-signal.is-stale i{background:#b27a17;box-shadow:0 0 0 4px #d99c2f22}.progress-description{max-width:58ch;color:#4f3d59}.print-steps{position:relative;list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:0;margin:24px 0}.print-steps::before{content:"";position:absolute;left:9%;right:9%;top:17px;height:2px;background:#dfcceb}.print-steps li{position:relative;z-index:1;display:grid;justify-items:center;align-content:start;gap:8px;min-width:0;text-align:center;color:#8b7896;font-size:12px;line-height:1.35}.print-steps b{display:grid;place-items:center;width:34px;height:34px;border:2px solid #dfcceb;border-radius:50%;background:#fff;font-size:12px;color:#8b7896}.print-steps .is-complete,.print-steps .is-current{color:#7021b0}.print-steps .is-complete b{background:#e7cff8;border-color:#b36ee2;color:#5e168f}.print-steps .is-current b{background:#a234fd;border-color:#a234fd;color:#fff;box-shadow:0 0 0 5px #a234fd1c}.progress-device{display:grid;gap:3px;padding-top:16px;border-top:1px solid #dfcceb}.progress-device strong{font-size:15px}.progress-device span{color:#786785}.progress-feedback{margin-top:12px}.progress-message{padding:12px 14px;border-radius:9px;background:#ffffffa8}.progress-stale{color:#825b18}.order-progress-detail{margin:0 0 20px;padding:22px}.order-progress-detail .print-progress-label{font-size:clamp(22px,3vw,30px)}.order-progress-detail .progress-description{font-size:15px}.order-row .order-progress{grid-column:1/-1;margin:0;padding:13px 14px;background:#faf6ff}.order-row .order-progress .progress-summary{align-items:center}.order-row .order-progress .eyebrow,.order-row .order-progress .progress-feedback{display:none}.order-row .order-progress .print-progress-label{font-size:15px}.order-row .order-progress .progress-summary::after{content:"查看进度";margin-left:auto;color:#7926bc;font-size:13px}
-html[lang^="en"] .order-row .order-progress .progress-summary::after{content:"View progress"}
-@media(max-width:480px){.order-progress-detail{padding:18px}.progress-summary{gap:10px}.progress-signal{padding:6px 8px}.print-steps{gap:3px;margin:22px -5px}.print-steps li{font-size:10px}.print-steps b{width:29px;height:29px}.print-steps::before{top:15px}.order-progress-detail .progress-description{font-size:14px}}
-.h5-print-stage{position:relative;display:grid;place-items:center;margin:18px 0 6px;padding:24px 16px;border-radius:16px;background:radial-gradient(circle at center,#fff 20%,#f0e3fc 100%);border:1px solid #dfcceb;overflow:hidden}
-.h5-print-case{position:relative;width:136px;aspect-ratio:5/9;display:grid;place-items:center}
-.h5-print-case>.phone-case{width:100%;height:auto;margin:0;box-shadow:0 14px 28px #36115426}
-.h5-scan-beam{position:absolute;left:-10%;right:-10%;top:6%;height:8px;border-radius:999px;background:linear-gradient(90deg,transparent,#d48cff 20%,#fff 50%,#d48cff 80%,transparent);box-shadow:0 0 18px 4px #a234fdcc;pointer-events:none;z-index:5;animation:h5-beam-sweep 2.4s ease-in-out infinite}
-.h5-print-stage[data-stage="delivering"] .h5-print-case{animation:h5-deliver-slide 1.8s ease-in-out infinite alternate}
-.h5-deliver-slot{width:168px;height:8px;margin-top:12px;border-radius:999px;background:#786185;border:1px solid #c39adc}
-.h5-dispensed-badge{position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:5px 12px;border-radius:999px;background:#15803d;color:#fff;font-size:12px;font-weight:700;box-shadow:0 6px 14px #15803d33;z-index:6}
-.h5-active-print-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1320px;width:calc(100% - 32px);margin:12px auto 0;padding:12px 18px;border-radius:12px;background:linear-gradient(90deg,#f0e3fc,#faf6ff);border:1px solid #c9a7e5;color:#642194;font-size:14px;font-weight:600;text-decoration:none}
-.h5-active-print-bar span:last-child{white-space:nowrap;font-weight:700}
-@keyframes h5-beam-sweep{0%,100%{transform:translateY(0);opacity:.8}50%{transform:translateY(2600%);opacity:1}}
-@keyframes h5-deliver-slide{to{transform:translateY(8px)}}
-@media(prefers-reduced-motion:reduce){.h5-scan-beam,.h5-print-stage[data-stage="delivering"] .h5-print-case{animation:none!important}}
+/* POPOMO Plan F (Clean Girl Soft-Luxe Lavender) — Order Progress & Pickup Stepper
+   Bg #F8F7FD | Surface #FFFFFF | Soft #FAF8FD | Lilac #E8DAF1 | Orchid #602B87/#986CB5 | Ink #18071A */
+
+@keyframes popomo-step-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(96, 43, 135, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(96, 43, 135, 0);
+  }
+}
+
+.order-progress {
+  margin: 18px 0;
+  padding: 22px 24px;
+  border: 1px solid var(--popomo-border, rgba(96, 43, 135, 0.12));
+  border-radius: 22px;
+  background: var(--popomo-surface, #FFFFFF);
+  color: var(--popomo-ink, #18071A);
+  box-shadow: var(--popomo-shadow-sm, 0 4px 14px rgba(24, 7, 26, 0.045));
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.order-progress .eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--popomo-teal-deep, #602B87);
+  margin: 0 0 6px;
+}
+
+.print-progress-label {
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  color: var(--popomo-ink, #18071A);
+}
+
+.order-progress p {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--popomo-ink-muted, #5E4D6B);
+  margin: 8px 0;
+}
+
+.order-progress .progress-device {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 12px;
+  background: var(--popomo-surface-soft, #FAF8FD);
+  border: 1px solid var(--popomo-border, rgba(96, 43, 135, 0.12));
+  color: var(--popomo-ink, #18071A);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.order-progress small {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--popomo-ink-muted, #5E4D6B);
+}
+
+/* Semantic Brand Status Tones — Soft-Luxe Lavender & Clean Semantic Tints */
+.order-progress.tone-info {
+  background: var(--popomo-surface-soft, #FAF8FD);
+  border-color: var(--popomo-border, rgba(96, 43, 135, 0.12));
+}
+
+.order-progress.tone-success {
+  background: #EEFBF3;
+  border-color: rgba(21, 128, 61, 0.28);
+  box-shadow: var(--popomo-shadow-sm, 0 4px 14px rgba(24, 7, 26, 0.045));
+}
+
+.order-progress.tone-success .eyebrow {
+  color: #15803D;
+}
+
+.order-progress.tone-success .print-progress-label {
+  color: var(--popomo-ink, #18071A);
+}
+
+.order-progress.tone-warning {
+  background: #FFFBEB;
+  border-color: rgba(217, 119, 6, 0.34);
+  box-shadow: var(--popomo-shadow-sm, 0 4px 14px rgba(24, 7, 26, 0.045));
+}
+
+.order-progress.tone-warning .eyebrow {
+  color: #B45309;
+}
+
+.order-progress.tone-danger {
+  background: #FFF1F4;
+  border-color: rgba(190, 18, 60, 0.26);
+  box-shadow: var(--popomo-shadow-sm, 0 4px 14px rgba(24, 7, 26, 0.045));
+}
+
+.order-progress.tone-danger .eyebrow,
+.order-progress.tone-danger .print-progress-label {
+  color: #9F1239;
+}
+
+/* Stepper Pills: Soft Lilac track/completed, Orchid Purple active with pulse */
+.print-steps {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 16px 0 12px;
+}
+
+.print-steps li {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border: 1px solid var(--popomo-border, rgba(96, 43, 135, 0.14));
+  border-radius: 999px;
+  background: var(--popomo-surface-soft, #FAF8FD);
+  color: var(--popomo-ink-muted, #5E4D6B);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+/* Completed stages before the active step */
+.print-steps li:has(~ [aria-current="step"]) {
+  background: var(--popomo-teal-soft, #E8DAF1);
+  border-color: rgba(96, 43, 135, 0.28);
+  color: var(--popomo-teal-dark, #522059);
+  font-weight: 700;
+}
+
+.print-steps li:has(~ [aria-current="step"])::before {
+  content: '✓';
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #986CB5;
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 800;
+  flex: none;
+}
+
+/* Active current step */
+.print-steps [aria-current="step"] {
+  background: linear-gradient(180deg, #986CB5 0%, #602B87 100%);
+  color: #FFFFFF;
+  border: 1px solid transparent;
+  box-shadow: 0 4px 14px rgba(96, 43, 135, 0.28);
+  font-weight: 700;
+}
+
+.print-steps [aria-current="step"]::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #E8DAF1;
+  border: 1.5px solid #FFFFFF;
+  flex: none;
+  animation: popomo-step-pulse 1.8s ease-in-out infinite;
+}
+
+/* Completed final state when dispensed */
+.order-progress.tone-success .print-steps [aria-current="step"] {
+  background: #15803D;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(21, 128, 61, 0.24);
+}
+
+.order-progress.tone-success .print-steps [aria-current="step"]::before {
+  background: #FFFFFF;
+  border-color: #15803D;
+  animation: none;
+}
+
+/* Prominent pickup / station ending code */
+.station-order-ending {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 12px;
+  padding: 7px 13px;
+  border: 1px solid rgba(96, 43, 135, 0.24);
+  border-radius: 12px;
+  background: var(--popomo-teal-soft, #E8DAF1);
+  color: var(--popomo-ink, #18071A);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.station-order-ending strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--popomo-teal-deep, #602B87);
+  background: var(--popomo-surface, #FFFFFF);
+  padding: 2px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(96, 43, 135, 0.22);
+}
+
+/* Compact inline variant inside order list rows */
+.order-row .order-progress {
+  margin: 12px 0 0;
+  padding: 14px 16px;
+  border-width: 1px;
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+.progress-stale {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  background: #FFFBEB;
+  border: 1px solid rgba(217, 119, 6, 0.32);
+  color: #92400E;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .order-progress {
+    padding: 16px;
+    border-radius: 18px;
+  }
+
+  .print-progress-label {
+    font-size: 17px;
+  }
+
+  .print-steps {
+    gap: 6px;
+    margin: 12px 0 10px;
+  }
+
+  .print-steps li {
+    padding: 6px 11px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .print-steps [aria-current="step"]::before {
+    animation: none;
+  }
+}

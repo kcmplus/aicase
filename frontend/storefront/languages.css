@@ -1,5 +1,5 @@
 .language-control{display:flex;align-items:center;flex-shrink:0;margin:0}
-.language-control select{min-height:39px;width:123px;background:#fff;border:1px solid #ead9e1;border-radius:24px;padding:8px 10px;font-size:11px;color:#714358;cursor:pointer}
+.language-control select{min-height:39px;width:123px;background:#fff;border:1px solid rgba(96,43,135,.22);border-radius:24px;padding:8px 10px;font-size:11px;color:#18071a;cursor:pointer}
 .header-actions{gap:17px}
 html[lang="en-US"] .hero h1{font-size:clamp(45px,4.7vw,70px);line-height:1.15;letter-spacing:-3px}
 html[lang="en-US"] .hero-description{font-size:14px}

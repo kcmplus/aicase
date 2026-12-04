@@ -2,7 +2,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from management_api.ai_images import TERMINAL_STATUSES, cleanup_expired_images
-from management_api.models import AIRender
+from management_api.models import AIRender, KioskPhotoTransfer
 
 
 class Command(BaseCommand):
@@ -13,9 +13,11 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         now = timezone.now()
+        expired_transfers = KioskPhotoTransfer.objects.filter(expires_at__lte=now)
         if options['dry_run']:
             count = AIRender.objects.filter(status__in=TERMINAL_STATUSES, image_expires_at__lte=now, image_deleted_at__isnull=True).count()
-            self.stdout.write(f'{count} image pairs due for cleanup (dry run).')
+            self.stdout.write(f'{count} image pairs and {expired_transfers.count()} kiosk transfers due for cleanup (dry run).')
         else:
+            expired_transfers.delete()
             count = cleanup_expired_images(now=now)
             self.stdout.write(f'Cleared images for {count} expired tasks; call records and costs retained.')
