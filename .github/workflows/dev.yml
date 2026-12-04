@@ -62,7 +62,7 @@ jobs:
     timeout-minutes: 45
     environment:
       name: dev
-      url: https://aicase.chunpat.cc
+      url: https://devpopomoshop.chunpat.cc
     services:
       postgres:
         image: postgres:17
@@ -82,8 +82,8 @@ jobs:
       POSTGRES_PASSWORD: ci-only-password
       POSTGRES_HOST: 127.0.0.1
       POSTGRES_PORT: '5432'
-      DEPLOY_HOST: 177.3.42.128
-      DEPLOY_USER: root
+      DEPLOY_HOST: 2.25.179.110
+      DEPLOY_USER: aicase-dev
       DEPLOY_PORT: '22'
       RELEASE_ID: ${{ github.run_number }}-${{ github.run_attempt }}-${{ github.sha }}
     steps:
@@ -109,29 +109,25 @@ jobs:
       - name: Configure SSH
         env:
           DEPLOY_KEY: ${{ secrets.DEV_SSH_PRIVATE_KEY }}
-          KNOWN_HOSTS: ${{ secrets.DEV_SSH_KNOWN_HOSTS }}
         run: |
-          test -n "$DEPLOY_KEY" && test -n "$KNOWN_HOSTS"
+          test -n "$DEPLOY_KEY"
           install -d -m 700 ~/.ssh
           printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/dev_deploy
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          install -m 600 deploy/dev/ssh_known_hosts ~/.ssh/known_hosts
           chmod 600 ~/.ssh/dev_deploy ~/.ssh/known_hosts
       - name: Upload and deploy verified release
         run: |
           cd dist-release
           sha256sum --check SHA256SUMS
           target="$DEPLOY_USER@$DEPLOY_HOST"
-          incoming="/tmp/aicase-dev-$RELEASE_ID"
-          options=(-i "$HOME/.ssh/dev_deploy" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
-          ssh "${options[@]}" -p "$DEPLOY_PORT" "$target" "umask 077; mkdir '$incoming'"
-          scp "${options[@]}" -P "$DEPLOY_PORT" release.tar.gz deploy.sh SHA256SUMS "$target:$incoming/"
-          ssh "${options[@]}" -p "$DEPLOY_PORT" "$target" "cd '$incoming' && sha256sum --check SHA256SUMS && bash ./deploy.sh '$RELEASE_ID'"
+          digest=$(sha256sum release.tar.gz | cut -d' ' -f1)
+          ssh -T -i "$HOME/.ssh/dev_deploy" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -p "$DEPLOY_PORT" "$target" "deploy $RELEASE_ID $digest" < release.tar.gz
       - name: Verify public HTTPS endpoints
         run: |
-          curl --fail --silent --show-error --retry 3 --max-time 30 https://aicase.chunpat.cc/api/health/
-          curl --fail --silent --show-error --max-time 30 -o /dev/null https://aicase.chunpat.cc/admin/
-          curl --fail --silent --show-error --max-time 30 -o /dev/null https://aicase.chunpat.cc/device.html
-          echo 'Deployed to https://aicase.chunpat.cc' >> "$GITHUB_STEP_SUMMARY"
+          curl --fail --silent --show-error --retry 3 --max-time 30 https://devpopomoshop.chunpat.cc/api/health/
+          curl --fail --silent --show-error --max-time 30 -o /dev/null https://devpopomoshop.chunpat.cc/admin/
+          curl --fail --silent --show-error --max-time 30 -o /dev/null https://devpopomoshop.chunpat.cc/device.html
+          echo 'Deployed to https://devpopomoshop.chunpat.cc' >> "$GITHUB_STEP_SUMMARY"
       - name: Remove runner SSH files
         if: always()
         run: rm -f ~/.ssh/dev_deploy ~/.ssh/known_hosts

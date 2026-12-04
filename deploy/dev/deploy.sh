@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Run as root on the dev host, from the verified upload directory.
+# Installed by the host administrator. Run as the isolated dev user.
 set -Eeuo pipefail
 umask 027
 
 release_id=${1:?Expected run-number-attempt-commit}
 [[ "$release_id" =~ ^[0-9]+-[0-9]+-[0-9a-f]{40}$ ]] || exit 2
-[[ $EUID -eq 0 ]] || { echo 'Run as root.' >&2; exit 2; }
+[[ $(id -un) == aicase-dev ]] || exit 2
 base=/opt/aicase-dev
 state=/var/lib/aicase-dev
 env_file=/etc/aicase-dev/backend.env
 service=aicase-dev
 unit_dir=/etc/systemd/system
-domain=aicase.chunpat.cc
+domain=devpopomoshop.chunpat.cc
 release="$base/releases/$release_id"
 archive="$PWD/release.tar.gz"
 test -f "$archive"
@@ -19,7 +19,7 @@ test -f "$env_file"
 id aicase-dev >/dev/null
 command -v pg_dump >/dev/null
 command -v flock >/dev/null
-exec 9>/var/lock/aicase-dev-deploy.lock
+exec 9>"$state/deploy.lock"
 flock -n 9 || { echo 'Another dev deployment is running.' >&2; exit 1; }
 
 mkdir -p "$base/releases" "$state/backups"
@@ -29,7 +29,6 @@ tar --extract --gzip --file "$archive" --directory "$release" --no-same-owner
 [[ $(cat "$release/VERSION") == "${release_id##*-}" ]]
 python3 -m venv "$release/.venv"
 "$release/.venv/bin/python" -m pip install --disable-pip-version-check -r "$release/backend/requirements.txt"
-chown -R aicase-dev:aicase-dev "$release"
 chmod o+x "$release" "$release/frontend" "$release/backend"
 chmod -R o+rX "$release/frontend/storefront"
 
@@ -41,9 +40,12 @@ set +a
 : "${DJANGO_SECRET_KEY:?}" "${AI_CONFIG_ENCRYPTION_KEY:?}" "${POSTGRES_DB:?}" "${POSTGRES_USER:?}" "${POSTGRES_PASSWORD:?}"
 [[ ${DJANGO_DEBUG:-1} == 0 && ${DJANGO_TRUST_PROXY:-0} == 1 ]]
 [[ ${DJANGO_MEDIA_ROOT:-} == "$state/media" ]]
+[[ $POSTGRES_DB == aicase_dev && $POSTGRES_USER == aicase_dev ]]
+[[ ${POSTGRES_HOST:-127.0.0.1} == 127.0.0.1 && ${POSTGRES_PORT:-5432} == 5432 ]]
 export PGHOST=${POSTGRES_HOST:-127.0.0.1} PGPORT=${POSTGRES_PORT:-5432}
 export PGUSER=$POSTGRES_USER PGPASSWORD=$POSTGRES_PASSWORD PGDATABASE=$POSTGRES_DB
-manage() { runuser -u aicase-dev -- "$release/.venv/bin/python" "$release/backend/manage.py" "$@"; }
+control() { sudo -n /usr/bin/systemctl "$@"; }
+manage() { "$release/.venv/bin/python" "$release/backend/manage.py" "$@"; }
 manage check
 
 previous=''
@@ -70,13 +72,13 @@ cleanup() {
         if [[ -n "$previous" && -d "$previous" ]]; then
             ln -sfn "$previous" "$base/current.rollback"
             mv -Tf "$base/current.rollback" "$base/current"
-            if systemctl restart "$service" && wait_healthy; then
+            if control restart "$service" && wait_healthy; then
                 rm -f "$state/deploying"
             else
                 echo 'Rollback needs attention; maintenance mode remains enabled.' >&2
             fi
         else
-            systemctl stop "$service" || true
+            control stop "$service" || true
             if (( switched )); then rm -f "$base/current"; fi
             echo 'First deployment failed; maintenance mode remains enabled.' >&2
         fi
@@ -92,16 +94,19 @@ trap cleanup EXIT
 touch "$state/deploying"
 # A stopped writer may have sent a request: its durable state is never replayed.
 if [[ -f "$unit_dir/aicase-dev-supplier-orders.service" ]]; then
-    systemctl stop aicase-dev-supplier-orders.service
+    control stop aicase-dev-supplier-orders.service
 fi
 # Prevent an old inventory process from writing during backup or migration.
 if [[ -f "$unit_dir/aicase-dev-inventory.service" ]]; then
-    systemctl stop aicase-dev-inventory.service
+    control stop aicase-dev-inventory.service
+fi
+if [[ -f "$unit_dir/aicase-dev-ai-cleanup.service" ]]; then
+    control stop aicase-dev-ai-cleanup.service
 fi
 if [[ -n "$previous" && -f "$previous/backend/manage.py" ]]; then
     drained=0
     for ((attempt=0; attempt<60; attempt++)); do
-        active=$(runuser -u aicase-dev -- "$previous/.venv/bin/python" "$previous/backend/manage.py" shell -c \
+        active=$("$previous/.venv/bin/python" "$previous/backend/manage.py" shell -c \
             "from management_api.models import AIRender; print(AIRender.objects.filter(status__in=['queued','generating']).count())" | tail -n 1)
         if [[ "$active" == 0 ]]; then drained=1; break; fi
         sleep 5
@@ -109,7 +114,7 @@ if [[ -n "$previous" && -f "$previous/backend/manage.py" ]]; then
     (( drained )) || { echo 'AI jobs are still active; retry deployment after they finish.' >&2; exit 1; }
 fi
 stopped=1
-systemctl stop "$service"
+control stop "$service"
 backup="$state/backups/$release_id"
 mkdir -m 700 "$backup"
 pg_dump --format=custom --file="$backup/database.dump"
@@ -131,17 +136,7 @@ chmod -R o+rX "$release/backend/staticfiles"
 ln -sfn "$release" "$base/current.next"
 mv -Tf "$base/current.next" "$base/current"
 switched=1
-systemctl start "$service"
+control start "$service"
 wait_healthy || { echo 'New release failed health checks.' >&2; exit 1; }
-install -m 644 "$release/deploy/dev/aicase-dev-supplier-orders.service" "$unit_dir/"
-install -m 644 "$release/deploy/dev/aicase-dev-supplier-orders.timer" "$unit_dir/"
-install -m 644 "$release/deploy/dev/aicase-dev-ai-cleanup.service" "$unit_dir/"
-install -m 644 "$release/deploy/dev/aicase-dev-ai-cleanup.timer" "$unit_dir/"
-install -m 644 "$release/deploy/dev/aicase-dev-inventory.service" "$unit_dir/"
-install -m 644 "$release/deploy/dev/aicase-dev-inventory.timer" "$unit_dir/"
-systemctl daemon-reload
-systemctl enable --now aicase-dev-ai-cleanup.timer
-systemctl enable --now aicase-dev-supplier-orders.timer
-systemctl enable --now aicase-dev-inventory.timer
 rm -f "$state/deploying"
 printf 'Deployed %s to https://%s\n' "$release_id" "$domain"

@@ -28,16 +28,16 @@ class DeploymentTests(unittest.TestCase):
         self.env = {**os.environ, 'PATH': f'{self.bin}:{os.environ["PATH"]}',
                     'TEST_ROOT': str(self.root), 'TEST_FAIL': ''}
         env_file = self.root / 'backend.env'
-        env_file.write_text(f'DJANGO_SECRET_KEY=test\nAI_CONFIG_ENCRYPTION_KEY=test\nPOSTGRES_DB=test\nPOSTGRES_USER=test\nPOSTGRES_PASSWORD=test\nDJANGO_DEBUG=0\nDJANGO_TRUST_PROXY=1\nDJANGO_MEDIA_ROOT={self.state}/media\n')
+        env_file.write_text(f'DJANGO_SECRET_KEY=test\nAI_CONFIG_ENCRYPTION_KEY=test\nPOSTGRES_DB=aicase_dev\nPOSTGRES_USER=aicase_dev\nPOSTGRES_PASSWORD=test\nDJANGO_DEBUG=0\nDJANGO_TRUST_PROXY=1\nDJANGO_MEDIA_ROOT={self.state}/media\n')
         # Only replace absolute host paths and the root check. All deployment logic
         # (traps, backup ordering, seeding, symlink switch, rollback) runs unchanged.
         source = (Path(__file__).resolve().parents[1] / 'deploy.sh').read_text()
-        source = source.replace('[[ $EUID -eq 0 ]]', 'true')
+        source = source.replace('[[ $(id -un) == aicase-dev ]]', 'true')
         source = source.replace('base=/opt/aicase-dev', f'base={self.base}')
         source = source.replace('unit_dir=/etc/systemd/system', f'unit_dir={self.root / "units"}')
         source = source.replace('state=/var/lib/aicase-dev', f'state={self.state}')
         source = source.replace('env_file=/etc/aicase-dev/backend.env', f'env_file={env_file}')
-        source = source.replace('/var/lock/aicase-dev-deploy.lock', str(self.root / 'lock'))
+        source = source.replace('sudo -n /usr/bin/systemctl', 'systemctl')
         self.script = self.root / 'deploy.sh'
         self.script.write_text(source)
         self.fake = self.root / 'fake.py'
@@ -106,10 +106,8 @@ elif name == 'curl' and fail == 'health':
         self.assertFalse((self.state / 'deploying').exists())
         calls = (self.root / 'calls').read_text()
         self.assertIn('seed_phone_templates --only-supplied', calls)
-        self.assertIn('systemctl enable --now aicase-dev-ai-cleanup.timer', calls)
-        self.assertTrue((self.root / 'units/aicase-dev-ai-cleanup.service').exists())
-        self.assertIn('systemctl enable --now aicase-dev-inventory.timer', calls)
-        self.assertTrue((self.root / 'units/aicase-dev-inventory.service').exists())
+        self.assertNotIn('daemon-reload', calls)
+        self.assertEqual(list((self.root / 'units').iterdir()), [])
         self.assertLess(calls.index('pg_dump '), calls.index('migrate --noinput'))
         self.assertTrue((self.state / 'backups' / self.release_id / 'COMPLETE').exists())
 

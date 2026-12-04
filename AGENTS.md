@@ -13,7 +13,7 @@
 - `frontend/admin/` 是 Vue 3 + Element Plus 后台；`backend/management_api/` 包含业务、接口、迁移与测试。
 - `aicase-terminal` 是独立终端项目，位于同级目录 `../aicase-terminal`，远程仓库为 `kcmplus/aicase-terminal`。终端改动在该仓库独立验证、提交和发布。
 - 供应商负责集成、打包、分发 Tauri 终端；终端仓库交付前端资源，不代表已交付完整 Rust 应用。
-- 开发测试站为 `https://aicase.chunpat.cc`，推送 `dev` 会触发自动部署。历史 README 中其他测试地址不应直接作为本次部署目标。
+- 开发测试站为 `https://devpopomoshop.chunpat.cc`，推送 `dev` 会触发自动部署。历史 README 中其他测试地址不应直接作为本次部署目标。
 
 ## 配送与打印业务边界
 

@@ -1,93 +1,83 @@
 #!/usr/bin/env bash
-# One-time setup for the dedicated Debian 13 dev host (with BaoTa Nginx).
+# Provision a new dev site on the Debian 12 production host.
+# Stage the old dev environment and the dev Actions public key in a root-only directory first.
 set -Eeuo pipefail
-[[ $EUID -eq 0 ]] || exit 2
+[[ $EUID -eq 0 && $# -eq 2 ]] || { echo 'Usage: bootstrap.sh /absolute/backend.env /absolute/ci.pub' >&2; exit 2; }
+env_source=$(realpath -e "$1")
+ci_key=$(realpath -e "$2")
+ssh-keygen -lf "$ci_key" >/dev/null
 cd "$(dirname "$0")"
-domain=aicase.chunpat.cc
-state=/var/lib/aicase-dev
+domain=devpopomoshop.chunpat.cc
 config=/etc/aicase-dev
-vhost=/www/server/panel/vhost/nginx/aicase-dev.conf
-if [[ -f "$vhost" ]] && ! grep -q '^# Managed by aicase dev bootstrap' "$vhost"; then
-    echo 'Refusing to replace an existing unrelated virtual host.' >&2
+state=/var/lib/aicase-dev
+base=/opt/aicase-dev
+home_dir=/var/lib/aicase-dev-login
+vhost="/www/server/panel/vhost/nginx/$domain.conf"
+[[ ! -e $base && ! -e $state && ! -e $config && ! -e $vhost && ! -e $home_dir ]]
+! id aicase-dev >/dev/null 2>&1 || exit 1
+for tool in certbot nginx pg_dump pg_restore sudo visudo flock; do command -v "$tool" >/dev/null; done
+nginx -t
+if grep -Eq 'server_name[^;]*devpopomoshop\.chunpat\.cc([[:space:];]|$)' /www/server/panel/vhost/nginx/*.conf; then
+    echo 'The dev hostname already has a virtual host.' >&2
     exit 1
 fi
-export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8
-apt-get update
-apt-get install -y --no-install-recommends python3-venv postgresql postgresql-client certbot curl
-id aicase-dev >/dev/null 2>&1 || useradd --system --home-dir "$state" --shell /usr/sbin/nologin aicase-dev
-install -d -m 755 /opt/aicase-dev /opt/aicase-dev/releases "$state" "$state/acme"
-install -d -m 755 -o aicase-dev -g aicase-dev "$state/media"
-install -d -m 700 "$config" "$state/backups"
-systemctl enable --now postgresql
+[[ -z $(ss -ltnH 'sport = :18011') ]]
+useradd --system --no-create-home --home-dir "$home_dir" --shell /bin/bash aicase-dev
+install -d -m 755 "$home_dir" "$home_dir/.ssh" /usr/local/lib/aicase-dev
+awk 'NR==1 && $1 ~ /^ssh-/ && NF >= 2 { print "restrict,command=\"/usr/local/lib/aicase-dev/receive.sh\" " $1 " " $2; valid=1 } END { if (!valid || NR!=1) exit 1 }' "$ci_key" > "$home_dir/.ssh/authorized_keys"
+chmod 644 "$home_dir/.ssh/authorized_keys"
+install -m 755 deploy.sh receive.sh /usr/local/lib/aicase-dev/
+install -d -m 755 -o aicase-dev -g aicase-dev "$base" "$base/releases" "$state" "$state/media"
+install -d -m 700 -o aicase-dev -g aicase-dev "$state/backups"
+install -d -m 755 "$state/acme"
+install -d -m 750 -g aicase-dev "$config"
+install -m 640 -g aicase-dev "$env_source" "$config/backend.env"
 python3 - <<'PY'
-import base64, os, secrets, subprocess
 from pathlib import Path
-env_path = Path('/etc/aicase-dev/backend.env')
-def psql(sql):
-    return subprocess.check_output(['runuser', '-u', 'postgres', '--', 'psql', '-v', 'ON_ERROR_STOP=1', '-At'], input=sql, text=True)
-if not env_path.exists():
-    if psql("SELECT 1 FROM pg_roles WHERE rolname='aicase_dev';").strip():
-        raise SystemExit('aicase_dev database role already exists; prepare backend.env manually without resetting its password.')
-    values = dict(line.split('=', 1) for line in Path('backend.env.example').read_text().splitlines() if line and not line.startswith('#'))
-    values['DJANGO_SECRET_KEY'] = secrets.token_urlsafe(64)
-    values['POSTGRES_PASSWORD'] = secrets.token_urlsafe(40)
-    values['AI_CONFIG_ENCRYPTION_KEY'] = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
-    with os.fdopen(os.open(env_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as f:
-        f.write(''.join(f'{key}={value}\n' for key, value in values.items()))
-else:
-    values = dict(line.split('=', 1) for line in env_path.read_text().splitlines() if line and not line.startswith('#'))
-if not psql("SELECT 1 FROM pg_roles WHERE rolname='aicase_dev';").strip():
-    password = values['POSTGRES_PASSWORD'].replace("'", "''")
-    psql(f"CREATE ROLE aicase_dev LOGIN PASSWORD '{password}';")
-if not psql("SELECT 1 FROM pg_database WHERE datname='aicase_dev';").strip():
-    psql('CREATE DATABASE aicase_dev OWNER aicase_dev;')
-print('Independent dev database and persistent configuration are ready.')
+import subprocess
+path = Path('/etc/aicase-dev/backend.env')
+old, new = 'aicase.chunpat.cc', 'devpopomoshop.chunpat.cc'
+lines = path.read_text().splitlines(keepends=True)
+public_keys = {'DJANGO_ALLOWED_HOSTS', 'DJANGO_CSRF_TRUSTED_ORIGINS', 'SUPPLIER_ORDER_PUBLIC_URL'}
+def site_setting(line):
+    key = line.partition('=')[0]
+    if key == 'DJANGO_CSRF_TRUSTED_ORIGINS':
+        return line.replace('https://' + old, 'https://' + old + ',https://' + new)
+    return line.replace(old, new) if key in public_keys else line
+path.write_text(''.join(site_setting(line) for line in lines))
+values = dict(line.rstrip('\n').split('=', 1) for line in lines if line.strip() and not line.startswith('#'))
+assert values['POSTGRES_DB'] == values['POSTGRES_USER'] == 'aicase_dev'
+assert values['POSTGRES_HOST'] == '127.0.0.1' and values['POSTGRES_PORT'] == '5432'
+def sql(statement):
+    return subprocess.check_output(['runuser', '-u', 'postgres', '--', 'psql', '-XAtq', '-v', 'ON_ERROR_STOP=1'], input=statement, text=True).strip()
+if sql("SELECT 1 FROM pg_roles WHERE rolname='aicase_dev'") or sql("SELECT 1 FROM pg_database WHERE datname='aicase_dev'"):
+    raise SystemExit('Target dev role or database already exists.')
+password = values['POSTGRES_PASSWORD'].replace("'", "''")
+sql(f"CREATE ROLE aicase_dev LOGIN PASSWORD '{password}';")
+sql("CREATE DATABASE aicase_dev OWNER aicase_dev;")
 PY
-install -m 644 aicase-dev.service /etc/systemd/system/aicase-dev.service
+install -m 644 aicase-dev*.service aicase-dev*.timer /etc/systemd/system/
 install -m 644 nginx.locations.conf "$config/nginx.locations.conf"
+install -o aicase-dev -g aicase-dev -m 644 /dev/null "$state/deploying"
+sudoers=$(mktemp)
+trap 'rm -f "$sudoers"' EXIT
+{
+    for action in start stop restart; do echo "aicase-dev ALL=(root) NOPASSWD: /usr/bin/systemctl $action aicase-dev"; done
+    for task in supplier-orders inventory ai-cleanup; do echo "aicase-dev ALL=(root) NOPASSWD: /usr/bin/systemctl stop aicase-dev-$task.service"; done
+} > "$sudoers"
+visudo -cf "$sudoers"
+install -m 440 "$sudoers" /etc/sudoers.d/aicase-dev-release
 systemctl daemon-reload
-systemctl enable aicase-dev
-touch "$state/deploying"
-
-if [[ ! -f "$vhost" ]]; then
-    cat > "$vhost" <<'NGINX'
-# Managed by aicase dev bootstrap
+cat > "$vhost" <<'NGINX'
 server {
     listen 80;
-    server_name aicase.chunpat.cc;
+    server_name devpopomoshop.chunpat.cc;
     location ^~ /.well-known/acme-challenge/ { root /var/lib/aicase-dev/acme; }
     location / { return 503; }
 }
 NGINX
-    nginx -t
-    nginx -s reload
-fi
-certbot certonly --webroot -w "$state/acme" -d "$domain" \
-    --non-interactive --agree-tos --register-unsafely-without-email --keep-until-expiring
-cat > "$vhost" <<'NGINX'
-# Managed by aicase dev bootstrap
-server {
-    listen 80;
-    server_name aicase.chunpat.cc;
-    location ^~ /.well-known/acme-challenge/ { root /var/lib/aicase-dev/acme; }
-    location / { return 301 https://$host$request_uri; }
-}
-server {
-    listen 443 ssl;
-    server_name aicase.chunpat.cc;
-    ssl_certificate /etc/letsencrypt/live/aicase.chunpat.cc/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/aicase.chunpat.cc/privkey.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
-    include /etc/aicase-dev/nginx.locations.conf;
-}
-NGINX
-nginx -t
-nginx -s reload
-install -d -m 755 /etc/letsencrypt/renewal-hooks/deploy
-cat > /etc/letsencrypt/renewal-hooks/deploy/aicase-dev-nginx <<'HOOK'
-#!/bin/sh
 nginx -t && nginx -s reload
-HOOK
-chmod 755 /etc/letsencrypt/renewal-hooks/deploy/aicase-dev-nginx
-systemctl enable --now certbot.timer
-echo 'Dev server ready. Run the dev workflow to publish its first release.'
+certbot certonly --webroot -w "$state/acme" -d "$domain" --non-interactive --agree-tos --register-unsafely-without-email --keep-until-expiring
+install -m 644 nginx.site.conf "$vhost"
+nginx -t && nginx -s reload
+echo 'Restore and verify the old dev database, media and release before starting the API and timers.'

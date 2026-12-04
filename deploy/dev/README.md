@@ -1,7 +1,7 @@
 # Dev 自动构建与部署
 
-目标环境：`https://aicase.chunpat.cc`，服务器 `177.3.42.128`，SSH `root:22`。
-与原测试站 `aicase.dinglh.cn` 使用不同服务器、数据库、密钥和上传目录。
+目标环境：`https://devpopomoshop.chunpat.cc`，与生产站共用主机 `2.25.179.110`，CI 使用受限的 `aicase-dev:22`。
+测试站使用独立的服务、数据库、运行密钥及媒体目录。
 
 ## 日常使用
 
@@ -24,7 +24,6 @@
 | 名称 | 内容 | 用途 |
 | --- | --- | --- |
 | `DEV_SSH_PRIVATE_KEY` | 专用于此 dev 主机的完整 SSH 私钥 | Actions 登录服务器 |
-| `DEV_SSH_KNOWN_HOSTS` | 已核验的服务器 SSH 主机公钥记录 | 校验服务器身份 |
 
 仓库 **Settings → Secrets and variables → Actions → Variables**：
 
@@ -47,15 +46,22 @@ OpenAI Key、数据库密码、Django 密钥不进入 GitHub 构建包。应用�
 | 后端服务 | `aicase-dev.service`，仅监听 `127.0.0.1:18011` |
 | 库存与机型同步 | `aicase-dev-inventory.timer`，每 5 分钟同步已启用设备，并自动新增、关联机型；新机型默认停用，底图另行导入 |
 | 图片清理 | `aicase-dev-ai-cleanup.timer`，部署时自动启用，每小时清理到期生成图片，保留任务与费用 |
-| 后端配置 | `/etc/aicase-dev/backend.env`，仅 root 可读 |
+| 后端配置 | `/etc/aicase-dev/backend.env`，root 持有，测试服务组可读 |
 | 数据库 | PostgreSQL 17，数据库和用户均为 `aicase_dev` |
 | 上传文件 | `/var/lib/aicase-dev/media` |
 | 发布前备份 | `/var/lib/aicase-dev/backups/<发布编号>/` |
-| 宝塔 Nginx 配置 | `/www/server/panel/vhost/nginx/aicase-dev.conf` |
-| HTTPS 证书 | `/etc/letsencrypt/live/aicase.chunpat.cc/` |
+| 宝塔 Nginx 配置 | `/www/server/panel/vhost/nginx/devpopomoshop.chunpat.cc.conf` |
+| HTTPS 证书 | `/etc/letsencrypt/live/devpopomoshop.chunpat.cc/` |
 
-服务器使用 Debian 13 / Python 3.13。Actions 使用 Python 3.13、PostgreSQL 17 和 Node.js 22。
-初始化脚本是 [`bootstrap.sh`](bootstrap.sh)，适用于这台使用宝塔 Nginx 的 Debian 主机。它安装必要依赖、创建独立服务用户和数据库、生成配置密钥、申请 HTTPS 证书并开启续期。通常只执行一次；日常发布由 [`deploy.sh`](deploy.sh) 完成，不重新初始化服务器。
+目标主机使用 Debian 12、Python 3.11 和 PostgreSQL 17。仓库的 `ssh_known_hosts` 固定了通过已可信的管理连接核对的 SSH 主机公钥。Actions 的私钥仅通过受限命令传输校验过的归档。服务器预装 `receive.sh`、`deploy.sh` 和 systemd 单元。CI 以测试服务用户解包、备份和迁移，只能用 sudo 控制列出的测试服务。修改服务器端脚本或单元时，由管理员核对并安装到主机。
+
+### 从旧测试主机迁入
+
+1. 将旧机的测试配置 `/etc/aicase-dev/backend.env` 和 CI **公钥**放入新机 root 私有目录。通过可信 SSH 传输。首次初始化运行 `bash bootstrap.sh /绝对路径/backend.env /绝对路径/ci.pub`。它使用已有 PostgreSQL 17、宝塔 Nginx 和 certbot，创建测试角色、数据库和 HTTPS 站点。已有实例应跳过初始化。
+2. 将旧站当前版本复制到测试发布目录，按本机 Python 重建虚拟环境并设置 `current`。在单独临时库试恢复 PostgreSQL custom dump，核对容量、依赖和数据库兼容性。
+3. 正式切换前阻止旧站写入、等待在途任务、停旧测试服务及定时器，保存数据库、媒体和私有配置。以测试角色将完整快照一次性恢复到空的 `aicase_dev`，校验数据库、序列、媒体文件及配套加密密钥。使用已迁入版本检查 Django 和 API，随后启动新机的 API 和三个测试定时器。已有数据通过 `current` 走升级路径。
+4. 旧站保留备份。历史链接和渠道回调仍可能使用旧域名，旧入口可由 Nginx 代理至新站。新站开放写入后，如需回退，应先迁回新增的数据再切换。
+5. 合入 `dev` 后检查对应 Actions 的部署作业、公网健康接口、后台、设备入口和服务器上的 `current/VERSION`。正式机上的生产服务由单独流程维护。
 
 首次发布导入默认目录、AI 案例和供应商提供的两个手机底图。后续发布保留后台管理的数据，不重新覆盖目录或密码。dev 是独立数据库，管理员通过以下命令创建：
 
@@ -92,6 +98,6 @@ systemctl status aicase-dev-ai-cleanup.timer
 journalctl -u aicase-dev-ai-cleanup -n 50 --no-pager
 ```
 
-备份中含数据库和加密密钥，只保存在服务器 root 可读目录。当前不自动删除历史发布和备份；需定期检查磁盘，确认可用备份后再清理。重新执行失败运行会使用新的重试编号。
+发布备份中含数据库和加密密钥，存放在测试用户私有目录；迁机快照存放在 root 私有目录。当前不自动删除历史发布和备份；需定期检查磁盘，确认可用备份后再清理。重新执行失败运行会使用新的重试编号。
 
-设备端地址示例：`https://aicase.chunpat.cc/device.html?lang=en-US&station=DEV-01`。当前设备排队仍是浏览器演示，尚未接入真实跨设备队列与厂商打印接口；部署不会改变这一点。
+设备端地址示例：`https://devpopomoshop.chunpat.cc/device.html?lang=en-US&station=DEV-01`。当前设备排队仍是浏览器演示，尚未接入真实跨设备队列与厂商打印接口；部署不会改变这一点。
