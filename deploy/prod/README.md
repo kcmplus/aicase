@@ -82,15 +82,15 @@ certbot certonly --webroot -w /var/lib/aicase-prod/acme \
 
 生产发布使用新建的 `v数字.数字.数字` 标签，支持轻量与附注标签。构建前和上传前均校验标签及当前 main 指向本次检出的提交。若 main 已前进，从确认后的最新提交创建新版本号。工作流和服务器继续串行发布，在同一 runner 完成构建与上传。
 
-GitHub **Settings → Environments → prod**：
+首次切换前，在 **Settings → Rules → Rulesets** 启用匹配 `v*.*.*` 的标签规则，限定发布人员创建标签并保护已有版本号。GitHub 从标签指向的提交读取工作流，因此要先落实标签创建权限，再向这些标签开放生产环境。
+
+在 **Settings → Environments → prod** 配置生产发布来源。
 
 | 配置 | 值 |
 | --- | --- |
-| Deployment branches and tags | Selected branches and tags，新增类型为 Tag 的规则 `v*.*.*`，用于允许版本标签部署 |
+| Deployment branches and tags | 选择 Selected branches and tags。切换后只保留类型为 Tag 的 `v*.*.*`，移除原有 Branch 类型的 `main` |
 | Environment secret `SSH_PRIVATE_KEY` | 已授权访问生产主机的 SSH 私钥 |
 | Environment secret `SSH_KNOWN_HOSTS` | 经验证的 `2.25.179.110` SSH 主机密钥 |
-
-在 Settings → Rules → Rulesets 为发布标签限制创建、更新和删除权限，仅授权发布人员操作。标签上的工作流取自该标签指向的提交，创建权限决定谁能触发生产流程。
 
 不需要配置 `PROD_DEPLOY_ENABLED` 或其他变量。主机和域名已固定在工作流中。
 SSH 使用严格主机密钥校验。服务端配置和业务密钥不上传 GitHub，也不进入构建包。
