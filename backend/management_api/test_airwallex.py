@@ -32,6 +32,7 @@ class AirwallexTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         call_command('seed_catalog', stdout=StringIO())
+        PricingPlan.objects.filter(code='standard-print').update(price='10.00')
         cls.admin = User.objects.create_superuser('awx-admin', 'admin@example.com', 'NotARealPassword123!')
         cls.staff = User.objects.create_user('awx-staff', is_staff=True)
 

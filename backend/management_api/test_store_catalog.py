@@ -12,7 +12,7 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
-from .models import Brand, PhoneModel, DeviceProviderConnection, Device, SupplierProduct, DeviceProduct, PrintOrder, PhoneColor, PhoneColorResource
+from .models import Brand, PhoneModel, DeviceProviderConnection, Device, SupplierProduct, DeviceProduct, PrintOrder, PhoneColor, PhoneColorResource, PricingPlan
 from .store_catalog import stock_template
 from .orders import Snapshot
 
@@ -21,6 +21,7 @@ class StockCatalogTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         call_command('seed_catalog', stdout=StringIO())
+        PricingPlan.objects.filter(code='standard-print').update(price='10.00')
 
     def setUp(self):
         media = TemporaryDirectory()
