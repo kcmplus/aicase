@@ -8,6 +8,11 @@
   --pf-aura: #EBE1F9;
   --pf-aura-soft: #E9DFFA;
   --pf-blush-glow: #F8E9EE;
+  --pf-aura-mid: #F1E8F8;
+  --pf-page-aura:
+    radial-gradient(ellipse 60% 70% at 18% 8%, color-mix(in srgb, var(--pf-aura-soft) 95%, transparent) 0%, transparent 62%),
+    radial-gradient(ellipse 55% 65% at 86% 22%, color-mix(in srgb, var(--pf-blush-glow) 95%, transparent) 0%, transparent 60%),
+    linear-gradient(180deg, var(--pf-aura) 0%, var(--pf-aura-mid) 52%, var(--pf-canvas) 100%);
   --pf-ivory: #F8F7F2;
   --pf-mist: #F3EDF9;
   --pf-lilac: #E8DAF1;
@@ -819,6 +824,271 @@ html:lang(zh-CN) .v35-page em,
   font-size: 13.5px;
 }
 
+/* Tutorial overview: three-step flow, short bullets, reassurance and FAQ */
+.v35-guide-overview {
+  padding-block: clamp(36px, 5vw, 64px);
+}
+
+/* Tutorial poster hero and photo-led three-step flow */
+.v35-guide-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(28px, 5vw, 72px);
+  align-items: center;
+  text-align: left;
+}
+
+.v35-guide-hero-copy .v35-guide-options,
+.v35-guide-hero-copy .v35-section-links {
+  justify-content: flex-start;
+}
+
+.v35-guide-hero-copy .v35-section-links {
+  margin-top: 22px;
+}
+
+.v35-guide-hero-grid .v35-guide-hero-copy p {
+  margin-inline: 0;
+}
+
+.v35-guide-hero-art {
+  margin: 0;
+}
+
+.v35-guide-hero-art img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border: 1px solid var(--pf-line);
+  border-radius: 26px;
+  box-shadow: var(--pf-shadow-lg);
+}
+
+.v35-guide-flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 2.4vw, 28px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.v35-guide-flow li {
+  display: grid;
+  gap: 14px;
+}
+
+.v35-guide-flow figure {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--pf-line);
+  border-radius: 22px;
+  background: var(--pf-mist);
+  box-shadow: var(--pf-shadow-md);
+}
+
+.v35-guide-flow figure img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+.v35-guide-flow figure b {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 6px 16px rgba(24, 7, 26, 0.22);
+}
+
+.v35-guide-flow figure b.is-pink {
+  background: var(--pf-plum);
+}
+
+.v35-guide-flow figure b.is-teal {
+  background: var(--pf-orchid);
+}
+
+.v35-guide-flow figure b.is-ink {
+  background: var(--pf-ink);
+}
+
+.v35-guide-flow li > div {
+  display: grid;
+  gap: 4px;
+}
+
+.v35-guide-flow li strong {
+  color: var(--pf-ink);
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.v35-guide-flow li span {
+  color: var(--pf-muted);
+  font-size: 15px;
+}
+
+.v35-guide-visuals {
+  display: grid;
+  gap: 16px;
+}
+
+.v35-guide-cta {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-top: clamp(24px, 3.4vw, 36px);
+  text-align: center;
+}
+
+.v35-guide-cta p {
+  max-width: none;
+  margin: 0;
+  color: var(--pf-muted);
+  font-size: 14px;
+}
+
+.v35-guide-points {
+  display: grid;
+  gap: 10px;
+  max-width: 48ch;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.v35-guide-points li {
+  position: relative;
+  padding-left: 22px;
+  color: var(--pf-muted);
+  font-size: 15.5px;
+}
+
+.v35-guide-points li::before {
+  content: "";
+  position: absolute;
+  top: 0.62em;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--pf-orchid);
+}
+
+.v35-guide-faq .v35-wrap {
+  display: grid;
+  gap: clamp(20px, 3vw, 32px);
+}
+
+.v35-guide-subtitle {
+  margin: 0;
+  color: var(--pf-ink);
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 400;
+  letter-spacing: -0.028em;
+  text-align: center;
+}
+
+.v35-guide-assure {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.v35-guide-assure li {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--pf-line);
+  border-radius: 18px;
+  background: var(--pf-pearl);
+}
+
+.v35-guide-assure li strong {
+  color: var(--pf-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.v35-guide-assure li span {
+  color: var(--pf-muted);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.v35-faq-list {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 760px);
+  margin-inline: auto;
+}
+
+.v35-faq-item {
+  border: 1px solid var(--pf-line);
+  border-radius: 16px;
+  background: #FFFFFF;
+}
+
+.v35-faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 18px;
+  color: var(--pf-ink);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+
+.v35-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.v35-faq-item summary::after {
+  content: "+";
+  color: var(--pf-orchid);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.v35-faq-item[open] summary::after {
+  content: "−";
+}
+
+.v35-faq-item summary:focus-visible {
+  outline: 2px solid var(--pf-orchid);
+  outline-offset: 2px;
+  border-radius: 16px;
+}
+
+.v35-faq-item p {
+  margin: 0;
+  padding: 0 18px 16px;
+  color: var(--pf-muted);
+  font-size: 14.5px;
+}
+
 /* ═══════════════════════════════════════════════════════════════════
    ABOUT (#about)
    ═══════════════════════════════════════════════════════════════════ */
@@ -1417,6 +1687,29 @@ html:lang(zh-CN) .v35-page em,
    RESPONSIVE BREAKPOINTS (Tablet <= 1020px | Apple iPhone <= 767px)
    ═══════════════════════════════════════════════════════════════════ */
 @media (max-width: 1020px) {
+  .v35-guide-hero-grid {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+
+  .v35-guide-hero-copy .v35-guide-options,
+  .v35-guide-hero-copy .v35-section-links {
+    justify-content: center;
+  }
+
+  .v35-guide-hero-grid .v35-guide-hero-copy p {
+    margin-inline: auto;
+  }
+
+  .v35-guide-hero-art {
+    width: min(100%, 420px);
+    margin-inline: auto;
+  }
+
+  .v35-guide-assure {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .v35-guide-step,
   .v35-guide-step.is-reversed,
   .v35-about-hero,
@@ -1459,15 +1752,14 @@ html:lang(zh-CN) .v35-page em,
     font-size: 14.5px;
   }
 
-  /* Swipeable jump pills */
+  /* Balanced wrapped jump pills on mobile */
   .v35-section-links {
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    overflow-x: auto;
-    margin-inline: -18px;
-    padding: 2px 18px 4px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    overflow: visible;
+    margin-inline: 0;
+    padding: 0;
   }
 
   .v35-section-links::-webkit-scrollbar {
@@ -1480,6 +1772,26 @@ html:lang(zh-CN) .v35-page em,
 
   .v35-guide-band {
     padding-block: 36px;
+  }
+
+  .v35-guide-flow {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .v35-guide-flow li {
+    grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+  }
+
+  .v35-guide-assure {
+    grid-template-columns: 1fr;
+  }
+
+  .v35-guide-cta .v35-entry {
+    width: 100%;
+    justify-content: center;
   }
 
   .v35-guide-copy h2,

@@ -143,7 +143,8 @@ test('Tutorial and about retain real destinations and explain the current printi
   assert.match(aboutPage({lang}),/id="our-story"/);
  }
  assert.match(tutorialPage(),/Dispensed does not mean collected/);
- assert.match(tutorialPage({lang:'zh-CN'}),/快递／空运结算与附近搜索暂未开放/);
+ assert.match(tutorialPage({lang:'zh-CN'}),/暂无物流轨迹/);
+ assert.doesNotMatch(tutorialPage({lang:'zh-CN'}),/附近机台|几分钟即可取走|约 3 分钟/);
  assert.match(shellInfo('tutorial','zh-CN')[1],/确认已付订单/);
  assert.equal(shellInfo('station')[2],'#locations');
 });
@@ -1077,6 +1078,30 @@ test('prototype checkout dock preserves consent, loading, fulfillment and availa
  const freeCourier=html({devicePrinting:{simulated:true},checkoutDraft:courierDraft,paymentConfig:{...courierConfig,provider:'free',mode:'test',zero_price_test:true,quote:{...courierConfig.quote,print_amount:'0.00',shipping_amount:'0.00',total_amount:'0.00'}}});
  assert.match(freeCourier,/Confirm free order/);assert.match(freeCourier,/no-charge delivery test order/);assert.doesNotMatch(freeCourier,/Confirm at the station/);
 
+});
+
+test('two-step checkout splits delivery selection and payment confirmation while preserving gates',async()=>{
+ const source=await readFile(new URL('../storefront/simple-app.js',import.meta.url),'utf8');
+ const declarations=['checkoutDesignCard','checkoutDock','checkoutPage'].map(name=>appFunction(source,name)).join('\n');
+ const base={checkoutDraft:{quantity:1,step:'delivery',fulfillmentType:'pickup',pass:{source:'photo',model:'Synthetic phone',caseMaterial:'standard'}},orderBook:{orders:{}},locale:()=>'zh-CN',
+  PRINT_PRICE:'$10.00',PRINT_AVAILABLE:true,paymentConfig:{available:true,provider:'stripe',mode:'test'},paymentError:'',paymentLoading:false,passBusy:false,
+  providerName:()=>'Stripe',money:()=>'10.00',esc,caseMaterialLabel,phoneColorName,passPreview:()=>'<div class="phone-case"></div>',passName:()=>'我的设计',arrow:()=>'→',
+  courierAddressForm:()=>'<form id="courier-address-form"></form>',pickupStationPanel:()=>'<section>门店卡片</section>',pickupCheckoutReady:()=>true,singlePrintNotice:()=>'',
+  deliveryOptions:(selected,lang,{pickupDetails='',courierDetails=''}={})=>`${selected}:${pickupDetails}:${courierDetails}`,deliveryLabel:()=>'快递配送',scannedStation:null,
+  quoteBreakdown:()=>'<section class="print-quote">明细</section>',checkoutEmailField:()=>'',membership:{},devicePrinting:{simulated:false},
+  kiosk:{active:false},stationFinder:{state:{busy:false}}};
+ const step1=vm.runInNewContext(declarations+'\ncheckoutPage()',base);
+ assert.match(step1,/v35-checkout-step-delivery/);
+ assert.match(step1,/第 1 \/ 2 步/);
+ assert.match(step1,/data-action="checkout-next-pay"/);
+ assert.doesNotMatch(step1,/id="print-checkout-form"/);
+ const step2=vm.runInNewContext(declarations+'\ncheckoutPage()',{...base,checkoutDraft:{...base.checkoutDraft,step:'pay',fulfillmentType:'courier',deliveryAddressSaved:true,deliveryAddress:{recipient:'张三',phone:'13800000000',street:'123 St',region:'San Francisco, CA'}},paymentConfig:{available:true,provider:'stripe',mode:'test',fulfillment_type:'courier',quote:{print_amount:'10.00',shipping_amount:'5.00',total_amount:'15.00',currency:'USD'}}});
+ assert.match(step2,/v35-checkout-step-pay/);
+ assert.match(step2,/第 2 \/ 2 步/);
+ assert.match(step2,/data-action="checkout-step-delivery"/);
+ assert.match(step2,/id="print-checkout-form"/);
+ assert.match(step2,/checkout-pay-dock is-compact-dock/);
+ assert.match(step2,/\$15\.00/);
 });
 
 async function qaStudioEntry(){

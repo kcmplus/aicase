@@ -15,12 +15,13 @@ const officialDesigns={
  citrus:{color:'#F5EDE2',model:'iPhone 16',search:'Keep the good days close. 把好日子带在身边'},
 };
 const samples=[
- {id:'ai-scenic-travel',zh:'山湖漫游',en:'Mountain Lake',category:'travel',model:'iPhone 16',color:'#E9E4E1',image:'./assets/ai-styles/travel-anime.png'},
- {id:'ai-pet-toy',zh:'3D 元气萌宠',en:'3D Pet Portrait',category:'cute',model:'iPhone 16 Pro',color:'#F9E1DD',image:'./assets/ai-styles/pets-3d.png'},
- {id:'ai-anime-portrait',zh:'春日动漫人像',en:'Spring Anime Portrait',category:'nature',model:'iPhone 16 Pro',color:'#E8DAF1',image:'./assets/ai-styles/anime.png'},
- {id:'ai-pet-pop',zh:'萌宠波普拼贴',en:'Pet Pop Collage',category:'graphic',model:'iPhone 16',color:'#F5EDE2',image:'./assets/ai-style-pack/pet-pop-stickers.png'},
+ {id:'ai-scenic-travel',zh:'山湖漫游',en:'Mountain Lake',category:'travel',model:'iPhone 16',color:'#E9E4E1',image:'./assets/ai-styles/travel-anime.png',aiExample:'travel',aiStyle:'anime'},
+ {id:'ai-pet-toy',zh:'3D 元气萌宠',en:'3D Pet Portrait',category:'cute',model:'iPhone 16 Pro',color:'#F9E1DD',image:'./assets/ai-styles/pets-3d.png',aiExample:'pets',aiStyle:'3d'},
+ {id:'ai-anime-portrait',zh:'春日动漫人像',en:'Spring Anime Portrait',category:'nature',model:'iPhone 16 Pro',color:'#E8DAF1',image:'./assets/ai-styles/anime.png',aiExample:'portrait',aiStyle:'anime'},
+ {id:'ai-pet-pop',zh:'萌宠波普拼贴',en:'Pet Pop Collage',category:'graphic',model:'iPhone 16',color:'#F5EDE2',image:'./assets/ai-style-pack/pet-pop-stickers.png',aiExample:'pets',aiStyle:'anime'},
 ].map(sample=>({...sample,source:'ai'}));
 const saveIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 4.8a5.3 5.3 0 0 0-7.5 0L12 5.9l-1.1-1.1a5.3 5.3 0 0 0-7.5 7.5L12 21l8.6-8.7a5.3 5.3 0 0 0-.1-7.5Z"/></svg>';
+const searchIcon='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
 const tr=(lang,en,zh)=>lang==='zh-CN'?zh:en;
 const nameFor=(work,lang)=>tr(lang,work.en,work.zh)||work.name;
 const categoryFor=id=>categories.find(([key])=>key===id);
@@ -63,17 +64,13 @@ function listFilters(params){
  const category=params.get('category')||'all';
  return {
   category:categoryFor(category)?category:'all',
-  model:params.get('model')||'all',
-  sort:params.get('sort')==='name'?'name':'featured',
   query:(params.get('q')||'').trim().slice(0,100),
  };
 }
 
-function filterParams({category,model,sort,query}){
+function filterParams({category,query}){
  const result=new URLSearchParams();
  if(category&&category!=='all')result.set('category',category);
- if(model&&model!=='all')result.set('model',model);
- if(sort==='name')result.set('sort',sort);
  if(query)result.set('q',query);
  return result;
 }
@@ -83,51 +80,55 @@ export function worksListHref(params){
  return '#designs'+(query.size?`?${query}`:'');
 }
 
-function workDetailHref(work,filters){
- const params=filterParams(filters);
- const result=new URLSearchParams({id:work.id});
- for(const [key,value] of params)result.set(key,value);
- return `#work?${result}`;
-}
-
 function editHref(work){
- return `#choose?${new URLSearchParams({design:work.id,from:'works'})}`;
+ return `#choose?${new URLSearchParams({design:work.id,from:'works',studio:'1'})}`;
 }
 
 function artwork(work,preview){
  return work.image?phone({image:work.image},work.model,'',{loading:'lazy',sizes:'(max-width: 650px) 110px, 180px'}):preview(work.id,work.model);
 }
 
-function workCard(work,{preview,lang,filters,index=0}){
+function workCard(work,{preview,lang,index=0}){
  const name=nameFor(work,lang);
- const detail=esc(workDetailHref(work,filters));
+ const studio=esc(editHref(work));
  const author=work.author||'POPOMO';
  return `<article class="works-center-card" style="--work-color:${work.color}">
   <div class="works-center-media">
    ${work.source==='ai'?'<span class="works-center-ai">✦ AI</span>':''}
-   <a href="${detail}" aria-label="${esc(tr(lang,'View design: ','查看设计：')+name)}"><div aria-hidden="true">${artwork(work,preview)}</div></a>
+   <a href="${studio}" aria-label="${esc(tr(lang,'Open in AI Studio: ','打开 AI 工作室：')+name)}"><div aria-hidden="true">${artwork(work,preview)}</div></a>
   </div>
   <div class="works-center-card-body">
-   <h2><a href="${detail}"><span class="works-center-index" aria-hidden="true">${String(index+1).padStart(2,'0')}</span> ${esc(name)}</a></h2>
+   <h2><a href="${studio}"><span class="works-center-index" aria-hidden="true">${String(index+1).padStart(2,'0')}</span> ${esc(name)}</a></h2>
    <div class="works-center-card-meta">
     <span class="works-center-author"><span aria-hidden="true">${esc(author.slice(0,1).toUpperCase())}</span>${esc(author)}</span>
     ${work.model?`<span class="works-center-model" title="${esc(previewName(work.model,lang))}">· ${esc(work.model)}</span>`:''}
    </div>
    <div class="works-center-card-actions">
-    <a class="works-center-remix" href="${esc(editHref(work))}">${tr(lang,'Make similar','做同款')} ↗</a>
+    <a class="works-center-remix" href="${studio}">${tr(lang,'Make similar','做同款')} ↗</a>
     <button type="button" class="works-center-save" data-work-like="${esc(work.id)}" aria-pressed="false" aria-label="${esc(tr(lang,'Save ','收藏 ')+name)}" title="${tr(lang,'Saved in this browser','仅保存在当前浏览器')}">${saveIcon}</button>
    </div>
   </div>
  </article>`;
 }
 
-export function worksPage({works=[],preview=()=>'',lang='en-US',params=new URLSearchParams()}={}){
+export function worksResultsMarkup({works=[],preview=()=>'',lang='en-US',filters={category:'all',query:''}}={}){
  const gallery=galleryWorks(works);
- const filters=listFilters(params);
- const models=[...new Set(gallery.map(work=>work.model).filter(Boolean))];
- if(!models.includes(filters.model))filters.model='all';
  const matches=filterWorks(gallery,{...filters,lang});
- const option=(value,label,selected)=>`<option value="${esc(value)}"${value===selected?' selected':''}>${esc(label)}</option>`;
+ return {
+  matches,
+  html:`<p class="sr-only" role="status">${matches.length} ${tr(lang,matches.length===1?'design':'designs','款设计')}</p>
+   ${matches.length?`<section class="works-center-grid" aria-label="${tr(lang,'Design templates','设计模板')}">${matches.map((work,index)=>workCard(work,{preview,lang,index})).join('')}</section>`:`
+    <div class="works-center-empty">
+     <h2>${tr(lang,'No matching designs.','没有匹配的设计。')}</h2>
+     <p>${tr(lang,'Try a different category or search keyword.','试试其他分类或更换搜索关键词。')}</p>
+     <a href="#designs">${tr(lang,'View all designs','查看全部设计')} ↗</a>
+    </div>`}`
+ };
+}
+
+export function worksPage({works=[],preview=()=>'',lang='en-US',params=new URLSearchParams()}={}){
+ const filters=listFilters(params);
+ const {html}=worksResultsMarkup({works,preview,lang,filters});
  return `<section class="works-center-page">
   <header class="v35-teal-subhero works-center-hero">
    <div class="v35-wrap works-center-heading">
@@ -143,28 +144,16 @@ export function worksPage({works=[],preview=()=>'',lang='en-US',params=new URLSe
   <div class="works-center v35-wrap">
    <div class="works-center-toolbar">
     <nav class="works-center-categories" aria-label="${tr(lang,'Filter designs by category','按分类筛选设计')}">
-     ${categories.map(([id,en,zh])=>`<a${id==='ai'?' class="is-ai"':''} href="${esc(worksListHref(filterParams({...filters,category:id})))}"${filters.category===id?' aria-current="true"':''}>${id==='ai'?'✦ ':''}${tr(lang,en,zh)}</a>`).join('')}
+     ${categories.map(([id,en,zh])=>`<a${id==='ai'?' class="is-ai"':''} data-work-category="${id}" href="${esc(worksListHref(filterParams({...filters,category:id})))}"${filters.category===id?' aria-current="true"':''}>${id==='ai'?'✦ ':''}${tr(lang,en,zh)}</a>`).join('')}
     </nav>
-    <form id="works-center-filters" class="works-center-options">
+    <form id="works-center-filters" class="works-center-search-form" role="search">
      <input type="hidden" name="category" value="${esc(filters.category)}">
-     ${filters.query?`<input type="hidden" name="q" value="${esc(filters.query)}">`:''}
-     <select name="model" aria-label="${tr(lang,'Filter by preview model','按预览机型筛选')}">
-      ${option('all',tr(lang,'All models','全部机型'),filters.model)}
-      ${models.map(model=>option(model,model,filters.model)).join('')}
-     </select>
-     <select name="sort" aria-label="${tr(lang,'Sort designs','作品排序')}">
-      ${option('featured',tr(lang,'Featured first','精选优先'),filters.sort)}
-      ${option('name',tr(lang,'By name','按名称'),filters.sort)}
-     </select>
+     <span class="works-center-search-icon" aria-hidden="true">${searchIcon}</span>
+     <input id="works-center-search" class="works-center-search-input" type="search" name="q" value="${esc(filters.query)}" placeholder="${tr(lang,'Search designs, styles…','搜索作品、风格或关键词…')}" aria-label="${tr(lang,'Search designs','搜索作品')}" autocomplete="off">
+     <button type="button" class="works-center-search-clear" data-action="clear-works-search" aria-label="${tr(lang,'Clear search','清空搜索')}" ${filters.query?'':'hidden'}>×</button>
     </form>
    </div>
-   <p class="sr-only" role="status">${matches.length} ${tr(lang,matches.length===1?'design':'designs','款设计')}</p>
-   ${matches.length?`<section class="works-center-grid" aria-label="${tr(lang,'Design templates','设计模板')}">${matches.map((work,index)=>workCard(work,{preview,lang,filters,index})).join('')}</section>`:`
-    <div class="works-center-empty">
-     <h2>${tr(lang,'No matching designs.','没有匹配的设计。')}</h2>
-     <p>${tr(lang,'Try a different category or preview model.','试试其他分类或预览机型。')}</p>
-     <a href="#designs">${tr(lang,'View all designs','查看全部设计')} ↗</a>
-    </div>`}
+   <div id="works-center-results">${html}</div>
   </div>
  </section>`;
 }

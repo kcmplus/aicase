@@ -26,8 +26,8 @@ export function kioskPaymentAvailable(config, simulated) {
 
 export function kioskSteps(route, lang) {
  const zh=lang==='zh-CN';
- const labels=zh?['选机型与设计','核对预览','确认并付款','确认开印与取件']:['Model & design','Review','Checkout','Print & collect'];
- const selected=({choose:0,home:0,review:1,checkout:2,payment:3})[route];
+ const labels=zh?['登录','选机型与设计','核对预览','确认并付款','确认开印与取件']:['Sign in','Model & design','Review','Checkout','Print & collect'];
+ const selected=({account:0,choose:1,home:1,review:2,checkout:3,payment:4})[route];
  return `<section class="kiosk-flow v35-wrap" aria-label="${zh?'大屏定制':'Kiosk checkout'}">
   <p>${zh?'关闭交易窗口可回到设备看板。':'Close the checkout window to return to the station display.'}</p>
   ${selected===undefined?'':`<ol>${labels.map((label,index)=>`<li ${selected===index?'aria-current="step"':''}>${label}</li>`).join('')}</ol>`}

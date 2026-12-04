@@ -46,11 +46,17 @@ export function openKioskPhotoTransfer({station, lang, onPhoto}) {
  const abort=new AbortController();
  let timer, receive='';
  let importing=false;
+ function release() {
+  if(!receive)return;
+  const token=receive;
+  receive='';
+  void request('receive/',{method:'DELETE',headers:headers(token)},unavailable).catch(()=>{});
+ }
  dialog.querySelector('button').onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>{
   abort.abort();
   clearTimeout(timer);
-  if(receive&&!importing)void request('receive/',{method:'DELETE',headers:headers(receive)},unavailable).catch(()=>{});
+  if(!importing)release();
   dialog.remove();
  },{once:true});
  document.body.append(dialog);
@@ -72,7 +78,7 @@ export function openKioskPhotoTransfer({station, lang, onPhoto}) {
    dialog.close();
   } finally {
    importing=false;
-   void request('receive/',{method:'DELETE',headers:headers(receive)},unavailable).catch(()=>{});
+   release();
   }
  }
 

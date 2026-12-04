@@ -4,6 +4,7 @@ import {registerSupplierTemplates} from './phone-templates.js';
 import {exportCase} from './print-export.js';
 import {esc} from './art.js';
 import {stationNavigation} from './station-navigation.js';
+import {courierAddressFieldsHtml} from './address-book.js';
 
 export function stationIdentity(device,{lang='en-US',navigation=true}={}){
  const text=value=>typeof value==='string'?value.trim():'';
@@ -37,25 +38,23 @@ export function deliveryLabel(type,lang='en-US'){
  const labels={pickup:['On-site pickup','到网点自取'],courier:['Courier delivery','快递配送'],air:['Air delivery','空运配送'],unspecified:['Delivery method not confirmed','配送方式待确认']};
  return (labels[type]||labels.unspecified)[lang==='zh-CN'?1:0];
 }
-const COUNTRIES=['United States','Canada','United Kingdom','Australia','Singapore','Japan','China','Other'];
-const US_STATES=[['AL','Alabama'],['AK','Alaska'],['AZ','Arizona'],['AR','Arkansas'],['CA','California'],['CO','Colorado'],['CT','Connecticut'],['DE','Delaware'],['DC','District of Columbia'],['FL','Florida'],['GA','Georgia'],['HI','Hawaii'],['ID','Idaho'],['IL','Illinois'],['IN','Indiana'],['IA','Iowa'],['KS','Kansas'],['KY','Kentucky'],['LA','Louisiana'],['ME','Maine'],['MD','Maryland'],['MA','Massachusetts'],['MI','Michigan'],['MN','Minnesota'],['MS','Mississippi'],['MO','Missouri'],['MT','Montana'],['NE','Nebraska'],['NV','Nevada'],['NH','New Hampshire'],['NJ','New Jersey'],['NM','New Mexico'],['NY','New York'],['NC','North Carolina'],['ND','North Dakota'],['OH','Ohio'],['OK','Oklahoma'],['OR','Oregon'],['PA','Pennsylvania'],['RI','Rhode Island'],['SC','South Carolina'],['SD','South Dakota'],['TN','Tennessee'],['TX','Texas'],['UT','Utah'],['VT','Vermont'],['VA','Virginia'],['WA','Washington'],['WV','West Virginia'],['WI','Wisconsin'],['WY','Wyoming']];
-export function deliveryOptions(selected='pickup',lang='en-US',{pickupDetails='',presentation='default',scannedStation=null}={}){
+export function deliveryOptions(selected='pickup',lang='en-US',{pickupDetails='',courierDetails='',shippingHint='',presentation='default',scannedStation=null}={}){
  const zh=lang==='zh-CN';
- if(presentation==='checkout')return `<fieldset class="delivery-options checkout-delivery-options"><legend>${zh?'选择如何收取手机壳':'Choose how to receive your case'}</legend>${['pickup','courier'].map(type=>`<label data-delivery="${type}"><input type="radio" name="fulfillment_type" value="${type}" ${selected===type?'checked':''}><span><span class="delivery-option-icon" aria-hidden="true">${type==='pickup'?'⌖':type==='courier'?'▱':'↗'}</span><strong>${type==='pickup'?(zh?'现场设备机打印（免运费 · 3分钟出壳）':'Nearby printing · Print at Kiosk (Free · 3 min)'):type==='courier'?(zh?'快递配送到家':'Ship to home (Express)'):deliveryLabel(type,lang)}</strong>${type==='pickup'&&scannedStation?`<span class="v35-kiosk-linked-badge">${zh?'已连接现场机台':'Connected to Kiosk'}</span>`:''}<small>${type==='pickup'?(scannedStation?(zh?'已就绪，付款后直接在现场机台打印出壳。':'Ready on site — print at this Kiosk right after payment.'):(zh?'查看有库存的网点，到设备前扫码立取。':'Scan station QR when you arrive. View stations with stock.')):(zh?'每单固定运费，支持美国及国际快递，填写收货地址后付款。':'Fixed shipping per order. US & international shipping.')}</small></span></label>`).join('')}${selected==='pickup'?`<div id="pickup-station-panel" class="pickup-option-details">${pickupDetails}</div>`:''}</fieldset>`;
+ if(presentation==='checkout')return `<fieldset class="delivery-options checkout-delivery-options"><legend class="sr-only">${zh?'选择如何拿到手机壳':'Choose how to receive your case'}</legend>
+  <div class="v35-checkout-tabbar" role="radiogroup" aria-label="${zh?'取货方式':'Delivery method'}">
+   <label class="v35-checkout-tab ${selected==='pickup'?'is-active':''}" data-delivery="pickup"><input type="radio" name="fulfillment_type" value="pickup" ${selected==='pickup'?'checked':''}><span class="v35-tab-icon" aria-hidden="true">⌖</span><span class="v35-tab-copy"><strong>${zh?'附近设备打印':'Nearby printing'}</strong>${scannedStation?`<span class="v35-kiosk-linked-badge">${zh?'已连接现场机台':'Connected to Kiosk'}</span>`:''}<small>${scannedStation?(zh?'付款后直接机台打印':'Print right after pay'):(zh?'免运费 · 3分钟出壳':'Print at Kiosk · Free')}</small></span></label>
+   <label class="v35-checkout-tab ${selected==='courier'?'is-active':''}" data-delivery="courier"><input type="radio" name="fulfillment_type" value="courier" ${selected==='courier'?'checked':''}><span class="v35-tab-icon" aria-hidden="true">▱</span><span class="v35-tab-copy"><strong>${zh?'快递配送到家':'Ship to home'}</strong><small>${shippingHint?esc(shippingHint):(zh?'每单固定运费':'Fixed shipping per order')}</small></span></label>
+  </div>
+  ${selected==='pickup'?`<div id="pickup-station-panel" class="pickup-option-details">${pickupDetails}</div>`:''}
+  ${selected==='courier'&&courierDetails?`<div class="courier-option-details">${courierDetails}</div>`:''}
+ </fieldset>`;
  return `<fieldset class="delivery-options"><legend>${zh?'选择配送方式':'Delivery method'}</legend>${['pickup','courier'].map(type=>`<label><input type="radio" name="fulfillment_type" value="${type}" ${selected===type?'checked':''}><span>${deliveryLabel(type,lang)}${type==='pickup'?`<small>${zh?'点击查看网点并请求定位，到设备前扫码打印。':'Choose to view stations and request your location. Scan the station when you arrive.'}</small>`:`<small>${zh?'每单固定运费，填写收货信息后付款。':'Fixed shipping per order. Enter your delivery address to continue.'}</small>`}</span></label>${type==='pickup'&&selected==='pickup'?`<div id="pickup-station-panel" class="pickup-option-details">${pickupDetails}</div>`:''}`).join('')}</fieldset>`;
 }
 // Recipient details remain in the private draft until the customer confirms checkout.
 export function courierAddressForm(draft,lang='en-US'){
- const zh=lang==='zh-CN',say=(en,cn)=>zh?cn:en,a=draft.deliveryAddress||{};
- const country=COUNTRIES.includes(a.country)?a.country:'United States';
- const isUS=country==='United States';
- const usState=US_STATES.some(([code])=>code===a.state)?a.state:'CA';
- const field=(name,label,autocomplete,{type='text',max=150,required=true,min=0,placeholder='',val}={})=>`<label>${label}<input name="${name}" type="${type}" autocomplete="shipping ${autocomplete}" maxlength="${max}" ${min?`minlength="${min}"`:''} ${placeholder?`placeholder="${esc(placeholder)}"`:''} ${required?'required':''} value="${esc(val??a[name]??'')}"></label>`;
- return `<form id="courier-address-form" class="checkout-address"><h3>${say('Delivery address','收货信息')}</h3><p>${say('Complete the required fields and save your address before payment.','请填写必填信息，保存收货地址后继续付款。')}</p>
-  <div class="address-pair">${field('recipient',say('Recipient (required)','收件人（必填）'),'name',{max:60})}${field('phone',say('Phone (required)','联系电话（必填）'),'tel',{type:'tel',max:24,min:6})}</div>
-  <label>${say('Country / Region','国家 / 地区')}<select name="country" autocomplete="shipping country-name">${COUNTRIES.map(c=>`<option value="${esc(c)}" ${country===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
-  <div class="address-pair">${field('street',say('Street address (required)','街道地址（必填）'),'address-line1',{max:200,val:a.streetLine??a.street??''})}${field('apt',say('Apt / Suite / Unit (optional)','公寓 / 单元（选填）'),'address-line2',{max:60,required:false,val:a.apt??''})}</div>
-  <div class="address-us-row">${field('region',say('City (required)','城市（必填）'),'address-level2',{max:100,placeholder:'San Francisco',val:a.city??a.region??''})}<label data-us-state-wrap ${isUS?'':'hidden'}>${say('State','州')}<select name="us_state" autocomplete="shipping address-level1">${US_STATES.map(([code,name])=>`<option value="${code}" ${usState===code?'selected':''}>${code} — ${name}</option>`).join('')}</select></label><label data-other-state-wrap ${isUS?'hidden':''}>${say('State / Province','州 / 省')}<input name="state_other" type="text" autocomplete="shipping address-level1" maxlength="80" value="${esc(isUS?'':(a.state||''))}"></label>${field('postal',say('ZIP / Postal code','邮政编码（选填）'),'postal-code',{max:20,required:false,placeholder:'94105'})}</div>
+ const zh=lang==='zh-CN',say=(en,cn)=>zh?cn:en;
+ return `<form id="courier-address-form" class="checkout-address"><h3>${say('Delivery address','收货信息')}</h3><p>${say('Saved automatically on this browser for your next order.','填写后自动保存到本机账号地址簿，下次下单可直接选用。')}</p>
+  ${courierAddressFieldsHtml(draft.deliveryAddress||{},lang)}
   <button class="button secondary" type="submit">${say('Save address','保存收货地址')}</button><p class="address-status" role="status">${draft.deliveryAddressSaved?say('Address saved.','收货地址已保存。'):''}</p></form>`;
 }
 export function deliveryStatusPanel(order,{lang='en-US',busy=false}={}){

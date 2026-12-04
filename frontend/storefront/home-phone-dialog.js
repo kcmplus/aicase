@@ -5,7 +5,7 @@ import {caseStylePicker,defaultCaseMaterial} from './case-styles.js';
 import {reconcilePhoneColor,phoneColorName} from './phone-colors.js';
 
 // Choices stay local until confirmation. This dialog never creates an order or AI job.
-export function openHomePhoneDialog({root,initial={},catalog,refresh,lang='en-US',scoped=false,onConfirm}){
+export function openHomePhoneDialog({root,initial={},catalog,refresh,lang='en-US',scoped=false,confirmLabel='',onConfirm}){
  const say=(en,zh)=>lang==='zh-CN'?zh:en;
  const DEFAULT_PREVIEW_COLORS=[
   {code:'natural-titanium',name:'原色钛金属 / Natural Titanium',rgb:{r:184,g:179,b:170},isDefault:true,previewMode:'rgb',resource:null},
@@ -61,11 +61,10 @@ export function openHomePhoneDialog({root,initial={},catalog,refresh,lang='en-US
     </div>
     ${status!=='ready'||!models.length?`<p role="status">${say('Available models could not be loaded or none are available.','机型暂不可用或暂无可选机型。')} <button type="button" data-home-retry ${refreshing?'disabled':''}>${say(refreshing?'Loading…':'Try again',refreshing?'正在加载…':'重新加载')}</button></p>`:''}
     ${record?`<div class="v35-home-step"><p class="v35-home-step-label">2. ${say('Case style','选择款式')}</p>${caseStylePicker(record,draft.caseMaterial,{lang,scoped}).replaceAll('data-case-material','data-home-material')}</div>`:''}
-    ${displayColors.length?`<div class="v35-home-step"><p class="v35-home-step-label">3. ${say('Phone body color','机身颜色')}</p><fieldset class="v35-home-colors"><legend class="sr-only">${say('Phone body color','机身颜色')}</legend><div>${displayColors.map(c=>`<button type="button" data-home-color="${esc(c.code)}" aria-label="${esc(phoneColorName(c,lang))}" aria-pressed="${activeColor?.code===c.code}" style="--body-color:rgb(${c.rgb.r},${c.rgb.g},${c.rgb.b})"></button>`).join('')}</div><p aria-live="polite">${esc(phoneColorName(activeColor,lang))}</p><p>${say('Matches your phone body and camera area. It does not change your artwork or printed colors.','仅用于机身与镜头区域的近似颜色预览，不改变你的设计或打印颜色。')}</p></fieldset></div>`:''}
-    ${choice&&!choice.templateId?`<p class="field-note">${say('Illustrative preview. The exact case template will be confirmed before printing.','当前为示意预览，打印前将核实准确模板。')}</p>`:''}
+    ${displayColors.length?`<div class="v35-home-step"><p class="v35-home-step-label">3. ${say('Phone body color','机身颜色')}</p><fieldset class="v35-home-colors"><legend class="sr-only">${say('Phone body color','机身颜色')}</legend><div>${displayColors.map(c=>`<button type="button" data-home-color="${esc(c.code)}" aria-label="${esc(phoneColorName(c,lang))}" aria-pressed="${activeColor?.code===c.code}" style="--body-color:rgb(${c.rgb.r},${c.rgb.g},${c.rgb.b})"></button>`).join('')}</div><p aria-live="polite">${esc(phoneColorName(activeColor,lang))}</p></fieldset></div>`:''}
    </div>
   </div>
-  <footer><span>${esc(!draft.model?say('Choose a model','请选择机型'):!choice?say('Choose case style','请选择款式'):draft.model)}</span><button type="button" class="v35-entry v35-primary" data-home-confirm ${ready?'':'disabled'}>${say('Start designing','开始设计')} →</button></footer>`;
+  <footer><span>${esc(!draft.model?say('Choose a model','请选择机型'):!choice?say('Choose case style','请选择款式'):draft.model)}</span><button type="button" class="v35-entry v35-primary" data-home-confirm ${ready?'':'disabled'}>${esc(confirmLabel||say('Start designing','开始设计'))} →</button></footer>`;
   const target=(focus&&dialog.querySelector(focus))||dialog.querySelector('.v35-home-inline-models .is-active')||dialog.querySelector('[data-home-quick-model]')||dialog.querySelector('#home-phone-model:not(:disabled)')||dialog.querySelector('[data-home-close]');
   target?.focus({preventScroll:true});
  }

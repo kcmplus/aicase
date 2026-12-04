@@ -568,10 +568,14 @@ body[data-v35-route=ai] .studio-render-dialog .studio-generation-meter{box-shado
 /* ============================================================================
    DIY EDITOR WORKSPACE (#choose / .v35-editor.v35-design-editor — Airy Hairlines)
    ============================================================================ */
-body[data-v35-route=choose]{
- background-color:var(--popomo-canvas,#F8F7FD);
- background-image:radial-gradient(rgba(24,7,26,.055) 1px,transparent 1px);
- background-size:16px 16px;
+body[data-v35-route=choose]:not(.v35-home-page){
+ background-color:var(--pf-canvas);
+ background-image:
+  radial-gradient(color-mix(in srgb,var(--popomo-ink) 3.5%,transparent) 1px,transparent 1px),
+  var(--pf-page-aura);
+ background-size:16px 16px,100% 480px,100% 480px,100% 480px;
+ background-repeat:repeat,no-repeat,no-repeat,no-repeat;
+ background-position:0 0;
 }
 #app:has(.v35-design-editor)>main{
  background:transparent;
@@ -592,9 +596,9 @@ body[data-v35-route=choose]{
 .v35-design-top{
  position:relative;
  z-index:5;
- display:flex;
+ display:grid;
+ grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
  align-items:center;
- justify-content:space-between;
  gap:14px;
  padding:12px 20px;
  background:var(--popomo-surface,#FFFFFF);
@@ -602,6 +606,7 @@ body[data-v35-route=choose]{
 }
 .v35-design-top h1{font-size:19px;line-height:1.35;font-weight:800;margin:0;letter-spacing:-.4px;color:var(--popomo-ink,#18071A)}
 .v35-mode-switch{
+ justify-self:center;
  display:inline-flex;
  align-items:center;
  gap:4px;
@@ -648,15 +653,20 @@ body[data-v35-route=choose]{
  .v35-mode-tab{flex:1 1 0;justify-content:center;font-size:12px;padding:6px 10px}
  .look-header-main h2{display:none}
 }
-.v35-design-top .phone-settings{position:static;max-width:76%;margin:0;overflow:visible;border:0;background:none}
+.v35-design-top .phone-settings{position:static;max-width:100%;margin:0;overflow:visible;border:0;background:none}
 .v35-design-top .phone-settings-summary{
  display:inline-flex;
  align-items:center;
+ width:auto;
+ margin:0;
  padding:6px 14px;
  min-height:36px;
  border:1px solid var(--popomo-border-strong,#DDD2EA);
  border-radius:999px;
  background:var(--popomo-surface-soft,#FAF8FD);
+ font:inherit;
+ text-align:left;
+ cursor:pointer;
  gap:8px;
  box-shadow:none;
  transition:background .15s,border-color .15s;
@@ -898,25 +908,28 @@ body[data-v35-route=choose]{
 .v35-crop-controls input{flex:1;min-width:0;accent-color:var(--popomo-teal,#602B87)}
 .v35-crop-controls output{width:40px;text-align:right;font-weight:700;color:var(--popomo-teal-deep,#522059)}
 
-/* PC Split Workspace (>=1024px): Aligned to 1320px shell width (no navbar shrink!) */
+/* PC Split Workspace (>=1024px): Full-viewport studio height with zero dead bottom whitespace */
 @media(min-width:1024px){
- .v35-editor.v35-design-editor{width:min(1320px,calc(100% - 96px));max-width:1320px;margin:16px auto 32px}
- .v35-design-top{padding:12px 24px}
+ .v35-editor.v35-design-editor{width:min(1320px,calc(100% - 72px));max-width:1320px;margin:12px auto 18px}
+ .v35-design-top{padding:11px 22px}
  .v35-design-editor .choose-layout{
   display:grid;
-  grid-template-columns:minmax(0,1.25fr) minmax(370px,430px);
+  grid-template-columns:minmax(0,1.25fr) minmax(380px,440px);
   align-items:stretch;
   gap:0;
  }
  .v35-design-editor .large-preview{
-  height:clamp(500px,calc(100svh - 245px),580px);
+  height:clamp(500px,calc(100dvh - 220px),860px);
   border-right:1px solid var(--popomo-border,#E6DDF0);
-  padding:56px 28px 22px;
+  padding:52px 28px 22px;
+ }
+ .v35-design-editor .large-case.artwork-canvas{
+  width:clamp(205px,calc((100dvh - 360px) * 0.39),268px);
  }
  .v35-design-editor .choose-details{
   display:flex;
   flex-direction:column;
-  height:clamp(500px,calc(100svh - 245px),580px);
+  height:clamp(500px,calc(100dvh - 220px),860px);
   min-height:0;
   overflow:hidden;
   background:var(--popomo-surface,#FFFFFF);
@@ -1068,9 +1081,9 @@ body[data-v35-route="my-designs"]{
   border-radius:0;
   box-shadow:none;
  }
- .v35-design-editor>.v35-design-top{flex:none;padding:8px 12px;border-bottom:1px solid var(--popomo-border,#E6DDF0)}
+ .v35-design-editor>.v35-design-top{flex:none;background-image:var(--pf-page-aura);padding:8px 12px;border-bottom:1px solid var(--popomo-border,#E6DDF0)}
  .v35-design-top h1{font-size:16px}
- .v35-design-editor .phone-settings>summary{min-height:34px;padding:5px 11px}
+ .v35-design-editor .phone-settings-summary{min-height:34px;padding:5px 11px}
  .v35-design-top .phone-settings-body{left:12px;right:12px;width:auto}
  .v35-design-editor>.choose-layout{display:flex;flex-direction:column;flex:1;min-height:0;gap:0;overflow:visible}
  .v35-design-editor .choose-layout>.large-preview{
@@ -1462,10 +1475,12 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
    Refined Desktop & H5 Studio Layout (Airy Kiosk-VI Hairlines & Dual-Mode)
    ========================================================================== */
 .v35-top-left{
+ justify-self:start;
  display:flex;
  align-items:center;
  gap:10px;
  min-width:0;
+ min-height:36px;
 }
 .v35-top-back{
  display:inline-flex;
@@ -1493,7 +1508,7 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
  align-items:center;
  gap:6px;
 }
-.v35-top-right{flex:0 0 auto;display:flex;justify-content:flex-end;align-items:center;min-width:0}
+.v35-top-right{justify-self:end;display:flex;justify-content:flex-end;align-items:center;min-width:0;min-height:36px}
 .v35-design-top .phone-settings{max-width:none;flex:0 0 auto}
 
 /* Single Clean 5-Tab Right Custom Function Bar */
@@ -2254,7 +2269,7 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
  padding:12px 16px calc(12px + env(safe-area-inset-bottom));
 }
 .v35-design-editor .v35-design-bottom .v35-design-price{
- color:var(--popomo-teal-deep,#602B87);
+ color:#E44592;
 }
 .v35-design-checkout-group{
  display:flex;
@@ -2270,7 +2285,7 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
  justify-content:center;
  gap:5px;
  min-height:44px;
- padding:0 13px;
+ padding:0 12px;
  border:1.5px solid var(--popomo-border-strong,#DDD2EA);
  border-radius:999px;
  background:var(--popomo-surface,#FFFFFF);
@@ -2308,9 +2323,9 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
  align-items:center;
  padding:2px 8px;
  border-radius:999px;
- background:var(--popomo-pink-soft,#F9E5E7);
- border:1px solid rgba(92,38,98,.18);
- color:var(--popomo-pink,#5C2662);
+ background:#FDE8F2;
+ border:1px solid rgba(228,69,146,.22);
+ color:#C82D78;
  font-size:9.5px;
  font-weight:700;
  line-height:1.25;
@@ -2328,7 +2343,7 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
  flex:none;
  font-size:20px;
  font-weight:900;
- color:var(--popomo-pink,#5C2662);
+ color:#E44592;
  line-height:1.05;
  letter-spacing:-.02em;
  font-variant-numeric:tabular-nums;
@@ -2353,24 +2368,25 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
  width:100%;
  min-width:0;
  min-height:46px;
- padding:10px 18px;
+ padding:10px 14px;
  border:1px solid transparent;
  border-radius:999px;
- background:linear-gradient(180deg,#652A6E 0%,#522059 100%);
+ background:linear-gradient(180deg,var(--popomo-teal,#7D4AA3) 0%,var(--popomo-teal-dark,#522059) 100%);
  color:#FFFFFF;
  font-size:14px;
- font-weight:600;
- box-shadow:0 8px 20px rgba(92,38,98,.24);
+ font-weight:700;
+ white-space:nowrap;
+ box-shadow:0 8px 18px rgba(92,38,98,.26);
  transition:transform .16s cubic-bezier(.22,1,.36,1),box-shadow .16s ease,background-color .16s ease;
 }
 .v35-design-editor .editor-next.v35-design-bottom .button.primary:hover:not(:disabled){
- background:linear-gradient(180deg,#5A2263 0%,#43184A 100%);
+ background:linear-gradient(180deg,var(--popomo-teal-deep,#602B87) 0%,var(--popomo-pink-hover,#4A1C50) 100%);
  transform:translateY(-1px);
- box-shadow:0 10px 24px rgba(92,38,98,.32);
+ box-shadow:0 10px 22px rgba(92,38,98,.32);
 }
 .v35-design-editor .editor-next.v35-design-bottom .button.primary:active:not(:disabled){
- transform:translateY(0);
- box-shadow:0 4px 12px rgba(92,38,98,.22);
+ transform:translateY(1px);
+ box-shadow:0 4px 10px rgba(92,38,98,.22);
 }
 .v35-design-editor .editor-next.v35-design-bottom .button.primary:disabled{
  opacity:.48;
@@ -2449,12 +2465,16 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
 /* Tablet & Mobile Responsive Refinements */
 @media(max-width:1023px){
  .v35-design-editor .v35-design-top{
-  display:flex;
-  flex-wrap:wrap;
-  justify-content:space-between;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-items:center;
   padding:8px 14px;
   gap:8px;
  }
+ .v35-top-left{justify-self:start;min-height:34px}
+ .v35-top-right{justify-self:end;min-height:34px}
+ .v35-design-top .v35-mode-switch{grid-column:1 / -1;justify-self:center;order:3;width:100%;max-width:420px}
+ .v35-design-top .v35-mode-tab{flex:1 1 0;justify-content:center}
  .v35-design-editor .large-preview{border-right:0}
  .v35-frame-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
  .v35-templates-panel .visual-design-choices{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -2462,7 +2482,7 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
 }
 @media(max-width:767px){
  .v35-design-editor.is-ai-mode{
-  overflow-y:auto;
+  overflow-y:visible;
  }
  .v35-design-editor>.v35-design-top{
   border-bottom:1px solid var(--popomo-border,#E6DDF0);
@@ -2470,11 +2490,11 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
   gap:8px;
  }
  .v35-top-left{gap:6px}
- .v35-top-right{max-width:170px}
+ .v35-top-right{max-width:100%}
  .v35-design-top .phone-settings{max-width:100%}
  .v35-top-back{min-height:32px;padding:4px 10px;font-size:12px}
  .v35-design-editor .v35-canvas-buttons button{width:30px;height:30px;font-size:15px}
- .v35-design-top .v35-mode-switch{order:3;flex:1 1 100%;justify-content:center}
+ .v35-design-top .v35-mode-switch{grid-column:1 / -1;justify-self:center;order:3;width:100%}
  .v35-design-top .v35-mode-tab{padding:6px 10px;font-size:12.5px}
  .v35-design-editor .v35-tool-tabs.v35-right-tool-bar{
   padding:6px 8px;
@@ -3141,7 +3161,7 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
  margin: 10px 0 0;
  padding: 0;
  display: grid;
- grid-template-columns: repeat(4, minmax(0, 1fr));
+ grid-template-columns: repeat(5, minmax(0, 1fr));
  gap: 8px;
  list-style: none;
 }
@@ -3226,14 +3246,14 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
 .v35-review-studio .v35-review-layout{
  display:grid;
  grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);
- min-height:580px;
+ min-height:clamp(580px,calc(100dvh - 200px),840px);
  gap:0;
  margin:0;
  border-top:0;
 }
 .v35-review-studio .v35-review-case{
  height:auto;
- min-height:540px;
+ min-height:clamp(560px,calc(100dvh - 210px),820px);
  padding:28px 24px;
  border:0;
  border-right:1px solid #E6DDF0;
@@ -3670,4 +3690,63 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
   min-height:26px;
  }
 }
+
+/* Compact & Viewport-Locked Mobile DIY Sheet (<=767px & <=720px height iPhone SE) */
+.v35-design-top .phone-settings-body > :is(#case-style-panel,#phone-color-picker):empty,
+.v35-design-top .phone-settings-body > .field-note[hidden]{
+ display:none;
+ margin:0;
+}
+.v35-design-top .phone-settings-body:has(> #case-style-panel:empty):has(> #phone-color-picker:empty){
+ padding:10px 14px;
+}
+.v35-design-top .phone-settings-body > .text-button{
+ margin:0;
+ min-height:38px;
+}
+@media(max-width:767px){
+ .v35-design-editor.is-mobile-sheet-open > .choose-layout{
+  flex:1 1 0;
+  min-height:0;
+  overflow:hidden;
+ }
+ .v35-design-editor.is-mobile-sheet-open .choose-layout > .large-preview{
+  flex:0 0 auto;
+  min-height:0;
+  height:clamp(148px,24dvh,235px);
+  padding:36px 12px 10px;
+ }
+ .v35-design-editor.is-mobile-sheet-open .choose-details.is-mobile-open{
+  flex:1 1 0;
+  min-height:0;
+  max-height:none;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+ }
+ .v35-design-editor.is-mobile-sheet-open .choose-details.is-mobile-open .v35-tool-content{
+  flex:1 1 0;
+  min-height:0;
+  max-height:none;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+ }
+ .v35-design-editor.is-mobile-sheet-open .choose-details.is-mobile-open :is(.v35-mobile-sheet-head,.v35-tool-tabs.v35-right-tool-bar,.editor-next.v35-design-bottom){
+  flex:0 0 auto;
+ }
+}
+@media(max-width:767px) and (max-height:720px){
+ .v35-design-editor.is-mobile-sheet-open .choose-layout > .large-preview{
+  height:clamp(128px,21dvh,175px);
+  padding:30px 10px 8px;
+ }
+ .v35-design-editor .v35-design-top{
+  padding:6px 10px;
+  gap:6px;
+ }
+ .v35-design-editor.is-mobile-sheet-open .editor-next.v35-design-bottom{
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+ }
+}
+
 
