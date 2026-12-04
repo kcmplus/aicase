@@ -3,6 +3,7 @@ import {imageTag} from './image-view.js';
 import {localized,locale,t} from './simple-i18n.js';
 import {esc,icon} from './art.js';
 import {AI_AVAILABLE,credits} from './ai-membership.js';
+import {AI_GENERATION_CONNECTED} from './runtime-catalog.js';
 
 // Select the exact saved example/style pair, even when originals are shared.
 export function activeLook(state){
@@ -33,8 +34,8 @@ export function lookBrowserContent(state,job,ui={}){
   </div><p class="look-preview-note">${mode==='compare'?'Drag across the photo to compare':'Example preview · Select Compare to see the original'}</p>
  </section>
 
- </div><footer class="look-dock"><div class="look-dock-actions"><button type="button" class="look-upload" data-ai-action="upload">${hasPhoto?imageTag(state.photo,{alt:'',sizes:'36px'}):'<span aria-hidden="true">＋</span>'}<span>${hasPhoto?t('Change photo'):t('Upload your photo')}</span></button><button type="button" class="button look-cta" data-ai-action="create" ${AI_AVAILABLE&&hasPhoto?'':'disabled'}>${t('Generate AI effect')} ${icon('arrow',18)}</button></div>
-  ${!AI_AVAILABLE?`<p class="look-disclaimer" role="status">${t('AI generation is currently unavailable.')}</p>`:`<p class="look-disclaimer">${t('Generation starts after confirmation.')}</p>`}
+ </div><footer class="look-dock"><div class="look-dock-actions"><button type="button" class="look-upload" data-ai-action="upload">${hasPhoto?imageTag(state.photo,{alt:'',sizes:'36px'}):'<span aria-hidden="true">＋</span>'}<span>${hasPhoto?t('Change photo'):t('Upload your photo')}</span></button><button type="button" class="button look-cta" data-ai-action="create" ${AI_GENERATION_CONNECTED?AI_AVAILABLE&&hasPhoto:ui.demoAllowed?'':'disabled'}>${t('Generate AI effect')} ${icon('arrow',18)}</button></div>
+  ${!AI_AVAILABLE?`<p class="look-disclaimer" role="status">${t('AI generation is currently unavailable.')}</p>`:!AI_GENERATION_CONNECTED?`<p class="look-disclaimer">${t('Generation starts after confirmation.')}</p>`:`<p class="look-disclaimer">${t('Generation starts after confirmation.')}</p>`}
   ${job?'<a class="look-latest" href="#ai">My latest render →</a>':''}
  </footer>`;
 }
@@ -104,9 +105,8 @@ export function inlineAIStudioContent(state,job,account={},ui={}){
     </section>
    </div>
    <footer class="v35-ai-inline-footer">
-    <button type="button" class="button primary full v35-ai-generate-cta" data-ai-action="create" ${AI_AVAILABLE&&hasPhoto?'':'disabled'}>✦ ${say('Generate AI artwork','开始生成 AI 作品')} ${icon('arrow',18)}</button>
-    <button type="button" class="button secondary full v35-ai-demo-btn" data-ai-action="demo-flow">▶ ${say('Preview A2→A3 AI flow (Mock)','预览 AI 生成全流程（本地演示）')}</button>
-    <p class="v35-ai-footer-note">${!AI_AVAILABLE?t('AI generation is currently unavailable.'):!hasPhoto?say('Upload a photo above to unlock generation.','请先在上方上传照片后开始生成。'):say('Zero upfront print cost · Confirm before charging credit.','免费试玩预览 · 下一步确认后才扣减额度。')}</p>
+    <button type="button" class="button primary full v35-ai-generate-cta" data-ai-action="create" ${(AI_GENERATION_CONNECTED?AI_AVAILABLE&&hasPhoto:ui.demoAllowed)?'':'disabled'}>✦ ${say('Generate AI artwork','开始生成 AI 作品')} ${icon('arrow',18)}</button>
+    ${!AI_GENERATION_CONNECTED&&ui.demoAllowed?'':`<p class="v35-ai-footer-note">${!AI_AVAILABLE||!AI_GENERATION_CONNECTED?t('AI generation is currently unavailable.'):!hasPhoto?say('Upload a photo above to unlock generation.','请先在上方上传照片后开始生成。'):say('Zero upfront print cost · Confirm before charging credit.','免费试玩预览 · 下一步确认后才扣减额度。')}</p>`}
    </footer>
   </aside>
  </div>`;
