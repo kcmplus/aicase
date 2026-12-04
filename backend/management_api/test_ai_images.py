@@ -208,7 +208,7 @@ class AIImageRetentionTests(TestCase):
         job = self.job(image_expires_at=self.now-timedelta(seconds=1))
         output = StringIO()
         call_command('cleanup_ai_images', dry_run=True, stdout=output)
-        self.assertIn('1 image pairs due', output.getvalue())
+        self.assertIn('1 image pairs and 0 kiosk transfers due', output.getvalue())
         job.refresh_from_db()
         self.assertIsNotNone(job.result_image)
         call_command('cleanup_ai_images', stdout=StringIO())

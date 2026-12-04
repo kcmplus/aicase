@@ -35,6 +35,11 @@ export function openOrderSuccess(order,{lang='en-US',onOrders,onClose}={}){
  dialog.innerHTML=`<span class="order-success-check" aria-hidden="true">✓</span><h2 id="order-success-title">${esc(content.title)}</h2><p id="order-success-message">${esc(content.message)}</p><strong class="order-success-amount">${esc(content.amount)}</strong><p class="order-success-reference">${zh?'订单编号':'Order number'} <span>${esc(content.reference)}</span></p><div class="order-success-actions"><button type="button" class="button primary" data-success-details>${zh?'查看订单详情':'View order details'}</button><button type="button" class="button secondary" data-success-orders>${zh?'我的订单':'My orders'}</button></div>`;
  let closed=false;
  const close=()=>{if(closed)return;closed=true;window.removeEventListener('hashchange',close);dialog.close();dialog.remove();document.body.classList.remove('order-success-open');onClose?.();if(opener?.isConnected)opener.focus({preventScroll:true});else document.querySelector('#main')?.focus({preventScroll:true});};
+ dialog.addEventListener('click',event=>{
+  if(event.target!==dialog)return;
+  const {left,right,top,bottom}=dialog.getBoundingClientRect();
+  if(event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom)close();
+ });
  dialog.addEventListener('keydown',event=>event.stopPropagation());
  dialog.addEventListener('cancel',event=>{event.preventDefault();close();});dialog.addEventListener('close',close);
  dialog.querySelector('[data-success-details]').onclick=close;

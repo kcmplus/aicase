@@ -10,7 +10,7 @@ import AdminPagination from './AdminPagination.vue';
 const props=defineProps({connectionsOnly:{type:Boolean,default:false}});
 const permit=p=>can('management_api.'+p);
 const route=useRoute();
-const demoMode=computed(()=>import.meta.env.DEV&&route.query.demo==='1'&&!props.connectionsOnly);
+// const demoMode=computed(()=>import.meta.env.DEV&&route.query.demo==='1'&&!props.connectionsOnly);
 const sections=computed(visibleInventorySections);
 const tab=computed(()=>props.connectionsOnly?'':route.meta.inventorySection||route.params.inventorySection||sections.value[0]?.key||'');
 const rows=ref([]),total=ref(0),page=ref(1),search=ref(''),device=ref(''),state=ref('');
@@ -141,7 +141,7 @@ function unload(e){if(dirty.value){e.preventDefault();e.returnValue='';}}
 onMounted(()=>{refresh();if(props.connectionsOnly)loadConnections();window.addEventListener('beforeunload',unload);});
 onBeforeUnmount(()=>{requestId++;window.removeEventListener('beforeunload',unload);if('authorization' in form)form.authorization='';});
 onBeforeRouteLeave(()=>editOpen.value?closeEdit():true);
-onBeforeRouteUpdate((to,from)=>editOpen.value&&((to.meta.inventorySection||to.params.inventorySection)!==(from.meta.inventorySection||from.params.inventorySection)||to.query.demo!==from.query.demo)?closeEdit():true);
+onBeforeRouteUpdate((to,from)=>editOpen.value&&(to.meta.inventorySection||to.params.inventorySection)!==(from.meta.inventorySection||from.params.inventorySection)?closeEdit():true);
 </script>
 
 <template>
@@ -151,7 +151,7 @@ onBeforeRouteUpdate((to,from)=>editOpen.value&&((to.meta.inventorySection||to.pa
    <header class="inventory-heading">
     <h1 class="inventory-list-title">{{schema?.label||"商品与库存"}}</h1>
     <div class="inventory-actions inventory-commands">
-     <el-button v-if="session.user?.is_superuser&&!demoMode" :icon="Setting" @click="$router.push('/settings/connections')">设备连接配置</el-button>
+     <el-button v-if="session.user?.is_superuser" :icon="Setting" @click="$router.push('/settings/connections')">设备连接配置</el-button>
      <el-button :icon="Refresh" :loading="loading" @click="refresh">刷新列表</el-button>
      <el-button v-if="tab==='devices'&&permit('add_device')" :icon="Plus" type="primary" @click="edit('device')">登记设备</el-button>
      <el-button v-if="tab==='products'&&options.can_sync_models" type="primary" :loading="syncingModels" :disabled="!device||syncingModels" @click="syncModels">同步所选设备机型</el-button>
@@ -263,7 +263,7 @@ onBeforeRouteUpdate((to,from)=>editOpen.value&&((to.meta.inventorySection||to.pa
    <el-table-column label="资料来源" min-width="250"><template #default="{row}"><div>名称：{{row.name_source==='supplier'?'跟随供应商':'人工指定'}} · 地址：{{row.location_source==='supplier'?'跟随供应商':'人工指定'}}</div><div class="inventory-secondary">供应商名称：{{row.provider_profile?.device_name||'未提供'}}</div><div class="inventory-secondary">供应商地址：{{row.provider_profile?.address||'未提供'}}</div><div class="inventory-secondary">资料采集：{{time(row.provider_profile_at)}}</div><div class="inventory-secondary">{{row.profile_sync_message}}</div><div v-for="key in ['name_warning','address_warning','coordinate_error']" :key="key" class="inventory-secondary">{{row.provider_profile?.[key]}}</div><div v-if="row.provider_profile?.coordinates&&!row.display_identity?.coordinates" class="inventory-secondary">导航未开放：请核实坐标类型、冲突或来源异常。</div></template></el-table-column>
    <el-table-column label="启用状态" width="110"><template #default="{row}"><el-tag :type="row.active&&row.connection_active?'success':'info'">{{row.active&&row.connection_active?'启用':'停用'}}</el-tag></template></el-table-column>
    <el-table-column label="同步状态" min-width="250"><template #default="{row}"><el-tag :type="row.sync_status==='failed'?'danger':row.sync_status!=='success'?'info':row.stale?'warning':'success'">{{statusText[row.sync_status]||row.sync_status}}</el-tag><div class="inventory-secondary">{{row.sync_message||'尚未查询供应商库存'}}</div><div class="inventory-secondary">最近成功：{{time(row.last_success_at)}}</div></template></el-table-column>
-   <el-table-column label="操作" width="192" fixed="right"><template #default="{row}"><div class="inventory-row-actions"><a v-if="row.active&&row.connection_active&&!demoMode" :href="deviceInfoUrl(row)" target="_blank" rel="noopener" class="inventory-code">设备信息页</a><el-button v-if="permit('change_device')" link type="primary" @click="edit('device',row)">编辑</el-button><el-button v-if="permit('sync_device')" link :loading="discovering===row.connection" :disabled="discovering!==null||!row.connection_active" @click="syncProfile(row)">同步资料</el-button><el-button v-if="permit('sync_device')" link type="primary" :disabled="syncing!==null||!row.active||!row.connection_active" :loading="syncing===row.id" @click="sync(row.id)">同步库存</el-button></div></template></el-table-column>
+   <el-table-column label="操作" width="192" fixed="right"><template #default="{row}"><div class="inventory-row-actions"><a v-if="row.active&&row.connection_active" :href="deviceInfoUrl(row)" target="_blank" rel="noopener" class="inventory-code">设备信息页</a><el-button v-if="permit('change_device')" link type="primary" @click="edit('device',row)">编辑</el-button><el-button v-if="permit('sync_device')" link :loading="discovering===row.connection" :disabled="discovering!==null||!row.connection_active" @click="syncProfile(row)">同步资料</el-button><el-button v-if="permit('sync_device')" link type="primary" :disabled="syncing!==null||!row.active||!row.connection_active" :loading="syncing===row.id" @click="sync(row.id)">同步库存</el-button></div></template></el-table-column>
   </el-table>
   <el-table v-else-if="tab==='runs'" key="runs" v-loading="loading" :data="rows" row-key="id" class="inventory-data" :max-height="tableHeight" aria-label="同步记录" empty-text="暂无同步记录。">
    <el-table-column type="expand"><template #default="{row}"><div class="inventory-expanded"><p>仅记录库存快照变化，不代表销售或补货流水。</p><el-table :data="row.changes" size="small" empty-text="没有库存变化或本次未发布"><el-table-column prop="goods_id" label="商品 ID"/><el-table-column label="上次库存"><template #default="{row:change}">{{change.before??'首次同步'}}</template></el-table-column><el-table-column prop="after" label="本次库存"/></el-table></div></template></el-table-column>

@@ -64,7 +64,8 @@ test('all built-in generation prompts and composition headings are English',asyn
 
 
 test('prototype AI Studio puts styles before the full preview and requires a photo before continuing',()=>{
- applyCatalog({version:2,plans:[{kind:'ai_monthly',currency:'USD',price:'9.90',monthly_credits:20,trial_credits:1}],ai_styles:[{code:'paint',name:'Paint',image_path:'/assets/ai-styles/anime.png'}],ai_examples:[{code:'portrait',name:'Portrait',subject:'Portrait',original_path:'/assets/ai-styles/original.png',results:[{style_code:'paint',image_path:'/assets/ai-styles/anime.png'}]}]});
+ const catalog={version:2,ai_generation_connected:true,plans:[{kind:'ai_monthly',currency:'USD',price:'9.90',monthly_credits:20,trial_credits:1}],ai_styles:[{code:'paint',name:'Paint',image_path:'/assets/ai-styles/anime.png'}],ai_examples:[{code:'portrait',name:'Portrait',subject:'Portrait',original_path:'/assets/ai-styles/original.png',results:[{style_code:'paint',image_path:'/assets/ai-styles/anime.png'}]}]};
+ applyCatalog(catalog);
  setLocale('en-US');
  const state={source:'photo',photo:'',aiExample:'portrait',aiStyle:'paint'};
  const empty=lookBrowserContent(state,null);
@@ -74,5 +75,8 @@ test('prototype AI Studio puts styles before the full preview and requires a pho
  assert.match(empty,/Style example/);assert.doesNotMatch(empty,/Detail preview|View full image|Use this look/);
  const ready=lookBrowserContent({...state,photo:'data:image/png;base64,c3ludGhldGlj'},null);
  assert.doesNotMatch(ready,/data-ai-action="create" disabled/);assert.match(ready,/Change photo/);
+ applyCatalog({...catalog,ai_generation_connected:false});
+ const disconnected=lookBrowserContent({...state,photo:'data:image/png;base64,c3ludGhldGlj'},null);
+ assert.match(disconnected,/data-ai-action="create" disabled/);
  setLocale('zh-CN');assert.match(lookBrowserContent(state,null),/选择创作分类与风格/);setLocale('en-US');
 });

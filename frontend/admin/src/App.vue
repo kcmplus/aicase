@@ -15,15 +15,9 @@ const content=computed(()=>menus.value.filter(([key])=>!settingsResourceKeys.has
 const settingsVisible=computed(()=>visibleSettings(session.user).length>0);
 const inventoryMenu=computed(visibleInventorySections);
 const aiMenu=computed(visibleAISections);
-const demoMode=computed(()=>import.meta.env.DEV&&route.query.demo==='1'&&(route.meta.resource==='brands'||route.meta.module==='inventory'));
-const workspaceKey=computed(()=>(route.meta.module||route.path)+(demoMode.value?':demo':''));
-const realPage=computed(()=>{
- const {demo,...query}=route.query;
- return {path:route.path,query,hash:route.hash};
-});
-function navTarget(path){
- return demoMode.value&&(path==='/brands'||path.startsWith('/inventory/'))?{path,query:{demo:'1'}}:path;
-}
+// const demoMode=computed(()=>import.meta.env.DEV&&route.query.demo==='1'&&(route.meta.resource==='brands'||route.meta.module==='inventory'));
+const workspaceKey=computed(()=>route.meta.module||route.path);
+const navTarget=path=>path;
 const inventoryExpanded=ref(false);
 const aiExpanded=ref(false);
 const currentInventorySection=computed(()=>inventoryMenu.value.find(section=>section.key===(route.meta.inventorySection||route.params.inventorySection)));
@@ -72,9 +66,5 @@ async function changePassword(){saving.value=true;try{await api('auth/password/'
     <el-icon><component :is="icons[item.icon]"/></el-icon>{{item.title}}
   </router-link>
 </template></template><template v-if="settingsVisible"><p class="nav-group">管理</p><router-link to="/settings" class="nav-link" :class="{selected:route.meta.module==='settings'}"><el-icon><icons.Setting/></el-icon>设置</router-link></template></nav><a class="visit-store" :href="storefront" target="_blank" rel="noopener">打开用户端 <el-icon><icons.TopRight/></el-icon></a><div class="sidebar-foot">GOOD DESIGN. GOOD DAYS.</div></aside><div class="workspace"><header class="topbar"><div class="breadcrumb"><button class="mobile-menu" aria-label="打开菜单" @click="mobileOpen=true"><el-icon><icons.Menu/></el-icon></button><span>工作空间</span><span class="slash">/</span><strong>{{route.meta.module==='settings'?'设置':resources[route.meta.module||route.meta.resource]?.title||'概览'}}</strong><template v-if="currentInventorySection"><span class="slash">/</span><span>{{currentInventorySection.label}}</span></template><template v-if="currentAISection"><span class="slash">/</span><span>{{currentAISection.label}}</span></template></div><div class="account"><span class="avatar">{{session.user.name.slice(0,1).toUpperCase()}}</span><span>{{session.user.name}}</span><el-dropdown trigger="click"><el-button text aria-label="账号选项"><el-icon><icons.ArrowDown/></el-icon></el-button><template #dropdown><el-dropdown-menu><el-dropdown-item @click="passwordOpen=true">修改密码</el-dropdown-item><el-dropdown-item @click="logout">退出登录</el-dropdown-item></el-dropdown-menu></template></el-dropdown></div></header><WorkspaceTabs @reload="reloadNonce++"/><main class="main-content">
-  <aside v-if="demoMode" class="admin-demo-notice" aria-label="数据来源">
-    <div><strong>演示数据</strong><span>修改仅在当前标签页生效，刷新后重置。</span></div>
-    <router-link :to="realPage">返回真实数据</router-link>
-  </aside>
   <router-view :key="workspaceKey+':'+reloadNonce"/>
 </main><footer class="page-footer">POPOMO ADMIN <span>让创意有序发生。</span></footer></div><el-dialog v-model="passwordOpen" title="修改登录密码" width="420px"><el-form label-position="top" @submit.prevent="changePassword"><el-form-item label="当前密码"><el-input v-model="oldPassword" type="password" show-password autocomplete="current-password"/></el-form-item><el-form-item label="新密码（至少 12 位）"><el-input v-model="newPassword" type="password" show-password autocomplete="new-password"/></el-form-item></el-form><template #footer><el-button @click="passwordOpen=false">取消</el-button><el-button type="primary" :loading="saving" @click="changePassword">更新密码</el-button></template></el-dialog></div><div v-else class="loading-screen">正在连接管理工作台…</div></template>

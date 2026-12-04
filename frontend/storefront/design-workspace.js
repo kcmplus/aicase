@@ -18,14 +18,17 @@ export function createDesignWorkspace(account,storage){
   update:(name,transform,initial)=>guarded(()=>storage.update(key(name),value=>{check();return transform(value);},initial)),
  };
 }
+export const SAVED_DESIGN_SOFT_LIMIT=50;
 export function createDesignLibrary(workspace,{validate,now=Date.now}={}){
  const validated=record=>({...record,pass:validate(record.pass)});
  return {
+  softLimit:SAVED_DESIGN_SOFT_LIMIT,
   async list(){const rows=await workspace.read('saved-designs')||[];if(!Array.isArray(rows))throw Error('Your saved designs could not be loaded.');return rows.map(record=>validated(record)).sort((a,b)=>b.updatedAt-a.updatedAt);},
   async save(pass,phoneTemplate){
    const snapshot=validate(pass),record={id:snapshot.code,pass:snapshot,phoneTemplate:phoneTemplate?structuredClone(phoneTemplate):null,updatedAt:now()};
    await workspace.update('saved-designs',rows=>[record,...rows.filter(row=>row.id!==record.id)],[]);return record;
   },
   async remove(id){await workspace.update('saved-designs',rows=>rows.filter(row=>row.id!==id),[]);},
+  async removeMany(ids){const drop=new Set(ids);if(!drop.size)return;await workspace.update('saved-designs',rows=>rows.filter(row=>!drop.has(row.id)),[]);},
  };
 }

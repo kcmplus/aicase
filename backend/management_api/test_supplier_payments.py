@@ -1,6 +1,7 @@
 from unittest.mock import patch, Mock
 
 import requests
+from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test import TestCase, TransactionTestCase, override_settings
@@ -382,7 +383,8 @@ class SupplierPaymentTests(TestCase):
     def test_late_status_response_cannot_overwrite_a_newer_read(self, query):
         row = self.ready()
         def older(*args):
-            SupplierOrder.objects.filter(pk=row.pk).update(cloud_checked_at=timezone.now(),
+            checked_at = SupplierOrder.objects.get(pk=row.pk).cloud_checked_at
+            SupplierOrder.objects.filter(pk=row.pk).update(cloud_checked_at=checked_at + timedelta(seconds=1),
                 cloud_status={'phase': 'dispensed', 'payment_recorded': True})
             return self.record('0.00')
         query.side_effect = older
