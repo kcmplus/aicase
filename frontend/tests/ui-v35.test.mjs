@@ -1,3 +1,4 @@
+import {createAddressBook} from '../storefront/address-book.js';
 import {generatedPhotoPlacement} from '../storefront/ai-service.js';
 import {homeLooks} from '../storefront/v35-home.js';
 import {orderListPage} from '../storefront/v35-order-list.js';
@@ -96,42 +97,35 @@ test('shell menu updates its expanded state and restores focus when closed',()=>
 });
 
 const preview=id=>`<div class="phone-case" data-template="${id}"></div>`;
-test('Works center filters existing templates and AI samples without a search box',()=>{
+test('Works center searches existing templates and filters the AI samples',()=>{
  assert.deepEqual(matchingWorks(designs,{query:'花开'}).map(work=>work.id),['bloom']);
  assert.deepEqual(matchingWorks(designs,{category:'graphic',query:'statement'}).map(work=>work.id),['type']);
  assert.deepEqual(matchingWorks(designs,{category:'travel'}).map(work=>work.id),['sunset']);
- const empty=worksPage({works:designs,preview,params:new URLSearchParams({category:'cute',model:'iPhone 16'})});
+ const empty=worksPage({works:designs,preview,params:new URLSearchParams({q:'no-such-design'})});
  assert.match(empty,/No matching designs/);
  for(const lang of ['en-US','zh-CN']){
   const all=worksPage({works:designs,preview,lang});
-  for(const work of designs)assert.match(all,new RegExp('href="#work\\?id='+work.id+'"'));
-  assert.doesNotMatch(all,/type="search"|role="search"|studio=1/);
-  assert.match(all,/href="#designs\?category=ai"/);
-  assert.match(all,/name="model"/);
-  assert.match(all,/name="sort"/);
-  assert.match(all,/role="status"/);
-  assert.match(all,/class="works-center-grid"/);
-  assert.match(all,/href="#my-designs"/);
+  for(const work of designs)assert.ok(all.includes('#choose?design='+work.id+'&amp;from=works&amp;studio=1'));
+  assert.match(all,/type="search"/);assert.match(all,/name="q"/);
+  assert.match(all,/href="#designs\?category=ai"/);assert.match(all,/role="status"/);
+  assert.match(all,/class="works-center-grid"/);assert.match(all,/href="#my-designs"/);
  }
- const ai=worksPage({works:designs,preview,params:new URLSearchParams({category:'ai',model:'iPhone 16',sort:'name'})});
+ const ai=worksPage({works:designs,preview,params:new URLSearchParams({category:'ai',q:'Pet'})});
  assert.equal((ai.match(/class="works-center-ai"/g)||[]).length,2);
- assert.doesNotMatch(ai,/data-template=/);
- assert.match(ai,/category=ai&amp;model=iPhone\+16&amp;sort=name" aria-current="true"/);
- assert.match(ai,/^.*Mountain Lake[\s\S]*Pet Pop Collage/m);
+ assert.doesNotMatch(ai,/data-template=/);assert.match(ai,/category=ai&amp;q=Pet" aria-current="true"/);
+ assert.match(ai,/3D Pet Portrait/);assert.match(ai,/Pet Pop Collage/);assert.doesNotMatch(ai,/Mountain Lake/);
 });
-test('Work details preserve the filter route and lead to the real editor',()=>{
- const html=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'popomo-bloom',category:'nature',model:'iPhone 16 Pro',sort:'name'})});
+test('Work details preserve the search route and link to the editor',()=>{
+ const html=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'popomo-bloom',category:'nature',q:'flower'})});
  assert.match(html,/data-template="bloom"/);
- assert.match(html,/href="#choose\?design=bloom&amp;from=works"/);
- assert.match(html,/href="#designs\?category=nature&amp;model=iPhone\+16\+Pro&amp;sort=name"/);
+ assert.match(html,/href="#choose\?design=bloom&amp;from=works&amp;studio=1"/);
+ assert.match(html,/href="#designs\?category=nature&amp;q=flower"/);
  assert.doesNotMatch(html,/sessionStorage|data-like|data-use="print"|quantity/);
  const sample=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'ai-pet-toy',category:'ai'})});
- assert.match(sample,/AI sample/);
- assert.match(sample,/href="#choose\?design=ai-pet-toy&amp;from=works"/);
+ assert.match(sample,/AI sample/);assert.match(sample,/href="#choose\?design=ai-pet-toy&amp;from=works&amp;studio=1"/);
  assert.match(sample,/href="#designs\?category=ai"/);
  const missing=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'unpublished-customer-photo'})});
- assert.match(missing,/Design not found/);
- assert.doesNotMatch(missing,/data-template|href="#choose/);
+ assert.match(missing,/Design not found/);assert.doesNotMatch(missing,/data-template|href="#choose/);
 });
 test('Tutorial and about retain real destinations and explain the current printing boundaries in both languages',()=>{
  for(const lang of ['en-US','zh-CN']){
@@ -353,13 +347,13 @@ test('storage and invalid snapshot failures remain failures, with existing recor
 });
 test('local design pages expose distinct empty/loading/error states and bilingual real actions without private-data HTML injection',()=>{
  for(const lang of ['en-US','zh-CN']){
-  const empty=myDesignsPage({lang});assert.match(empty,lang==='en-US'?/No cloud sync/:/不提供云同步/);assert.doesNotMatch(empty,/data-action="restore-legacy-draft"/);
+  const empty=myDesignsPage({lang});assert.match(empty,lang==='en-US'?/A little inspiration is waiting/:/灵感，等你开启/);assert.doesNotMatch(empty,/data-action="restore-legacy-draft"/);
   const busy=myDesignsPage({lang,busy:true});assert.match(busy,/role="status"/);
   const error=myDesignsPage({lang,error:'<unsafe>'});assert.match(error,/&lt;unsafe&gt;/);assert.match(error,/data-action="refresh-designs"/);
   const populated=myDesignsPage({lang,guest:true,rows:[{id:'"><script>',pass:{model:'<Synthetic>'},updatedAt:1234}],preview:()=>'<div>SYNTHETIC PREVIEW</div>'});
-  assert.match(populated,/data-action="restore-design"/);assert.match(populated,/data-action="delete-design"/);assert.match(populated,/data-action="restore-legacy-draft"/);assert.match(populated,/SYNTHETIC PREVIEW/);assert.match(populated,/&lt;Synthetic&gt;/);assert.doesNotMatch(populated,/<script>/);
+  assert.match(populated,/data-action="restore-design"/);assert.match(populated,/data-action="delete-design"/);assert.match(populated,/data-action="design-filter"/);assert.match(populated,/SYNTHETIC PREVIEW/);assert.match(populated,/&lt;Synthetic&gt;/);assert.doesNotMatch(populated,/<script>/);
   const preview=designReview({pass:syntheticPass(),preview:()=>'<div>SYNTHETIC PREVIEW</div>',lang,busy:true});
-  assert.match(preview,/<section .*aria-labelledby="v35-review-title"/);assert.doesNotMatch(preview,/<dialog|physical verification|print command/);assert.match(preview,/aria-current="step"/);assert.match(preview,/data-action="save-local-design" disabled/);assert.match(preview,/data-action="continue-design-checkout" disabled/);assert.match(preview,/data-action="close-design-review"/);
+  assert.match(preview,/<section .*aria-labelledby="v35-review-title"/);assert.doesNotMatch(preview,/<dialog|physical verification|print command/);assert.match(preview,/data-review-view="cutout"/);assert.match(preview,/data-action="save-local-design" disabled/);assert.match(preview,/data-action="continue-design-checkout" disabled/);assert.match(preview,/data-action="close-design-review"/);
   assert.doesNotMatch(preview,/Design saved on this browser/);assert.match(designReview({pass:syntheticPass(),preview:()=>'',lang,saved:true}),/role="status"/);
   assert.doesNotMatch(preview,/sessionStorage|pay_status|QRCode|setTimeout|data-action="confirm-device-print"/);
  }
@@ -613,7 +607,7 @@ async function startColorDraft(editor,response,scope=''){
   localStorage:{getItem:key=>editor.get(key)||null,setItem:(key,value)=>editor.set(key,value)},
   t:value=>value,deviceScope:()=>scope,scopeIds:()=>null,loadCatalog:async()=>null,
   loadStockCatalog:()=>loadStockCatalog(async()=>currentResponse(),''),fulfillmentConfig:async()=>({}),
-  getAIAccount:async()=>customerIdentity(8),createDesignWorkspace,createDesignLibrary,createPhotoDraftLibrary,readPass,
+  getAIAccount:async()=>customerIdentity(8),createDesignWorkspace,createDesignLibrary,createPhotoDraftLibrary,createAddressBook,readPass,
   readDesign:async()=>undefined,writeDesign:async()=>{},updateDesign:async(key,transform,initial)=>transform(initial),
   freshMembership:()=>({jobs:{}}),freshOrders:()=>({orders:{}}),designs:[{id:'bloom'}],phoneModels:stockedPhoneModels,
   stations:[],aiStyles:[],aiExamples:[],effects:[],stockSelection,defaultCaseMaterial,
@@ -997,7 +991,7 @@ test('prototype review shows one case and only configured body colors, without i
  assert.match(html,/Phone model/);assert.match(html,/Design your case/);assert.match(html,/Review &amp; confirm|Review & confirm/);
  assert.match(html,/<dd>Magnetic<\/dd>/);assert.match(html,/<dd>1 case<\/dd>/);
  assert.doesNotMatch(html,/Phone body color|physical verification|print command|<dialog/);
- assert.match(html,/Save draft/);assert.match(html,/Print now/);
+ assert.match(html,/Save draft/);assert.match(html,/Confirm order/);
  const colored=designReview({pass:{...pass,phoneColor:{name:'<script>test</script>'}},preview:()=>'',lang:'zh-CN'});
  assert.match(colored,/机身颜色/);assert.match(colored,/&lt;script&gt;test&lt;\/script&gt;/);assert.match(colored,/1 个手机壳/);
 });
@@ -1058,7 +1052,7 @@ test('prototype checkout dock preserves consent, loading, fulfillment and availa
  const base={checkoutDraft:{quantity:1,fulfillmentType:'pickup',pass:{source:'photo',model:'Synthetic phone',caseMaterial:'standard'}},orderBook:{orders:{}},locale:()=> 'en-US',
   PRINT_PRICE:'$12.34',PRINT_AVAILABLE:true,paymentConfig:{available:true,provider:'stripe',mode:'live'},paymentError:'',paymentLoading:false,passBusy:false,
   providerName:()=> 'Stripe',money:()=> '12.34',esc,caseMaterialLabel,phoneColorName,passPreview:()=>'<div class="phone-case"></div>',passName:()=> 'My design',arrow:()=> '→',
-  courierAddressForm:()=>'<form id="courier-address-form"></form>',pickupStationPanel:()=>'',pickupCheckoutReady:()=>true,singlePrintNotice:()=>'',deliveryOptions:()=>'',deliveryLabel:()=> 'Courier delivery',scannedStation:null,
+  courierAddressForm:()=>'<form id="courier-address-form"></form>',pickupStationPanel:()=>'',pickupCheckoutReady:()=>true,singlePrintNotice:()=>'',deliveryOptions:(_type,_lang,{pickupDetails,courierDetails})=>pickupDetails+courierDetails,deliveryLabel:()=> 'Courier delivery',scannedStation:null,
   quoteBreakdown:()=>'',checkoutEmailField:()=>'',membership:{},devicePrinting:{simulated:false}};
  const html=extra=>vm.runInNewContext(declarations+'\ncheckoutPage()',{...base,...extra});
  const normal=html({});assert.match(normal,/id="print-checkout-form"/);assert.match(normal,/name="accepted" type="checkbox" required/);assert.match(normal,/type="submit"/);assert.match(normal,/\$12.34/);
@@ -1080,7 +1074,7 @@ test('prototype checkout dock preserves consent, loading, fulfillment and availa
 
 });
 
-test('two-step checkout splits delivery selection and payment confirmation while preserving gates',async()=>{
+test('unified checkout displays delivery and payment while preserving pickup and courier gates',async()=>{
  const source=await readFile(new URL('../storefront/simple-app.js',import.meta.url),'utf8');
  const declarations=['checkoutDesignCard','checkoutDock','checkoutPage'].map(name=>appFunction(source,name)).join('\n');
  const base={checkoutDraft:{quantity:1,step:'delivery',fulfillmentType:'pickup',pass:{source:'photo',model:'Synthetic phone',caseMaterial:'standard'}},orderBook:{orders:{}},locale:()=>'zh-CN',
@@ -1090,18 +1084,13 @@ test('two-step checkout splits delivery selection and payment confirmation while
   deliveryOptions:(selected,lang,{pickupDetails='',courierDetails=''}={})=>`${selected}:${pickupDetails}:${courierDetails}`,deliveryLabel:()=>'快递配送',scannedStation:null,
   quoteBreakdown:()=>'<section class="print-quote">明细</section>',checkoutEmailField:()=>'',membership:{},devicePrinting:{simulated:false},
   kiosk:{active:false},stationFinder:{state:{busy:false}}};
- const step1=vm.runInNewContext(declarations+'\ncheckoutPage()',base);
- assert.match(step1,/v35-checkout-step-delivery/);
- assert.match(step1,/第 1 \/ 2 步/);
- assert.match(step1,/data-action="checkout-next-pay"/);
- assert.doesNotMatch(step1,/id="print-checkout-form"/);
- const step2=vm.runInNewContext(declarations+'\ncheckoutPage()',{...base,checkoutDraft:{...base.checkoutDraft,step:'pay',fulfillmentType:'courier',deliveryAddressSaved:true,deliveryAddress:{recipient:'张三',phone:'13800000000',street:'123 St',region:'San Francisco, CA'}},paymentConfig:{available:true,provider:'stripe',mode:'test',fulfillment_type:'courier',quote:{print_amount:'10.00',shipping_amount:'5.00',total_amount:'15.00',currency:'USD'}}});
- assert.match(step2,/v35-checkout-step-pay/);
- assert.match(step2,/第 2 \/ 2 步/);
- assert.match(step2,/data-action="checkout-step-delivery"/);
- assert.match(step2,/id="print-checkout-form"/);
- assert.match(step2,/checkout-pay-dock is-compact-dock/);
- assert.match(step2,/\$15\.00/);
+ const pickup=vm.runInNewContext(declarations+'\ncheckoutPage()',base);
+ assert.match(pickup,/v35-checkout-unified/);assert.match(pickup,/门店卡片/);
+ assert.match(pickup,/id="print-checkout-form"/);assert.match(pickup,/name="accepted" type="checkbox" required/);
+ const courier=vm.runInNewContext(declarations+'\ncheckoutPage()',{...base,checkoutDraft:{...base.checkoutDraft,step:'pay',fulfillmentType:'courier',deliveryAddressSaved:true,deliveryAddress:{recipient:'张三',phone:'13800000000',street:'123 St',region:'San Francisco, CA'}},paymentConfig:{available:true,provider:'stripe',mode:'test',fulfillment_type:'courier',quote:{print_amount:'10.00',shipping_amount:'5.00',total_amount:'15.00',currency:'USD'}}});
+ assert.match(courier,/v35-checkout-unified/);assert.match(courier,/id="courier-address-form"/);
+ assert.match(courier,/id="print-checkout-form"/);assert.match(courier,/name="accepted" type="checkbox" required/);
+ assert.match(courier,/\$15\.00/);
 });
 
 async function qaStudioEntry(){
@@ -1187,7 +1176,7 @@ test('a failed photo archive never clears the active photo or consumes the Studi
 
 test('My designs combines automatic and saved drafts in one private collection with escaped labels',()=>{
  const html=myDesignsPage({rows:[{id:'saved-1',updatedAt:12,pass:{model:'Saved model'}}],photoDrafts:[{id:'draft-1',updatedAt:42,snapshot:{photo:'data:image/png;base64,AAAA',model:'<model>'}}],preview:()=>'<div>SAVED PREVIEW</div>',draftPreview:()=>'<div>DRAFT PREVIEW</div>'});
- assert.match(html,/2 designs/);assert.equal((html.match(/class="v35-private-grid"/g)||[]).length,1);assert.equal((html.match(/>Private draft</g)||[]).length,2);assert.doesNotMatch(html,/Photo drafts|Saved designs/);assert.ok(html.indexOf('DRAFT PREVIEW')<html.indexOf('SAVED PREVIEW'));assert.match(html,/data-action="print-photo-draft"/);assert.match(html,/data-action="print-design"/);assert.match(html,/&lt;model&gt;/);
+ assert.match(html,/2 designs/);assert.equal((html.match(/class="v35-private-grid"/g)||[]).length,1);assert.match(html,/>Auto-draft</);assert.match(html,/>Saved draft</);assert.ok(html.indexOf('DRAFT PREVIEW')<html.indexOf('SAVED PREVIEW'));assert.match(html,/data-action="print-photo-draft"/);assert.match(html,/data-action="print-design"/);assert.match(html,/&lt;model&gt;/);
  assert.match(html,/data-action="restore-photo-draft"/);assert.match(html,/data-action="delete-photo-draft"/);
  assert.doesNotMatch(html,/A little inspiration is waiting/);
 });

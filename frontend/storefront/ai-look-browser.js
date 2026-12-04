@@ -34,8 +34,8 @@ export function lookBrowserContent(state,job,ui={}){
   </div><p class="look-preview-note">${mode==='compare'?'Drag across the photo to compare':'Example preview · Select Compare to see the original'}</p>
  </section>
 
- </div><footer class="look-dock"><div class="look-dock-actions"><button type="button" class="look-upload" data-ai-action="upload">${hasPhoto?imageTag(state.photo,{alt:'',sizes:'36px'}):'<span aria-hidden="true">＋</span>'}<span>${hasPhoto?t('Change photo'):t('Upload your photo')}</span></button><button type="button" class="button look-cta" data-ai-action="create" ${AI_GENERATION_CONNECTED?AI_AVAILABLE&&hasPhoto:ui.demoAllowed?'':'disabled'}>${t('Generate AI effect')} ${icon('arrow',18)}</button></div>
-  ${!AI_AVAILABLE?`<p class="look-disclaimer" role="status">${t('AI generation is currently unavailable.')}</p>`:!AI_GENERATION_CONNECTED?`<p class="look-disclaimer">${t('Generation starts after confirmation.')}</p>`:`<p class="look-disclaimer">${t('Generation starts after confirmation.')}</p>`}
+ </div><footer class="look-dock"><div class="look-dock-actions"><button type="button" class="look-upload" data-ai-action="upload">${hasPhoto?imageTag(state.photo,{alt:'',sizes:'36px'}):'<span aria-hidden="true">＋</span>'}<span>${hasPhoto?t('Change photo'):t('Upload your photo')}</span></button><button type="button" class="button look-cta" data-ai-action="create" ${(AI_GENERATION_CONNECTED?AI_AVAILABLE&&hasPhoto:ui.demoAllowed)?'':'disabled'}>${t('Generate AI effect')} ${icon('arrow',18)}</button></div>
+  ${!AI_AVAILABLE||(!AI_GENERATION_CONNECTED&&!ui.demoAllowed)?`<p class="look-disclaimer" role="status">${t('AI generation is currently unavailable.')}</p>`:`<p class="look-disclaimer">${t('Generation starts after confirmation.')}</p>`}
   ${job?'<a class="look-latest" href="#ai">My latest render →</a>':''}
  </footer>`;
 }

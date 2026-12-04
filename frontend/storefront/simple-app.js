@@ -1684,16 +1684,6 @@ app.addEventListener('input',event=>{
   if(event.target.dataset.crop){const key=event.target.dataset.crop;state[key]=Number(event.target.value);document.getElementById(key+'-value').textContent=state[key]+'%';updatePreview();save();}
   if(event.target.id==='effect-strength'){state.intensity=Number(event.target.value);document.getElementById('intensity-value').textContent=state.intensity+'%';document.getElementById('selected-strength').textContent=state.intensity+'%';updatePreview();save();}
 });
-function parseCourierAddress(form){
- const raw=Object.fromEntries([...new FormData(form)].map(([key,value])=>[key,String(value).trim()]));
- const country=raw.country||'United States',stateVal=country==='United States'?(raw.us_state||''):(raw.state_other||''),city=raw.region||'',streetLine=raw.street||'',apt=raw.apt||'';
- const regionParts=[city];
- if(stateVal&&!city.toLowerCase().includes(stateVal.toLowerCase()))regionParts.push(stateVal);
- if(country&&!city.toLowerCase().includes(country.toLowerCase()))regionParts.push(country);
- const address={recipient:raw.recipient||'',phone:raw.phone||'',country,state:stateVal,city,apt,streetLine,region:regionParts.filter(Boolean).join(', '),street:apt?`${streetLine}, ${apt}`:streetLine,postal:raw.postal||''};
- const valid=['recipient','phone','region','street'].every(key=>address[key])&&Boolean(city&&streetLine)&&address.phone.length>=6;
- return {address,valid};
-}
 async function persistCourierAddress(form,{rerender=true}={}){
  const status=form.querySelector('.address-status'),button=form.querySelector('button[type="submit"]');
  const {address,valid}=parseCourierAddress(form);
