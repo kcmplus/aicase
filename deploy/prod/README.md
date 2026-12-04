@@ -1,4 +1,4 @@
-# Production：手动发布 main
+# Production：手动发布 zyj_dev
 
 生产地址：`https://popomoshop.com`，原地址 `https://popomo.chunpat.cc` 保留访问，服务器 `2.25.179.110`，SSH `root:22`。
 服务器为 Debian 12 / Python 3.11 / PostgreSQL 17；数据库、媒体、密钥均独立于 dev。
@@ -69,21 +69,21 @@ certbot certonly --webroot -w /var/lib/aicase-prod/acme \
 
 ## GitHub 发布
 
-1. 将审核通过的代码合入 `main`。
-2. 打开 **Actions → Prod · manual deploy main → Run workflow**，分支选择 **main**。
+1. 将待发布的提交推送到 `zyj_dev`，等待测试和构建成功。
+2. 打开 **Actions → Prod · manual deploy zyj_dev → Run workflow**，分支选择 **zyj_dev**。
 3. 等待检查、构建、备份、迁移、上线和 HTTPS 检查全部成功。
 
-合并或推送 `main` **不会自动上线**。面向 main 的 PR 只测试和构建，不接触生产 secrets。
+推送 `zyj_dev` 会自动测试和构建。手动发布需要在 `prod` 环境白名单中添加 `zyj_dev`，生产 secrets 仅供发布任务使用。
 PR 检查不上传 Actions Artifact；手动发布在通过 `prod` 环境保护后，于同一 runner 测试、构建并通过 SSH 上传已校验的发布包，不依赖 GitHub Artifact 存储配额。
 工作流修改后需对新提交重新发起运行；重跑旧任务仍使用旧版工作流。
-手动选择其他分支会失败；发布前还会检查 main 最新提交，拒绝旧运行覆盖新代码。
+手动选择其他分支会失败；发布前还会检查 zyj_dev 最新提交，拒绝旧运行覆盖新代码。
 工作流按生产环境串行，服务器同时用文件锁避免手工发布和定时备份冲突。
 
 GitHub **Settings → Environments → prod**：
 
 | 配置 | 值 |
 | --- | --- |
-| Deployment branches and tags | Selected branches，只有 `main`，不允许 tag |
+| Deployment branches and tags | Selected branches，保留 `main`，并新增 `zyj_dev` |
 | Environment secret `SSH_PRIVATE_KEY` | 已授权访问生产主机的 SSH 私钥 |
 | Environment secret `SSH_KNOWN_HOSTS` | 经验证的 `2.25.179.110` SSH 主机密钥 |
 
@@ -166,7 +166,7 @@ cat /opt/aicase-prod/current/VERSION
 nginx -t
 ```
 
-回退通常通过在 main 创建 revert/修复提交后重新手动发布完成。保留的发布目录和备份用于事故恢复；
+回退通常通过在 zyj_dev 创建 revert/修复提交后重新手动发布完成。保留的发布目录和备份用于事故恢复；
 恢复数据库前应先停止写入并保留当前数据，不直接对在线数据库执行覆盖恢复。
 
 
