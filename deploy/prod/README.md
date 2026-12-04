@@ -69,18 +69,11 @@ certbot certonly --webroot -w /var/lib/aicase-prod/acme \
 
 ## GitHub 发布
 
-1. 将审核通过的代码合入 `main`。面向 `main` 的 PR 会执行测试和构建。
-2. 从最新的远端 `main` 创建一个新版本标签。下面的 `v1.2.3` 是示例，使用时替换成实际版本号。
+1. 将审核通过的代码合入 `main`，给候选版本创建并推送版本标签，例如 `v1.2.3`。可以提前准备多个候选版本。
+2. 准备上线时打开 GitHub **Releases → Draft a new release → Choose a tag**，从列表中选中要上线的版本。填写发布说明，保持 **Set as a pre-release** 未勾选，然后点击 **Publish release**。
+3. 在 **Actions → Prod · deploy release tag** 查看所选标签的测试、构建、备份、迁移及生产 HTTPS 检查结果。发布 Release 后，以部署作业成功为上线完成的依据。
 
-   ```bash
-   git fetch origin main
-   git tag -a v1.2.3 origin/main -m "Release v1.2.3"
-   git push origin refs/tags/v1.2.3
-   ```
-
-3. 在 **Actions → Prod · deploy release tag** 查看测试、构建、备份、迁移及生产 HTTPS 检查。生产环境按原有审批设置执行。
-
-生产发布使用新建的 `v数字.数字.数字` 标签，支持轻量与附注标签。构建前和上传前均校验标签及当前 main 指向本次检出的提交。若 main 已前进，从确认后的最新提交创建新版本号。工作流和服务器继续串行发布，在同一 runner 完成构建与上传。
+生产作业由正式 Release 的 `published` 事件触发。推送标签、保存草稿和发布预发布版本均不会启动部署。选中的标签使用 `v数字.数字.数字` 格式，支持轻量和附注标签。工作流在构建前和上传前核对标签指向，并验证提交属于 `main` 历史，因此可以选择较早的候选版本。首次启用时，从已包含这份生产工作流的提交开始打发布标签。
 
 首次切换前，在 **Settings → Rules → Rulesets** 启用匹配 `v*.*.*` 的标签规则，限定发布人员创建标签并保护已有版本号。GitHub 从标签指向的提交读取工作流，因此要先落实标签创建权限，再向这些标签开放生产环境。
 
@@ -171,7 +164,7 @@ cat /opt/aicase-prod/current/VERSION
 nginx -t
 ```
 
-回退通常通过在 main 创建 revert/修复提交后推送新版本标签完成。保留的发布目录和备份用于事故恢复；
+回退通常通过在 main 创建 revert/修复提交，为修复版本打标签，再选择该标签发布正式 Release 完成。保留的发布目录和备份用于事故恢复；
 恢复数据库前应先停止写入并保留当前数据，不直接对在线数据库执行覆盖恢复。
 
 

@@ -1,4 +1,4 @@
-"""Confirm the remote release tag and main still select the checked-out commit."""
+"""Check that the selected tag still identifies this commit in main history."""
 import json
 import os
 import re
@@ -14,8 +14,9 @@ def check_release(tag, commit, lookup):
         obj = lookup(f"git/tags/{obj['sha']}")["object"]
     if obj["type"] != "commit" or obj["sha"] != commit:
         raise ValueError("Release tag no longer points to the checked-out commit")
-    if lookup("git/ref/heads/main")["object"]["sha"] != commit:
-        raise ValueError("Release tag must point to the current main commit")
+    comparison = lookup(f"compare/{commit}...main?per_page=1")
+    if comparison["status"] not in {"ahead", "identical"}:
+        raise ValueError("The selected release commit must be part of main history")
 
 
 def github_lookup(path):
