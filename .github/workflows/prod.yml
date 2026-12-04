@@ -1,8 +1,6 @@
-name: Prod · manual deploy zyj_dev
+name: Prod · manual deploy main
 
 on:
-  push:
-    branches: [zyj_dev]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -10,7 +8,7 @@ on:
 permissions:
   contents: read
 
-# Production runs are serialized; pushes and pull requests only test and build.
+# Production runs are serialized; a PR only tests and builds.
 concurrency:
   group: prod-${{ github.event.pull_request.number || 'release' }}
   cancel-in-progress: false
@@ -18,7 +16,7 @@ concurrency:
 jobs:
   build:
     name: Test and build
-    if: github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/zyj_dev'
+    if: github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -48,7 +46,7 @@ jobs:
 
   deploy:
     name: Test, build and deploy production
-    if: github.ref == 'refs/heads/zyj_dev' && github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     environment:
@@ -83,19 +81,19 @@ jobs:
           persist-credentials: false
       # Keep the verified package on this runner; no artifact quota is needed.
       - uses: ./.github/actions/build-prod
-      - name: Refuse an outdated zyj_dev commit
+      - name: Refuse an outdated main commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python - <<'PY'
           import json, os, urllib.request
           req = urllib.request.Request(
-              f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/git/ref/heads/zyj_dev",
+              f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/git/ref/heads/main",
               headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN']})
           with urllib.request.urlopen(req, timeout=30) as response:
               head = json.load(response)['object']['sha']
           if head != os.environ['GITHUB_SHA']:
-              raise SystemExit('zyj_dev has a newer commit. Deploy its workflow run instead.')
+              raise SystemExit('main has a newer commit. Deploy its workflow run instead.')
           PY
       - name: Configure SSH
         env:
