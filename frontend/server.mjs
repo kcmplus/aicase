@@ -3,13 +3,18 @@ import https from 'node:https';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
+import {createPreviewShares} from './preview-shares.mjs';
 const root=fileURLToPath(new URL('./storefront/',import.meta.url));
 const port=Number(process.env.PORT)||4173;
 const backend=new URL(process.env.CATALOG_BACKEND_URL||'http://127.0.0.1:8000');
 if(!['http:','https:'].includes(backend.protocol))throw Error('Backend must use HTTP or HTTPS');
 const transport=backend.protocol==='https:'?https:http;
+const previewShares=createPreviewShares();
 http.createServer(async(req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;
+ if(pathname==='/api/preview-shares'||pathname.startsWith('/api/preview-shares/')){
+  await previewShares(req,res,pathname);return;
+ }
  if(pathname.startsWith('/api/')||pathname.startsWith('/media/')){
   const headers={...req.headers,host:backend.host};
   // Forward this preview's own origin to the configured HTTPS backend so Django

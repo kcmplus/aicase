@@ -15,6 +15,7 @@ class StoreOrderTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         call_command('seed_catalog', stdout=StringIO())
+        PricingPlan.objects.filter(code='standard-print').update(price='10.00')
         cls.support=User.objects.create_user('order-support', is_staff=True)
         cls.support.groups.add(Group.objects.get(name='客服人员'))
     def setUp(self):

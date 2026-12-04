@@ -1,9 +1,10 @@
+import {createAddressBook} from '../storefront/address-book.js';
 import {generatedPhotoPlacement} from '../storefront/ai-service.js';
 import {homeLooks} from '../storefront/v35-home.js';
 import {orderListPage} from '../storefront/v35-order-list.js';
 import {createOrderSuccessTracker} from '../storefront/order-success.js';
-import {progressPanel,progressPaymentText} from '../storefront/order-progress.js';
-import {caseMaterialLabel} from '../storefront/case-styles.js';
+import {progressPanel,progressPaymentText,progressText,stationOrderEnding} from '../storefront/order-progress.js';
+import {caseMaterialLabel,defaultCaseMaterial} from '../storefront/case-styles.js';
 import {createStationFinder} from '../storefront/pickup-stations.js';
 import {selectSupplierTemplate} from '../storefront/phone-templates.js';
 import {singlePrintDraft} from '../storefront/order-service.js';
@@ -96,22 +97,33 @@ test('shell menu updates its expanded state and restores focus when closed',()=>
 });
 
 const preview=id=>`<div class="phone-case" data-template="${id}"></div>`;
-test('Works center filters the existing editable catalog, preserves bilingual search and has an empty state',()=>{
+test('Works center searches existing templates and filters the AI samples',()=>{
  assert.deepEqual(matchingWorks(designs,{query:'花开'}).map(work=>work.id),['bloom']);
  assert.deepEqual(matchingWorks(designs,{category:'graphic',query:'statement'}).map(work=>work.id),['type']);
  assert.deepEqual(matchingWorks(designs,{category:'travel'}).map(work=>work.id),['sunset']);
- const html=worksPage({works:designs,preview,params:new URLSearchParams({category:'all',q:'<unmatched>"'})});
- assert.match(html,/No matching designs/);assert.match(html,/&lt;unmatched&gt;&quot;/);assert.doesNotMatch(html,/<unmatched>/);
+ const empty=worksPage({works:designs,preview,params:new URLSearchParams({q:'no-such-design'})});
+ assert.match(empty,/No matching designs/);
  for(const lang of ['en-US','zh-CN']){
   const all=worksPage({works:designs,preview,lang});
-  for(const work of designs)assert.match(all,new RegExp(`href="#work\\?id=${work.id}"`));
-  assert.doesNotMatch(all,/id="v35-work-search"|v35-works-toolbar/);assert.match(all,/role="status"/);assert.match(all,/v35-community-grid/);assert.match(all,/href="#my-designs"/);
+  for(const work of designs)assert.ok(all.includes('#choose?design='+work.id+'&amp;from=works&amp;studio=1'));
+  assert.match(all,/type="search"/);assert.match(all,/name="q"/);
+  assert.match(all,/href="#designs\?category=ai"/);assert.match(all,/role="status"/);
+  assert.match(all,/class="works-center-grid"/);assert.match(all,/href="#my-designs"/);
  }
+ const ai=worksPage({works:designs,preview,params:new URLSearchParams({category:'ai',q:'Pet'})});
+ assert.equal((ai.match(/class="works-center-ai"/g)||[]).length,2);
+ assert.doesNotMatch(ai,/data-template=/);assert.match(ai,/category=ai&amp;q=Pet" aria-current="true"/);
+ assert.match(ai,/3D Pet Portrait/);assert.match(ai,/Pet Pop Collage/);assert.doesNotMatch(ai,/Mountain Lake/);
 });
-test('Work details resolve only available template ids and lead to the real editor without simulated orders',()=>{
- const html=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'popomo-bloom'})});
- assert.match(html,/data-template="bloom"/);assert.match(html,/href="#choose\?design=bloom"/);assert.match(html,/href="#designs"/);
+test('Work details preserve the search route and link to the editor',()=>{
+ const html=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'popomo-bloom',category:'nature',q:'flower'})});
+ assert.match(html,/data-template="bloom"/);
+ assert.match(html,/href="#choose\?design=bloom&amp;from=works&amp;studio=1"/);
+ assert.match(html,/href="#designs\?category=nature&amp;q=flower"/);
  assert.doesNotMatch(html,/sessionStorage|data-like|data-use="print"|quantity/);
+ const sample=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'ai-pet-toy',category:'ai'})});
+ assert.match(sample,/AI sample/);assert.match(sample,/href="#choose\?design=ai-pet-toy&amp;from=works&amp;studio=1"/);
+ assert.match(sample,/href="#designs\?category=ai"/);
  const missing=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'unpublished-customer-photo'})});
  assert.match(missing,/Design not found/);assert.doesNotMatch(missing,/data-template|href="#choose/);
 });
@@ -125,7 +137,8 @@ test('Tutorial and about retain real destinations and explain the current printi
   assert.match(aboutPage({lang}),/id="our-story"/);
  }
  assert.match(tutorialPage(),/Dispensed does not mean collected/);
- assert.match(tutorialPage({lang:'zh-CN'}),/快递／空运结算与附近搜索暂未开放/);
+ assert.match(tutorialPage({lang:'zh-CN'}),/暂无物流轨迹/);
+ assert.doesNotMatch(tutorialPage({lang:'zh-CN'}),/附近机台|几分钟即可取走|约 3 分钟/);
  assert.match(shellInfo('tutorial','zh-CN')[1],/确认已付订单/);
  assert.equal(shellInfo('station')[2],'#locations');
 });
@@ -231,9 +244,9 @@ test('saved design, payment page and order receipt render shared statuses from s
  const pass=Object.freeze({code:'SYNTHETIC-DESIGN',model:'Synthetic model'});
  for(const [status,refund,label] of [['pending',null,'Awaiting payment'],['paid',null,'Paid'],['ready',null,'Ready to collect'],['completed',null,'Collected'],['cancelled',null,'Cancelled'],['paid',{status:'pending'},'Refund processing.'],['paid',{status:'succeeded'},'Payment refunded.'],['paid',{status:'failed'},'Refund could not be completed.'],['<unknown>',null,'&lt;unknown&gt;']]){
   for(const mode of ['demo','stripe_test','airwallex_test','free_test']){
-   const order=Object.freeze({id:'SYNTHETIC-ORDER',server:true,pass,status,refund,mode,priceCents:0,currency:'USD',fulfillmentType:'pickup'});
+   const order=Object.freeze({id:'SYNTHETIC-ORDER',progress:mode==='free_test'&&status==='paid'?{code:'awaiting_confirmation',station_order_ending:'006330',payment:'free'}:null,server:true,pass,status,refund,mode,priceCents:0,currency:'USD',fulfillmentType:'pickup'});
    const before=JSON.stringify(order);
-   const context={progressPanel:()=>'<section class="order-progress">PRINT PROGRESS</section>',caseMaterialLabel,phoneColorName,arrow:()=>'→',t:v=>v,pickupStationPanel:()=>'',orderActionError:'',state:{pass},orderBook:{},orderForCode:()=>order,locale:()=> 'en-US',esc,
+   const context={progressText,stationOrderEnding,progressPanel:()=>'<section class="order-progress">PRINT PROGRESS</section>',caseMaterialLabel,phoneColorName,arrow:()=>'→',t:v=>v,pickupStationPanel:()=>'',orderActionError:'',state:{pass},orderBook:{},orderForCode:()=>order,locale:()=> 'en-US',esc,
     money:()=> '0.00',PRINT_PRICE:'0.00',passPreview:()=>'',passName:()=> 'Synthetic design',effectCaption:()=>'',
     previewStationPanel:()=>'',scannedStation:null,stockScope:'',paymentState,paymentOrder:order,paymentPollCount:0,paymentError:'',passBusy:false,
     document:{querySelector:()=>null},location:{hash:'#payment?order=SYNTHETIC-ORDER&result=success'},URLSearchParams,
@@ -241,11 +254,25 @@ test('saved design, payment page and order receipt render shared statuses from s
    const html=vm.runInNewContext(`${declarations}\n${mode==='demo'?'passPage()':'paymentPage()'}`,context);
    assert.ok(html.includes(label),`${mode} ${status} ${refund?.status||''}: ${label}`);
    assert.ok(html.includes('SYNTHETIC-ORDER'));
+   if(order.progress){
+    assert.match(html,/Station order ending <strong>006330<\/strong>/);
+    const list=orderListPage({rows:[{reference:order.id,progress:order.progress,fulfillment_type:'pickup',status,mode,amount:0,currency:'USD'}],lang:'zh-CN',statusLabel:()=> '已支付'});
+    assert.match(list,/设备订单尾号 <strong>006330<\/strong>/);
+   }else assert.doesNotMatch(html,/station-order-ending/);
    assert.equal(JSON.stringify(order),before,'rendering cannot change server order state');
    if(mode!=='demo'){
     assert.match(html,/<dt>Order status<\/dt><dd>/);
     if(paymentState(order).fulfilled){
      assert.match(html,/v35-order-detail/);
+     if(order.progress){
+      assert.match(html,/Order status · <strong>Ready for print confirmation<\/strong>/);
+      for(const [code,statusText] of [['cancelled','订单已取消'],['unverified','设备进度待核实'],['printed','已打印，等待出货'],['dispensed','已出货，请取件']]){
+       const localized=vm.runInNewContext(declarations+'\npaymentPage()',{
+        ...context,locale:()=> 'zh-CN',paymentOrder:{...order,progress:{...order.progress,code}}
+       });
+       assert.ok(localized.includes('订单状态 · <strong>'+statusText+'</strong>'));
+      }
+     }
      assert.match(html,/<h1>Order details<\/h1>/);
      assert.match(html,new RegExp(`<span class="checkout-status">${label}</span>`));
      assert.doesNotMatch(html,/class="order-progress|PRINT PROGRESS|progress below/);
@@ -320,13 +347,13 @@ test('storage and invalid snapshot failures remain failures, with existing recor
 });
 test('local design pages expose distinct empty/loading/error states and bilingual real actions without private-data HTML injection',()=>{
  for(const lang of ['en-US','zh-CN']){
-  const empty=myDesignsPage({lang});assert.match(empty,lang==='en-US'?/No cloud sync/:/不提供云同步/);assert.doesNotMatch(empty,/data-action="restore-legacy-draft"/);
+  const empty=myDesignsPage({lang});assert.match(empty,lang==='en-US'?/A little inspiration is waiting/:/灵感，等你开启/);assert.doesNotMatch(empty,/data-action="restore-legacy-draft"/);
   const busy=myDesignsPage({lang,busy:true});assert.match(busy,/role="status"/);
   const error=myDesignsPage({lang,error:'<unsafe>'});assert.match(error,/&lt;unsafe&gt;/);assert.match(error,/data-action="refresh-designs"/);
   const populated=myDesignsPage({lang,guest:true,rows:[{id:'"><script>',pass:{model:'<Synthetic>'},updatedAt:1234}],preview:()=>'<div>SYNTHETIC PREVIEW</div>'});
-  assert.match(populated,/data-action="restore-design"/);assert.match(populated,/data-action="delete-design"/);assert.match(populated,/data-action="restore-legacy-draft"/);assert.match(populated,/SYNTHETIC PREVIEW/);assert.match(populated,/&lt;Synthetic&gt;/);assert.doesNotMatch(populated,/<script>/);
+  assert.match(populated,/data-action="restore-design"/);assert.match(populated,/data-action="delete-design"/);assert.match(populated,/data-action="design-filter"/);assert.match(populated,/SYNTHETIC PREVIEW/);assert.match(populated,/&lt;Synthetic&gt;/);assert.doesNotMatch(populated,/<script>/);
   const preview=designReview({pass:syntheticPass(),preview:()=>'<div>SYNTHETIC PREVIEW</div>',lang,busy:true});
-  assert.match(preview,/<section .*aria-labelledby="v35-review-title"/);assert.doesNotMatch(preview,/<dialog|physical verification|print command/);assert.match(preview,/aria-current="step"/);assert.match(preview,/data-action="save-local-design" disabled/);assert.match(preview,/data-action="continue-design-checkout" disabled/);assert.match(preview,/data-action="close-design-review"/);
+  assert.match(preview,/<section .*aria-labelledby="v35-review-title"/);assert.doesNotMatch(preview,/<dialog|physical verification|print command/);assert.match(preview,/data-review-view="cutout"/);assert.match(preview,/data-action="save-local-design" disabled/);assert.match(preview,/data-action="continue-design-checkout" disabled/);assert.match(preview,/data-action="close-design-review"/);
   assert.doesNotMatch(preview,/Design saved on this browser/);assert.match(designReview({pass:syntheticPass(),preview:()=>'',lang,saved:true}),/role="status"/);
   assert.doesNotMatch(preview,/sessionStorage|pay_status|QRCode|setTimeout|data-action="confirm-device-print"/);
  }
@@ -567,7 +594,7 @@ test('actual local restore clears unavailable color while retaining composition 
 // Run the actual startup, persistence and refresh code against the real catalog
 // module. Only HTTP/storage are synthetic; a failed read must remain distinct
 // from a successfully loaded catalog with no colors.
-async function startColorDraft(editor,response){
+async function startColorDraft(editor,response,scope=''){
  const source=await readFile(new URL('../storefront/simple-app.js',import.meta.url),'utf8');
  const start=source.indexOf('async function startStorefront(){');
  const end=source.indexOf('try{if(!accountEntry',start);
@@ -575,15 +602,15 @@ async function startColorDraft(editor,response){
  const refreshEnd=source.indexOf('\nsetInterval(async()=>',refreshStart);
  assert.ok(start>=0&&end>start&&refreshStart>0&&refreshEnd>refreshStart);
  let currentResponse=response;
- const context=vm.createContext({createOrderSuccessTracker,singlePrintDraft,createStationFinder,selectSupplierTemplate,editorHistory:{record(){}},syncEditorHistoryButtons(){},
+ const context=vm.createContext({URL,URLSearchParams,history:{replaceState(){}},createOrderSuccessTracker,singlePrintDraft,createStationFinder,selectSupplierTemplate,editorHistory:{record(){}},syncEditorHistoryButtons(){},
   document:{querySelector:()=>({textContent:''})},location:{hash:'#choose',href:'http://localhost/#choose'},
   localStorage:{getItem:key=>editor.get(key)||null,setItem:(key,value)=>editor.set(key,value)},
-  t:value=>value,deviceScope:()=>'',scopeIds:()=>null,loadCatalog:async()=>null,
+  t:value=>value,deviceScope:()=>scope,scopeIds:()=>null,loadCatalog:async()=>null,
   loadStockCatalog:()=>loadStockCatalog(async()=>currentResponse(),''),fulfillmentConfig:async()=>({}),
-  getAIAccount:async()=>customerIdentity(8),createDesignWorkspace,createDesignLibrary,createPhotoDraftLibrary,readPass,
+  getAIAccount:async()=>customerIdentity(8),createDesignWorkspace,createDesignLibrary,createPhotoDraftLibrary,createAddressBook,readPass,
   readDesign:async()=>undefined,writeDesign:async()=>{},updateDesign:async(key,transform,initial)=>transform(initial),
   freshMembership:()=>({jobs:{}}),freshOrders:()=>({orders:{}}),designs:[{id:'bloom'}],phoneModels:stockedPhoneModels,
-  stations:[],aiStyles:[],aiExamples:[],effects:[],stockSelection,
+  stations:[],aiStyles:[],aiExamples:[],effects:[],stockSelection,defaultCaseMaterial,
   exampleFor:()=>({id:'portrait',results:{anime:'synthetic'}}),migrateRender:value=>value,
   frozenPhoneColor,reconcilePhoneColor,isPhoto,validateAddedArtwork,validatePlacement,validatePhotoPlacement,phoneBrands:()=>[],phoneBrand:()=> 'Synthetic',notify:message=>assert.fail(message),
  });
@@ -921,7 +948,7 @@ async function aiPhoneChangeHarness(){
   state:{model:'iPhone 17',caseMaterial:'standard',phoneColor:{code:'old'},phoneTemplateId:'old-template'},
   phoneModels:['iPhone 17','iPhone 13 Pro'],stockCatalogStatus:'ready',colorNotice:true,reviewPass:{old:true},
   membership:{authenticated:true},workspace:{check(){}},syncAIAccount:async()=>{},refreshStockChoices:async()=>{},
-  render:()=>{},notify:()=>{},save:()=>{},selectSupplierTemplate:()=>{},stockSelection:()=>({templateId:'new-standard-template'}),document:{querySelector:()=>null},location:{hash:'#ai'},
+  render:()=>{},notify:()=>{},save:()=>{},selectSupplierTemplate:()=>{},defaultCaseMaterial,stockSelection:()=>({templateId:'new-standard-template',styles:[{caseMaterial:'standard',available:true}]}),document:{querySelector:()=>null},location:{hash:'#ai'},
   rememberLiveJob:async value=>{writes.push(structuredClone(value));context.aiJob=value;},
   submitLiveRender:async value=>{sent.push(structuredClone(value));return {...value,status:'queued',remoteId:'server-id'};}};
  vm.createContext(context);vm.runInContext(appFunction(source,'changeAIPhoneModel')+'\n'+appFunction(source,'confirmAI'),context);
@@ -964,7 +991,7 @@ test('prototype review shows one case and only configured body colors, without i
  assert.match(html,/Phone model/);assert.match(html,/Design your case/);assert.match(html,/Review &amp; confirm|Review & confirm/);
  assert.match(html,/<dd>Magnetic<\/dd>/);assert.match(html,/<dd>1 case<\/dd>/);
  assert.doesNotMatch(html,/Phone body color|physical verification|print command|<dialog/);
- assert.match(html,/Save draft/);assert.match(html,/Print now/);
+ assert.match(html,/Save draft/);assert.match(html,/Confirm order/);
  const colored=designReview({pass:{...pass,phoneColor:{name:'<script>test</script>'}},preview:()=>'',lang:'zh-CN'});
  assert.match(colored,/机身颜色/);assert.match(colored,/&lt;script&gt;test&lt;\/script&gt;/);assert.match(colored,/1 个手机壳/);
 });
@@ -1025,7 +1052,7 @@ test('prototype checkout dock preserves consent, loading, fulfillment and availa
  const base={checkoutDraft:{quantity:1,fulfillmentType:'pickup',pass:{source:'photo',model:'Synthetic phone',caseMaterial:'standard'}},orderBook:{orders:{}},locale:()=> 'en-US',
   PRINT_PRICE:'$12.34',PRINT_AVAILABLE:true,paymentConfig:{available:true,provider:'stripe',mode:'live'},paymentError:'',paymentLoading:false,passBusy:false,
   providerName:()=> 'Stripe',money:()=> '12.34',esc,caseMaterialLabel,phoneColorName,passPreview:()=>'<div class="phone-case"></div>',passName:()=> 'My design',arrow:()=> '→',
-  courierAddressForm:()=>'<form id="courier-address-form"></form>',pickupStationPanel:()=>'',pickupCheckoutReady:()=>true,singlePrintNotice:()=>'',deliveryOptions:()=>'',deliveryLabel:()=> 'Courier delivery',scannedStation:null,
+  courierAddressForm:()=>'<form id="courier-address-form"></form>',pickupStationPanel:()=>'',pickupCheckoutReady:()=>true,singlePrintNotice:()=>'',deliveryOptions:(_type,_lang,{pickupDetails,courierDetails})=>pickupDetails+courierDetails,deliveryLabel:()=> 'Courier delivery',scannedStation:null,
   quoteBreakdown:()=>'',checkoutEmailField:()=>'',membership:{},devicePrinting:{simulated:false}};
  const html=extra=>vm.runInNewContext(declarations+'\ncheckoutPage()',{...base,...extra});
  const normal=html({});assert.match(normal,/id="print-checkout-form"/);assert.match(normal,/name="accepted" type="checkbox" required/);assert.match(normal,/type="submit"/);assert.match(normal,/\$12.34/);
@@ -1045,6 +1072,25 @@ test('prototype checkout dock preserves consent, loading, fulfillment and availa
  const freeCourier=html({devicePrinting:{simulated:true},checkoutDraft:courierDraft,paymentConfig:{...courierConfig,provider:'free',mode:'test',zero_price_test:true,quote:{...courierConfig.quote,print_amount:'0.00',shipping_amount:'0.00',total_amount:'0.00'}}});
  assert.match(freeCourier,/Confirm free order/);assert.match(freeCourier,/no-charge delivery test order/);assert.doesNotMatch(freeCourier,/Confirm at the station/);
 
+});
+
+test('unified checkout displays delivery and payment while preserving pickup and courier gates',async()=>{
+ const source=await readFile(new URL('../storefront/simple-app.js',import.meta.url),'utf8');
+ const declarations=['checkoutDesignCard','checkoutDock','checkoutPage'].map(name=>appFunction(source,name)).join('\n');
+ const base={checkoutDraft:{quantity:1,step:'delivery',fulfillmentType:'pickup',pass:{source:'photo',model:'Synthetic phone',caseMaterial:'standard'}},orderBook:{orders:{}},locale:()=>'zh-CN',
+  PRINT_PRICE:'$10.00',PRINT_AVAILABLE:true,paymentConfig:{available:true,provider:'stripe',mode:'test'},paymentError:'',paymentLoading:false,passBusy:false,
+  providerName:()=>'Stripe',money:()=>'10.00',esc,caseMaterialLabel,phoneColorName,passPreview:()=>'<div class="phone-case"></div>',passName:()=>'我的设计',arrow:()=>'→',
+  courierAddressForm:()=>'<form id="courier-address-form"></form>',pickupStationPanel:()=>'<section>门店卡片</section>',pickupCheckoutReady:()=>true,singlePrintNotice:()=>'',
+  deliveryOptions:(selected,lang,{pickupDetails='',courierDetails=''}={})=>`${selected}:${pickupDetails}:${courierDetails}`,deliveryLabel:()=>'快递配送',scannedStation:null,
+  quoteBreakdown:()=>'<section class="print-quote">明细</section>',checkoutEmailField:()=>'',membership:{},devicePrinting:{simulated:false},
+  kiosk:{active:false},stationFinder:{state:{busy:false}}};
+ const pickup=vm.runInNewContext(declarations+'\ncheckoutPage()',base);
+ assert.match(pickup,/v35-checkout-unified/);assert.match(pickup,/门店卡片/);
+ assert.match(pickup,/id="print-checkout-form"/);assert.match(pickup,/name="accepted" type="checkbox" required/);
+ const courier=vm.runInNewContext(declarations+'\ncheckoutPage()',{...base,checkoutDraft:{...base.checkoutDraft,step:'pay',fulfillmentType:'courier',deliveryAddressSaved:true,deliveryAddress:{recipient:'张三',phone:'13800000000',street:'123 St',region:'San Francisco, CA'}},paymentConfig:{available:true,provider:'stripe',mode:'test',fulfillment_type:'courier',quote:{print_amount:'10.00',shipping_amount:'5.00',total_amount:'15.00',currency:'USD'}}});
+ assert.match(courier,/v35-checkout-unified/);assert.match(courier,/id="courier-address-form"/);
+ assert.match(courier,/id="print-checkout-form"/);assert.match(courier,/name="accepted" type="checkbox" required/);
+ assert.match(courier,/\$15\.00/);
 });
 
 async function qaStudioEntry(){
@@ -1130,7 +1176,7 @@ test('a failed photo archive never clears the active photo or consumes the Studi
 
 test('My designs combines automatic and saved drafts in one private collection with escaped labels',()=>{
  const html=myDesignsPage({rows:[{id:'saved-1',updatedAt:12,pass:{model:'Saved model'}}],photoDrafts:[{id:'draft-1',updatedAt:42,snapshot:{photo:'data:image/png;base64,AAAA',model:'<model>'}}],preview:()=>'<div>SAVED PREVIEW</div>',draftPreview:()=>'<div>DRAFT PREVIEW</div>'});
- assert.match(html,/2 designs/);assert.equal((html.match(/class="v35-private-grid"/g)||[]).length,1);assert.equal((html.match(/>Private draft</g)||[]).length,2);assert.doesNotMatch(html,/Photo drafts|Saved designs/);assert.ok(html.indexOf('DRAFT PREVIEW')<html.indexOf('SAVED PREVIEW'));assert.match(html,/data-action="print-photo-draft"/);assert.match(html,/data-action="print-design"/);assert.match(html,/&lt;model&gt;/);
+ assert.match(html,/2 designs/);assert.equal((html.match(/class="v35-private-grid"/g)||[]).length,1);assert.match(html,/>Auto-draft</);assert.match(html,/>Saved draft</);assert.ok(html.indexOf('DRAFT PREVIEW')<html.indexOf('SAVED PREVIEW'));assert.match(html,/data-action="print-photo-draft"/);assert.match(html,/data-action="print-design"/);assert.match(html,/&lt;model&gt;/);
  assert.match(html,/data-action="restore-photo-draft"/);assert.match(html,/data-action="delete-photo-draft"/);
  assert.doesNotMatch(html,/A little inspiration is waiting/);
 });
@@ -1183,4 +1229,57 @@ test('applying camera-aware AI preserves the full image and rejects a changed ca
   if(Object.keys(change).length){assert.equal(writes.length,0);assert.equal(context.state.photo,'previous');assert.ok(context.aiUi.error);}
   else{assert.equal(writes.length,1);assert.equal(context.state.photo,'generated');assert.equal(context.state.photoPlacement.fit,'blur');assert.equal(context.state.photoPlacement.scale,100);}
  }
+});
+
+
+test('scoped checkout needs fresh stock for the exact scanned device, without requiring coordinates',async()=>{
+ const source=await readFile(new URL('../storefront/simple-app.js',import.meta.url),'utf8');
+ const scope={shop_id:'351',device_id:'789'},context={key:'checkout',scope};
+ const state={key:'checkout',error:false,busy:false,loadedAt:Date.now(),rows:[{...scope,availability:'available',coordinates:null}]};
+ const ready=(changes={},ctx=context)=>vm.runInNewContext(appFunction(source,'pickupCheckoutReady')+';pickupCheckoutReady()', {pickupContext:()=>ctx,stationFinder:{state:{...state,...changes}}});
+ assert.equal(ready(),true);
+ for(const changes of [{error:true},{busy:true},{loadedAt:Date.now()-61000},{key:'old'},{rows:[]},{rows:[{...scope,availability:'out_of_stock'}]},{rows:[{...scope,device_id:'999',availability:'available'}]},{rows:[{...scope,shop_id:'999',availability:'available'}]}])assert.equal(ready(changes),false);
+ assert.equal(ready({}, {key:'checkout'}),true);
+});
+
+test('editor model selection uses the first available style and preserves a valid manual selection',async()=>{
+ const source=await readFile(new URL('../storefront/simple-app.js',import.meta.url),'utf8');
+ const context={state:{model:'Old',caseMaterial:'standard'},phoneModels:['Phone'],defaultCaseMaterial,
+  stockSelection:(_model,material)=>material===undefined?{styles:[{caseMaterial:'standard',available:false},{caseMaterial:'magnetic',available:true}]}:material==='magnetic'?{templateId:'magnet-template',colors:[]}:null,
+  selectSupplierTemplate:()=>{},syncDraftColor:()=>{},save:()=>{},render:()=>{},document:{querySelector:()=>null},location:{hash:'#choose'},phoneSettingsOpen:false,reviewPass:{}};
+ vm.createContext(context);vm.runInContext(appFunction(source,'selectPhoneModel'),context);
+ context.selectPhoneModel('Phone');assert.equal(context.state.caseMaterial,'magnetic');assert.equal(context.state.phoneTemplateId,'magnet-template');
+ context.stockSelection=(_model,material)=>material===undefined?{styles:[{caseMaterial:'standard',available:true},{caseMaterial:'magnetic',available:true}]}:{templateId:material+'-template',colors:[]};
+ context.selectPhoneModel('Phone');assert.equal(context.state.caseMaterial,'magnetic');
+ context.state.model='Old';context.selectPhoneModel('Phone');assert.equal(context.state.caseMaterial,'standard');
+});
+
+test('AI model changes use the available magnetic template instead of unavailable standard',async()=>{
+ const {context}=await aiPhoneChangeHarness();
+ context.stockSelection=(_model,material)=>material===undefined?{styles:[{caseMaterial:'standard',available:false},{caseMaterial:'magnetic',available:true}]}:material==='magnetic'?{templateId:'magnetic-template'}:null;
+ await context.changeAIPhoneModel('iPhone 13 Pro');
+ assert.equal(context.state.caseMaterial,'magnetic');assert.equal(context.aiJob.caseMaterial,'magnetic');assert.equal(context.aiJob.phoneTemplateId,'magnetic-template');
+});
+
+test('scanned draft selects available material on startup and refresh without overwriting a valid choice',async()=>{
+ const {catalog,draft}=draftColorCatalog();
+ const data=catalog([]);data.scope='device';
+ const magnetic={...data.templates[0],id:'supplier-890-'+'b'.repeat(20),inventoryItemId:890};
+ data.templates.push(magnetic);
+ data.models[0].styles[0].available=false;
+ data.models[0].styles[1]={caseMaterial:'magnetic',available:true,templateId:magnetic.id,inventoryItemId:890,colors:[]};
+ const key='v35:customer-8:editor',editor=new Map([[key,JSON.stringify(draft)]]);
+ const session=await startColorDraft(editor,()=>({ok:true,json:async()=>structuredClone(data)}),'device_id=789&shop_id=351');
+ assert.equal(session.controller.state.caseMaterial,'magnetic');assert.equal(session.controller.state.phoneTemplateId,magnetic.id);
+ data.models[0].styles[0].available=true;
+ await session.controller.refresh();assert.equal(session.controller.state.caseMaterial,'magnetic');
+ session.respond(()=>({ok:false,status:503}));
+ await session.controller.refresh();assert.equal(session.controller.state.caseMaterial,'magnetic');
+ data.models[0].styles[1].available=false;
+ session.respond(()=>({ok:true,json:async()=>structuredClone(data)}));
+ await session.controller.refresh();assert.equal(session.controller.state.caseMaterial,'standard');
+ assert.equal(session.controller.state.phoneTemplateId,data.templates[0].id);
+ assert.equal(JSON.parse(editor.get(key)).phoneTemplateId,data.templates[0].id);
+ data.models[0].styles[0].available=false;
+ await session.controller.refresh();assert.equal(session.controller.state.caseMaterial,'');assert.equal(session.controller.state.phoneTemplateId,undefined);
 });

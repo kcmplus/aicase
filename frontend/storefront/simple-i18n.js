@@ -3,7 +3,7 @@ const KEY='popomo-language';
 export const supportedLocales=['en-US','zh-CN'];
 export const normalizeLocale=value=>value==='zh'?'zh-CN':value==='en'?'en-US':supportedLocales.includes(value)?value:null;
 let current='en-US';
-try{const requested=normalizeLocale(new URLSearchParams(globalThis.location?.search||'').get('lang')),saved=globalThis.localStorage?.getItem(KEY);current=requested||normalizeLocale(saved)||'en-US';}catch{}
+try{const search=new URLSearchParams(globalThis.location?.search||''),requested=normalizeLocale(search.get('lang')),saved=globalThis.localStorage?.getItem(KEY);current=requested||(search.get('home')?'en-US':normalizeLocale(saved))||'en-US';}catch{}
 export const locale=()=>current;
 export function setLocale(value){
  if(!supportedLocales.includes(value))return;
@@ -23,19 +23,27 @@ const entries=[
  ['Preview your design again before ordering.','请重新预览设计后确认订单。'],
  ['Printing is unavailable. Your local design can still be saved.','当前无法打印，仍可保存本机设计。'],
  ['This saved design could not be found.','未找到此本机设计。'],
- ['Older browser drafts are separate from signed-in accounts.','旧浏览器草稿与已登录账户分开保留。'],
+ ['Older browser drafts are separate from signed-in accounts.','旧浏览器草稿与已登录账号分开保留。'],
  ['No older browser draft was found.','没有找到旧浏览器草稿。'],
  ['Your sign-in changed. Reloading your private workspace.','登录状态已变化，正在重新载入对应的本机空间。'],
  ['Your sign-in could not be verified. Please reload.','未能核实登录状态，请重新载入。'],
- ['Works center','作品中心'],['Design details','作品详情'],['How to use','如何使用'],['About POPOMO','关于 POPOMO'],['Print locations','打印网点'],['View design','查看设计'],
+ ['Works center','作品中心'],['Design details','作品详情'],['How to use','使用教程'],['About POPOMO','关于 POPOMO'],['Print locations','打印网点'],['View design','查看设计'],
 
  ['Welcome to POPOMO','欢迎来到 POPOMO'],
  ['A welcome gift for you','送给你的欢迎礼'],
  ['Sign in and keep every little inspiration.','登录，留住你的每一个小灵感。'],
  ['Sign in with Google','使用 Google 登录'],
- ['Continue with Facebook','使用 Facebook 登录'],
+ ['Continue with Facebook','使用 Facebook 继续'],
+ ['Continue with Instagram','使用 Instagram 登录'],
+ ['Continue with TikTok','使用 TikTok 登录'],
  ['or continue with email','或使用邮箱继续'],
  ['Get verification code','获取验证码'],
+ ['Continue with Google','使用 Google 继续'],
+ ['Continue with Apple','使用 Apple 继续'],
+ ['Continue with Pinterest','使用 Pinterest 继续'],
+ ['More ways to sign in','更多登录方式'],
+ ['Email me a code','发送验证码到邮箱'],
+ ['or','或'],
  ['Your account is created on your first sign-in.','首次登录时将自动创建账号。'],
  ['One-time welcome gift. One gift per verified account.','每个验证账号仅可领取一次注册赠送。'],
  ['Verify your email once to finish linking your account.','请验证一次邮箱，完成账号关联。'],
@@ -129,6 +137,30 @@ const entries=[
  ["The payment page could not be opened. Your order is saved; please try again.", "支付页面暂时无法打开。订单已保存，请重试。"],
 
  ['Tap the image to choose a photo','点击图片，选择相册照片'],
+ ['Pick a style','选风格'],
+ ['Upload photo','传照片'],
+ ['Target AI style','目标 AI 风格'],
+ ['Recommended themes','推荐主题'],
+ ['Custom Design','自定义设计'],
+ ['More styles','更多风格'],
+ ['Use on my case & edit','应用到手机壳继续编辑'],
+ ['Generation complete','生成完成'],
+ ['Your AI artwork is ready.','你的 AI 作品已准备就绪。'],
+ ['Applies to your case in Custom Design where you can add stickers or text.','应用后将回到自定义设计，可继续添加贴纸或文字。'],
+ ['Preview generating','预览生成进度页'],
+ ['Preview result','预览生成结果页'],
+ ['Exit preview','退出预览'],
+ ['Queued…','排队中…'],
+ ['Generating AI look…','正在生成 AI 画面…'],
+ ['Bringing your photo to life.','正在为你创作专属画面。'],
+ ['Photo & style received','已接收照片与风格'],
+ ['Crafting your AI artwork…','正在绘制 AI 作品…'],
+ ['Ready to preview on your case','生成后可上壳预览'],
+ ['Your photo is saved. Usually takes a few moments.','照片已安全保存，通常只需片刻。'],
+ ['Change style','换个风格'],
+ ['AI result','AI 效果'],
+ ['On your case','上壳预览'],
+ ['Try another style with this photo','保留原图，换一种风格'],
  ['Your photo. Your own case.','用你的照片，做专属手机壳。'],
  ['Browse the gallery','逛逛图库'],
  ['YOUR PHOTOS. YOUR EVERYDAY.','把相册里的喜欢，带在身边。'],
@@ -154,8 +186,8 @@ const entries=[
  ['A LITTLE INSPIRATION','也可以，从图库找灵感'],
  ['No photo in mind? Try the gallery.','暂时没有照片？逛逛图库。'],
  ['Ready-made designs, if you need a starting point.','精选现成图案，给你多一种选择。'],
- ['Your credit period has ended.','原积分周期已结束。'],['Credit period ended','积分周期已结束'],['The original credit period has expired. Your current balance is unchanged.','原月度积分已到期，本次未改变当前余额。'],
- ['Credit activity','积分变动'],['Opening balance','期初余额'],['Signup gift','注册赠送'],['Extra credits','后台补发'],['Generation charge','AI 生成扣减'],['Cancellation refund','取消退还'],['Generation refund','失败退还'],['Original period expired · No balance change','原周期已到期 · 余额不变'],['Plan credits','套餐额度发放'],['Monthly credits renewed','月度额度更新'],['Monthly credits expired','月度额度到期'],['Credit adjustment','积分调整'],['Gift credits','赠送额度'],['Monthly credits','月度额度'],['Balance','余额'],['Render','生成任务'],['Refresh activity','刷新明细'],['No credit activity yet.','暂无积分变动。'],['Loading activity…','正在加载明细…'],['Load earlier activity','加载更早记录'],['Older balances appear as an opening balance.','上线前的可用次数以期初余额记入。'],['1 credit = 1 AI generation. Balances are shown separately for gifts and monthly credits.','1 积分用于 1 次 AI 生成，赠送额度和月度额度分别记账。'],
+ ['Your credit period has ended.','原额度周期已结束。'],['Credit period ended','额度周期已结束'],['The original credit period has expired. Your current balance is unchanged.','原月度额度已到期，本次未改变当前余额。'],
+ ['Credit activity','额度变动'],['Credit history','额度记录'],['Opening balance','期初余额'],['Signup gift','注册赠送'],['Extra credits','后台补发'],['Generation charge','AI 生成扣减'],['Cancellation refund','取消退还'],['Generation refund','失败退还'],['Original period expired · No balance change','原周期已到期 · 余额不变'],['Plan credits','套餐额度发放'],['Monthly credits renewed','月度额度更新'],['Monthly credits expired','月度额度到期'],['Credit adjustment','额度调整'],['Gift credits','赠送额度'],['Monthly credits','月度额度'],['Balance','余额'],['Render','生成任务'],['Refresh activity','刷新明细'],['No credit activity yet.','暂无额度变动。'],['Loading activity…','正在加载明细…'],['Load earlier activity','加载更早记录'],['Older balances appear as an opening balance.','上线前的可用次数以期初余额记入。'],['1 credit = 1 AI generation. Balances are shown separately for gifts and monthly credits.','1 次额度用于 1 次 AI 生成，赠送额度和月度额度分别记账。'],
  ['Email verified','邮箱已验证'],
  ['Gift generations remaining','剩余赠送次数'],
  ['Monthly generations remaining','剩余月度次数'],
@@ -223,13 +255,14 @@ const entries=[
  ["Refresh payment status", "刷新付款状态"],
  ["Stripe test mode · No real charge.", "Stripe 测试模式 · 不实际扣款。"],
  ["Your order is saved. Physical printing is not connected yet.", "订单已保存，实体打印设备尚未接入。"],
- ["Create a new design", "创建新设计"],
- ["Keep this browser’s site data to retain access to your order.", "请保留当前浏览器的站点数据，以便继续查看订单。"],
+ ["Create a new design", "开始新设计"],
+ ["Create a new design →", "开始新设计 →"],
+ ["Keep this browser’s site data to retain access to your order.", "请保留本浏览器站点数据，以便随时查看此订单。"],
  ["Payment status", "付款状态"],
  ["Loading your order…", "正在读取订单…"],
  ["Total due", "应付金额"],
  ["Pay securely with Stripe.", "使用 Stripe 安全付款。"],
- ["Check your design carefully. The artwork is locked when the payment order is created.", "请仔细确认设计。创建支付订单后，设计将锁定。"],
+ ["Check your design carefully. The artwork is locked when the payment order is created.", "请仔细核对设计，创建付款订单后图案将锁定。"],
  ["Payment is unavailable. Please try again later.", "支付暂不可用，请稍后重试。"],
  ["Reload payment settings", "重新加载支付配置"],
  ["Payment is unavailable. Please reload and try again.", "支付暂不可用，请刷新重试。"],
@@ -268,6 +301,7 @@ const entries=[
  ['Style example','风格示例'],
  ['Change photo','更换照片'],
  ['Generate AI effect','生成 AI 效果'],
+ ['Upload a photo first, then generate.','请先上传照片，再点生成。'],
  ['Creating your new look','正在创作你的新效果'],
  ['Your AI creation','你的 AI 作品'],
  ['Generate again','重新生成'],
@@ -545,11 +579,11 @@ const entries=[
  ['ready to collect','待取货'],
  ['collected','已取货'],
  ['cancelled','已取消'],
- ['In Full Bloom','花开满怀'],
- ['Make It Yours','我的宣言'],
- ['Off Script','不拘一格'],
+ ['In Full Bloom','花开在手心'],
+ ['Make It Yours','做你自己'],
+ ['Off Script','不必被定义'],
  ['Slow Moments','慢时光'],
- ['Simply Yours','简单心意'],
+ ['Simply Yours','简单心动'],
  ['Sunday Club','周日俱乐部'],
  ['A little joy, every day.','每天一点小欢喜。'],
  ['Say it your way.','用你的方式表达。'],
@@ -625,9 +659,9 @@ const entries=[
  ['Search phone models','搜索手机型号'],
  ['No matching model. Try another search or brand.','未找到型号，请调整关键词或更换品牌。'],
  ['Choose the exact model in your phone’s settings. Pro and standard cases fit differently.','请在手机设置中确认准确型号，Pro 与标准款的壳型不同。'],
- ['Your phone','你的手机'],
- ['First, choose your phone','先选择你的手机'],
- ['Change','更换'],
+ ['Your phone','当前机型'],
+ ['First, choose your phone','请先选择机型'],
+ ['Change','更改'],
  ['Choose','选择'],
  ['ORIGINAL PREVIEW','原图预览'],
  ['YOUR NEXT EVERYDAY FAVORITE','你的下一个日常心头好'],
@@ -761,6 +795,7 @@ const entries=[
  ['Demo','演示'],
  ['Design update','设计修改'],
  ['You can edit your design until printing starts. Saving a revision replaces the QR code. After printing starts, changes need a new order.','开始打印前可修改设计，保存后二维码会更新。打印开始后，修改需新建订单。'],
+ ['You can edit your design until printing starts. Saving a revision updates your design. After printing starts, changes need a new order.','开始打印前均可修改设计，保存修改会自动更新当前订单；开始打印后如需修改请重新下单。'],
  ['Printing is unavailable. Please reload and try again.','打印暂不可用，请刷新后重试。'],
  ['This order has started printing. Return to My design to create a new order.','此订单已开始打印，请返回“我的设计”创建新订单。'],
  ['Email (optional)','邮箱（可选）'],
@@ -777,7 +812,7 @@ const entries=[
  ['CHECKOUT','结算'],
  ['Loading checkout… If the service is busy, we will retry up to 3 times.','正在加载结算信息…服务繁忙时将自动重试，最多 3 次。'],
  ['Checkout is temporarily unavailable after 3 retries. Your design is saved. Please try again later.','已自动重试 3 次，结算服务仍暂不可用。设计已保存，请稍后重试。'],
- ['Account information is temporarily unavailable after 3 retries. Please try again later.','已自动重试 3 次，仍无法加载账户信息，请稍后重试。'],
+ ['Account information is temporarily unavailable after 3 retries. Please try again later.','已自动重试 3 次，仍无法加载账号信息，请稍后重试。'],
  ['Using your signed-in email for support and payment receipts.','自动使用登录邮箱，用于售后及付款收据。'],
  ['Your sign-in changed. Reload checkout to review your email.','登录状态已变化，请重新加载结算页面并确认邮箱。'],
  ['Your sign-in could not be checked. Please reload and try again.','暂时无法确认登录状态，请刷新后重试。'],
@@ -917,7 +952,142 @@ const entries=[
  ['AI sample applied. Adjust your crop, then review your print order.','已应用 AI 样片，调整构图后即可确认打印订单。'],
  ['The AI demo could not be saved. Please try again.','AI 演示保存失败，请重试。'],
  ['Your AI style example is ready. Open AI studio to use it.','AI 风格样片已完成，打开 AI 工作室即可使用。'],
- ['We could not update your render. Reload to try again.','生成状态更新失败，请刷新后重试。']
+ ['We could not update your render. Reload to try again.','生成状态更新失败，请刷新后重试。'],
+
+ // Wave 1 Airy Kiosk-VI UI unification strings
+ ['Your moments. Made yours.','把每个瞬间，做成你的专属。'],
+ ['AI PHONE CASE STUDIO','AI 手机壳创作工坊'],
+ ['A LITTLE MORE YOU.','多一点你的风格'],
+ ['CURATED COLLECTION','精选灵感系列'],
+ ['POPOMO AI STUDIO','POPOMO AI 工作室'],
+ ['A FEW THINGS TO KNOW','创作前的小贴士'],
+ ['Customer support email','客服支持邮箱'],
+ ['Social channels','官方社媒'],
+ ['Send support email','发送客服邮件'],
+ ['Email partnership team','发送合作咨询邮件'],
+ ['Need help with a design, order, or pickup station? Reach our support team by email or message us on social media.','在设计、订单或打印网点遇到问题？欢迎通过邮件或官方社媒联系 POPOMO 客服团队。'],
+ ['Tip: Keep your order number handy when contacting us about printing, pickup, or delivery.','小贴士：咨询打印、取件或配送问题时，请附上你的订单号，方便我们更快协助处理。'],
+ ['Interested in bringing a POPOMO print station to your venue? Email us to start the conversation.','想在你的门店或场地引入 POPOMO 自助打印站？欢迎发邮件与我们联系。'],
+
+ ['YOUR PRINT ORDERS','你的打印订单'],
+ ['YOUR PHOTO. YOUR EVERYDAY.','你的照片 · 你的日常'],
+ ['ONE LAST LITTLE LOOK','最后确认一下'],
+ ['More sign-in options · Coming soon','更多登录方式 · 即将上线'],
+ ['Email sign-in is temporarily unavailable. Please try again shortly.','邮箱登录暂未开启，请稍后再试。'],
+ ['Refresh ↻','刷新 ↻'],
+ ['Start creating','开始创作'],
+ ['Browse gallery','逛逛作品中心'],
+ ['Order now','去下单'],
+ ['Edit','编辑'],
+ ['Public','已公开'],
+ ['Open "My orders" on your phone at the station to scan & print.','到店后请用手机打开「我的订单」，扫码放行打印。'],
+
+ ['CREATED. SHARED. MADE YOURS.','灵感广场 · 专属模板'],
+ ['Explore POPOMO inspiration and find your next everyday case.','看看 POPOMO 的灵感，发现你的下一个手机壳。'],
+ ['AI Picks','AI 灵感'],
+ ['Nature','自然'],
+ ['Search templates…','搜索模板或风格…'],
+ ['Search','搜索'],
+ ['Showing:','当前筛选：'],
+ ['Reset filters','查看全部设计'],
+ ['Make similar','做同款'],
+ ['Try AI Studio','体验 AI 创作'],
+ ['Save','收藏'],
+ ['POPOMO · DESIGN TEMPLATE','POPOMO · 设计模板'],
+ ['Editable text & stickers','支持自由添加文字与贴纸'],
+ ['Swap in your own photo','支持替换你的相册照片'],
+ ['Exact model cutout preview','精准适配你的手机机型开孔'],
+ ['Try another search or category, or create something new in AI Studio.','试试其他关键词或分类，或者直接去 AI 工作室自由创作。'],
+ ['A LITTLE GUIDE. A LOT OF YOU.','三步定制指南'],
+ ['01 / CREATE','01 / 自由创作'],
+ ['02 / SAVE & REVIEW','02 / 保存与预览'],
+ ['03 / PRINT & RECEIVE','03 / 下单与打印'],
+ ['Save & review','保存预览'],
+ ['Custom Design','自定义设计'],
+ ['Photo','照片'],
+ ['Frames','相框'],
+ ['Stickers','贴纸'],
+ ['Draft saved','草稿已保存'],
+ ['Model','手机机型'],
+ ['Case style','壳体款式'],
+ ['Magnetic Clear','磁吸防摔款'],
+ ['Cutout','镜头检查'],
+ ['Aligned','已核对'],
+ ['Open editor','打开编辑器'],
+ ['Good to know','温馨提示'],
+ ['~3 min on-site print','现场约 3 分钟立取'],
+ ['Pickup · Delivery','自取 · 配送'],
+ ['Verify the printer','核实打印设备'],
+ ['Confirm on your phone','手机确认并推单'],
+ ['Follow live status & collect','查看进度并取件'],
+ ['KIOSK QR HANDOFF · S1','机台扫码直传 · S1'],
+ ['Used for this case only · Never published','仅用于本次定制 · 绝不公开'],
+ ['Select a photo first','请先选择相册照片'],
+ ['Confirm & send to Kiosk','确认上传到大屏'],
+ ['THE EVERYDAY, REIMAGINED.','把日常重新想象'],
+ ['THIS IS POPOMO','这就是 POPOMO'],
+ ['LET’S STAY INSPIRED','保持灵感'],
+ ['Made by you. For you.','由你创作，只属于你。'],
+ ['POPOMO · AI CREDITS','POPOMO · AI 创作额度'],
+ ['FIND YOUR PRINT SPOT','查找打印网点'],
+ ['FIND YOUR PRINT SPOT.','查找打印网点'],
+ ['ON-SITE PICKUP','现场扫码自取'],
+
+ ['2D Anime','日系动漫'],
+ ['Film Look','电影质感'],
+ ['3D Render','3D 潮玩'],
+ ['AI Style','AI 风格'],
+ ['Type text to preview on your case…','输入文字，实时预览效果…'],
+ ['Live preview','实时预览'],
+ ['Choose phone','选择手机机型'],
+ ['Change phone model','更改手机机型'],
+ ['Test mode · No real charge.','测试模式 · 不会实际扣款。'],
+ ['Create a no-charge delivery test order. No payment is taken.','创建 0 元免付快递测试订单，不会实际收款。'],
+ ['Modern','现代'],
+ ['Ink','墨黑'],
+ ['Pop Pink','波普粉'],
+ ['Brand Teal','品牌青'],
+ ['Sun Yellow','暖阳黄'],
+ ['Coral','珊瑚橙'],
+ ['Warm Cream','暖奶油'],
+ ['Pure White','纯白'],
+ ['Deep Ink','深墨色'],
+
+ // Local mock order & print progression strings
+ ['Local preview · Print progress','本地联调 · 模拟打印进度'],
+ ['Mock pickup / print code','模拟取件 / 打印码'],
+ ['Simulate printing →','模拟开始打印 →'],
+ ['Mark as printed & complete ✓','模拟打印完成 ✓'],
+ ['Test payment completed. Pickup code generated.','模拟支付成功，已生成取件码。'],
+ ['Simulated printing started.','已开始模拟打印。'],
+ ['Order marked as printed & complete!','订单已标记为打印完成！'],
+
+ // Wave 1 color & theme elevation strings (#46, #47)
+ ['Carry what you love.','把喜欢带在手边。'],
+ ['Turn your favorite photos into everyday cases and keep every creation in one place.','把相册里的好时光做成每天随身的手机壳，留住你的每一次灵感。'],
+ ['Create another design','新建设计 / 探索 AI 灵感'],
+ ['Upload a favorite photo or try AI Studio styles','上传相册照片，或体验 AI 工作室一键生成'],
+ ['Hand-drawn lines','手绘线条'],
+ ['Warm film light','暖光胶片'],
+ ['Soft 3D sculpt','立体柔光'],
+ ['Artistic finish','艺术笔触'],
+
+ // Editor text chip & 4-corner gizmo strings (#57)
+ ['New line','新建'],
+ ['Add a new text line','新建一行文字'],
+ ['Duplicate layer','复制图层'],
+ ['Duplicate','复制'],
+ ['Drag to scale proportionally','拖拽等比例缩放'],
+
+ // Checkout dock, share modal & account prototype alignment strings
+ ['Launch Deal','首发特惠'],
+ ['Pay & Print','去支付打印'],
+ ['Send code to email','发送验证码到邮箱'],
+ ['Share','分享'],
+ ['Share design','分享设计'],
+ ['Share your design','分享你的设计'],
+ ['Save PNG Poster','保存图片 PNG'],
+ ['Scan QR to share','手机扫码转发好友']
 ];
 const exact=new Map(entries);
 // Whole-message patterns keep prices, counts, dates and saved identifiers intact.
@@ -976,7 +1146,8 @@ const patterns=[
  ['Before: original {0} sample','原图：{0} 样片'],
  ['After: {0} applied to the same {1} sample','效果：同一张 {1} 样片应用 {0}'],
  ['Add {0}','添加 {0}'],
- ['Choose {0}','选择 {0}']
+ ['Choose {0}','选择 {0}'],
+ ['Save {0}','收藏 {0}']
 ];
 const escapePattern=value=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const compiled=patterns.map(([source,target])=>({regex:new RegExp('^'+source.split(/(\{\d+\})/).map(part=>/^\{\d+\}$/.test(part)?'(.+?)':escapePattern(part)).join('')+'$'),target}));
@@ -992,7 +1163,21 @@ function translate(body,depth=0){
  return body;
 }
 export function t(value){const source=String(value);return current==='en-US'?source:source.replace(/^(\s*)([\s\S]*?)(\s*)$/,(_,start,body,end)=>start+translate(body)+end);}
-export function languageControl(){return `<label class="simple-language"><span class="sr-only">Language / 语言</span><select id="language" aria-label="Language / 语言"><option value="en-US" ${current==='en-US'?'selected':''}>English</option><option value="zh-CN" ${current==='zh-CN'?'selected':''}>中文</option></select></label>`;}
+export function languageControl(disabled=false){
+ const zh=current==='zh-CN';
+ const check='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8 3 3 6-6"/></svg>';
+ return `<div class="simple-language v35-language-picker" translate="no">
+ <button id="language" class="v35-language-trigger" type="button" aria-label="${zh?'语言：中文':'Language: English'}" aria-expanded="false" aria-controls="v35-language-panel" ${disabled?'disabled':''}>
+  <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><ellipse cx="10" cy="10" rx="3.2" ry="7.5"/><path d="M2.5 10h15"/></svg>
+  <span>${zh?'中文':'English'}</span>
+  <svg class="v35-language-chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg>
+ </button>
+ <div id="v35-language-panel" class="v35-language-panel" role="group" aria-label="${zh?'选择语言':'Choose a language'}" hidden>
+  <button type="button" data-shell-language="en-US" lang="en" aria-pressed="${!zh}">English${check}</button>
+  <button type="button" data-shell-language="zh-CN" lang="zh-CN" aria-pressed="${zh}">简体中文${check}</button>
+ </div>
+ </div>`;
+}
 const excluded='[translate="no"],.simple-language,.phone-case,.artwork-canvas,[contenteditable],input,textarea,script,style';
 export function localize(root){
  document.documentElement.lang=current;

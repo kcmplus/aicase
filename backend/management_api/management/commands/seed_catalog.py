@@ -28,7 +28,7 @@ class Command(BaseCommand):
             if created:
                 for style in AIStyle.objects.filter(code__in=["anime", "realism", "3d"]):
                     AIExampleResult.objects.create(example=example, style=style, image_path=f"/assets/ai-styles/{prefix}{style.code}.png")
-        PricingPlan.objects.get_or_create(code="standard-print", defaults={"name": "常规打印", "kind": "print", "price": "10.00"})
+        PricingPlan.objects.get_or_create(code="standard-print", defaults={"name": "常规打印", "kind": "print", "price": "12.99"})
         PricingPlan.objects.get_or_create(code="ai-monthly", defaults={"name": "AI Studio 月度订阅", "kind": "ai_monthly", "price": "9.90", "monthly_credits": 20, "trial_credits": 1})
         all_business = Permission.objects.filter(content_type__app_label="management_api")
         catalog_models = ["brand", "phonemodel", "graphic", "designtemplate", "aistyle", "aiexample", "pricingplan"]

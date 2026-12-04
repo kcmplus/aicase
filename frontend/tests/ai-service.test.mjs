@@ -48,7 +48,7 @@ test('result screen shows the actual input and actual generated image',()=>{
  const j=job();const r=response(j);const ready={...mergeLiveRender(j,{...r,status:'ready',result:`/api/v1/store/ai-renders/${r.id}/image/`}),resultPhoto:'data:image/jpeg;base64,BAUG'};
  const html=aiPage(ready,freshMembership());
  assert.ok(html.includes(photo));assert.ok(html.includes(ready.resultPhoto));assert.ok(!html.includes(j.sample.result));
- assert.match(html,/Your AI creation/);assert.match(html,/Use AI image/);assert.match(html,/Generate again/);assert.doesNotMatch(html,/Live photo generation is not connected|Use this sample instead|Simulate render failure/);
+ assert.match(html,/Your AI creation/);assert.match(html,/data-ai-action="apply"/);assert.match(html,/data-ai-action="apply-and-review"/);assert.match(html,/Generate again/);assert.doesNotMatch(html,/Live photo generation is not connected|Use this sample instead|Simulate render failure/);
  const failed=aiPage({...j,status:'failed',errorCode:'credit_balance_exhausted',errorMessage:'private provider diagnostics'},freshMembership(),false,{error:'<script>bad</script>'});assert.match(failed,/&lt;script&gt;/);assert.doesNotMatch(failed,/private provider diagnostics/);
 });
 test('legacy demo records have a path to generate from their original upload',()=>{
@@ -121,12 +121,12 @@ test('prototype result sheet uses the actual image and keeps repeat generation s
  const j={...job(),status:'ready',resultPhoto:photo,payment:'credit_reserved'};
  const html=aiPage(j,freshMembership());
  assert.match(html,/<dialog class="studio-render-dialog"/);
- assert.match(html,/data-ai-photo="after"/);
- assert.match(html,/data-ai-action="retry"/);assert.match(html,/data-ai-action="apply"/);
- assert.doesNotMatch(html,/data-ai-view|studio-case-pane|STYLE REFERENCE/);
+ assert.match(html,/data-a3-pane="compare"/);assert.ok(html.includes(j.resultPhoto));
+ assert.match(html,/data-ai-action="retry"/);assert.match(html,/data-ai-action="apply"/);assert.match(html,/data-ai-action="change-style"/);
+ assert.match(html,/data-a3-view="compare"/);assert.match(html,/data-a3-pane="case"/);assert.doesNotMatch(html,/STYLE REFERENCE/);
  const busy=aiPage(j,freshMembership(),true,{busyAction:'apply',error:'<bad>'});
  assert.match(busy,/data-ai-action="retry" disabled/);assert.match(busy,/data-ai-action="apply" disabled/);
- assert.match(busy,/&lt;bad&gt;/);assert.match(busy,/Applying your look/);
+ assert.match(busy,/&lt;bad&gt;/);assert.match(busy,/Applying…/);
  const loading=aiPage({...j,resultPhoto:null},freshMembership());
  assert.match(loading,/data-ai-photo="original"/);assert.match(loading,/Reload my image/);
  assert.doesNotMatch(loading,/data-ai-action="apply"|data-ai-action="retry"/);

@@ -4,16 +4,26 @@ import {customerRequest,customerPage,startSocialLogin,socialReturnMessage} from 
 import {credits} from '../storefront/ai-membership.js';
 import {aiRequest} from '../storefront/ai-service.js';
 
-test('social sign-in shows only configured providers and pending verification keeps email flow',()=>{
+test('only configured providers can start social sign-in and pending verification keeps email flow',()=>{
  const guest={authenticated:false,signupCredits:8,emailEnabled:true};
- assert.doesNotMatch(customerPage(guest,{}),/data-customer-action="social-/);
- const page=customerPage({...guest,socialProviders:['google','facebook','unknown']},{});
- assert.match(page,/social-google/);assert.match(page,/social-facebook/);assert.doesNotMatch(page,/social-unknown/);
- assert.match(page,/8 <span>AI creations/);
+ const prototype=customerPage(guest,{});
+ assert.match(prototype,/data-oauth-soon="instagram"/);assert.match(prototype,/data-oauth-soon="tiktok"/);
+ assert.doesNotMatch(prototype,/data-customer-action="social-/);
+ const page=customerPage({...guest,socialProviders:['facebook','google','unknown']},{});
+ const providers=Array.from(page.matchAll(/data-customer-action="social-([a-z]+)"/g),match=>match[1]);
+ assert.deepEqual(providers,['google','facebook']);assert.match(page,/8 <span>AI creations/);
+ assert.match(page,/Send code to email/);assert.match(page,/terms\.html/);assert.match(page,/privacy\.html/);
  const pending=customerPage({...guest,socialProviders:['google'],socialPending:{provider:'google',email:'a@example.com'}},{});
- assert.doesNotMatch(pending,/data-customer-action="social-google"/);assert.match(pending,/Verify your email once/);assert.match(pending,/cancel-social/);
+ assert.doesNotMatch(pending,/data-customer-action="social-|data-oauth-soon/);
+ assert.match(pending,/Verify your email once/);assert.match(pending,/cancel-social/);
  const disabled=customerPage({...guest,emailEnabled:false},{});
  assert.match(disabled,/type="submit" disabled/);assert.match(disabled,/Email sign-in is temporarily unavailable/);
+});
+
+test('login shows three case examples and the configured welcome gift',()=>{
+ const page=customerPage({authenticated:false,signupCredits:10},{});
+ assert.equal([...page.matchAll(/<figure class="v35-fan-case/g)].length,3);
+ assert.match(page,/<h2>Carry what you love\.<\/h2>/);assert.match(page,/10 <span>AI creations/);
 });
 
 test('social start protects CSRF, limits return context and rejects non-provider redirects',async()=>{

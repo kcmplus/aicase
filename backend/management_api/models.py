@@ -499,7 +499,7 @@ class CustomerAuthLimit(models.Model):
 
 
 class SMTPConfig(Timestamped):
-    signup_credits = models.PositiveIntegerField(default=1)
+    signup_credits = models.PositiveIntegerField(default=10)
     id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
     enabled = models.BooleanField(default=False)
     host = models.CharField(max_length=253, blank=True)
@@ -591,3 +591,11 @@ class CreditEntry(models.Model):
         default_permissions = ()
         constraints = [models.UniqueConstraint(fields=['account', 'event_key'], name='unique_credit_event'),
                        models.CheckConstraint(condition=models.Q(balance_after=models.F('balance_before') + models.F('amount')), name='credit_balance_matches_delta')]
+
+
+class KioskPhotoTransfer(models.Model):
+    upload_digest = models.CharField(max_length=64, unique=True)
+    receive_digest = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField(db_index=True)
+    photo = models.BinaryField(null=True, editable=False)
+

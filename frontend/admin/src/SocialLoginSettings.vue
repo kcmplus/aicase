@@ -44,5 +44,5 @@ onBeforeRouteLeave(discard);
  </section>
 </template>
 <style scoped>
-.social-settings{margin-top:32px}.social-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.panel{padding:26px;min-width:0}.help{font-size:13px;line-height:1.7;color:#62736b}.help a{color:#196967}.el-checkbox{margin-bottom:18px}h3{display:flex;justify-content:space-between;align-items:center;margin:0 0 22px}.el-alert{margin-bottom:18px}@media(max-width:1000px){.social-settings-grid{grid-template-columns:1fr}}
+.social-settings{margin-top:0}.social-settings .page-heading{margin-bottom:16px}.social-settings h2{font-size:17px;margin:0 0 4px;color:var(--admin-ink)}.social-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.panel{padding:24px;min-width:0}.help{font-size:12px;line-height:1.7;color:var(--admin-secondary)}.help a{color:var(--brand-link)}.el-checkbox{margin-bottom:18px}h3{display:flex;justify-content:space-between;align-items:center;margin:0 0 20px;color:var(--admin-ink)}.el-alert{margin-bottom:18px}@media(max-width:1000px){.social-settings-grid{grid-template-columns:1fr}}
 </style>

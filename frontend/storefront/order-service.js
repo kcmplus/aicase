@@ -47,9 +47,10 @@ export function checkoutBody(draft,{accepted,email='',account,amount,provider='d
   ...(draft.fulfillmentType==='courier'?{delivery_address:draft.deliveryAddress}:{}),
   customer_id:customer?.id||null,...(customer?{}:{customer_email:email}),expected_amount:amount,snapshot:draft.pass};
 }
-export function checkoutEmailField(account){
- if(account?.authenticated&&account.customer)return `<div class="order-email order-email-signed"><span>Order email</span><strong translate="no">${esc(account.customer.email)}</strong><small>Using your signed-in email for support and payment receipts.</small></div>`;
- return '<label class="order-email">Email (optional)<input name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com"><small>Saved with your order for support and payment receipts.</small></label>';
+export function checkoutEmailField(account,lang='en-US'){
+ const zh=lang==='zh-CN';
+ if(account?.authenticated&&account.customer)return `<div class="order-email order-email-signed"><span>${zh?'订单通知邮箱':'Order email'}</span><strong translate="no">${esc(account.customer.email)}</strong><small>${zh?'将使用当前登录邮箱接收订单通知与付款凭据。':'Using your signed-in email for support and payment receipts.'}</small></div>`;
+ return `<label class="order-email">${zh?'联系邮箱（选填）':'Email (optional)'}<input name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com"><small>${zh?'用于接收订单状态通知、售后服务与付款收据。':'Saved with your order for support and payment receipts.'}</small></label>`;
 }
 
 export async function getPaymentConfig(fetcher=fetch,retryOptions,fulfillmentType='pickup'){

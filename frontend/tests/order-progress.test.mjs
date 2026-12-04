@@ -20,6 +20,14 @@ test('stale, test and shipping progress never invent verified printing, and text
  assert.ok(!html.includes('<script>'));assert.ok(!html.includes('<img'));
  assert.ok(html.includes('A &amp; B'));
 });
+test('detail progress uses verified stages without inventing a percentage',()=>{
+ const html=progressPanel({code:'printing',updated_at:'2026-11-26T06:20:00Z',device:{name:'POPOMO 徐汇站',location:'徐汇区'}},{lang:'zh-CN',detail:true});
+ assert.ok(html.includes('order-progress-detail'));
+ assert.ok(html.includes('aria-current="step"'));
+ assert.ok(html.includes('POPOMO 徐汇站'));
+ assert.ok(html.includes('自动更新'));
+ assert.ok(!html.includes('%'));
+});
 test('a lightweight update cannot replace the design or another order',()=>{
  const original={id:'one',pass:{design:'private'},revision:5};
  const updated=mergeOrderProgress(original,{reference:'one',status:'printing',progress:{code:'printed'},snapshot:{design:'wrong'},revision:1});

@@ -11,7 +11,7 @@ export const bundledExamples=[
  ...[['pets','Pets','A little best friend'],['couples','Couples','Better together'],['travel','Travel','Somewhere worth keeping']].map(([id,name,subject])=>({id,name,subject,original:`./assets/ai-styles/${id}-original.png`,origin:`popomo-${id}-v1`,results:Object.fromEntries(['anime','realism','3d'].map(style=>[style,`./assets/ai-styles/${id}-${style}.png`]))})),
 ];
 export const aiStyles=structuredClone(bundledStyles),aiExamples=structuredClone(bundledExamples);
-export let PRINT_PRICE_CENTS=1000,PRINT_PRICE='$10.00',PRINT_AVAILABLE=true;
+export let PRINT_PRICE_CENTS=1299,PRINT_PRICE='$12.99',PRINT_AVAILABLE=true;
 export let AI_MONTHLY_CENTS=990,AI_MONTHLY_PRICE='$9.90',AI_MONTHLY_LIMIT=20,AI_TRIAL_LIMIT=1,AI_AVAILABLE=true;
 export let catalogStatus='demo';
 export let AI_GENERATION_CONNECTED=false;

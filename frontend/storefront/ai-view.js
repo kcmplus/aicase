@@ -2,7 +2,7 @@ import {activeLook,lookBrowserContent} from './ai-look-browser.js';
 import {AI_GENERATION_CONNECTED,AI_PROVIDER} from './runtime-catalog.js';
 import {imageTag} from './image-view.js';
 import {credits,refreshMembership,subscriptionLimit,AI_MONTHLY_PRICE,AI_MONTHLY_LIMIT,AI_TRIAL_LIMIT,AI_AVAILABLE} from './ai-membership.js';
-import {PRINT_PRICE,money} from './simple-pricing.js';
+import {PRINT_PRICE,launchPriceCluster,money} from './simple-pricing.js';
 import {localized,locale,t} from './simple-i18n.js';
 import {aiStyles,jobSample} from './ai-core.js';
 import {esc,icon,phone} from './art.js';
@@ -67,27 +67,110 @@ function previewBoard(job,saved,ui){
  </section>`;
 }
 function generationProgress(job){
- const progress=generationProgressState(job);if(!progress)return '';
+ const zh=locale()==='zh-CN';
+ const progress=job?.mode==='preview'&&['queued','generating'].includes(job.status)
+  ? {value:job.previewProgress??(job.status==='queued'?18:64),phase:job.status==='queued'?'queue':'generate',title:job.status==='queued'?(zh?'正在排队准备':'Waiting for your turn'):(zh?'正在创作专属作品':'Creating your look'),message:zh?'本地预览模式 · 正在模拟 AI 生成进度，即将展示最终效果。':'Local preview · Simulating AI generation before showing your final preview.',estimated:false}
+  : generationProgressState(job);
+ if(!progress)return '';
  const done=progress.phase==='ready',loading=progress.phase==='load';
+ const stageTitle=progress.title==='Waiting for your turn'&&zh?'正在排队准备':progress.title==='Creating your look'&&zh?'正在创作专属作品':progress.title==='Generation complete'&&zh?'生成完成':progress.title;
  return `<section class="studio-generation-meter ${done?'is-complete':''}" data-ai-progress-card aria-labelledby="ai-progress-title">
-  <div class="studio-meter-heading"><div><span class="studio-meter-label">${done?'Generation complete':'Estimated progress'}</span><h2 id="ai-progress-title" data-ai-progress-title>${progress.title}</h2></div><strong class="studio-meter-number" data-ai-progress-value translate="no">${progress.value}%</strong></div>
-  <div class="studio-meter-track" data-ai-progress role="progressbar" aria-label="${esc(t(done?'Generation complete':'Estimated progress'))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress.value}" aria-valuetext="${esc(t(progress.title)+' · '+progress.value+'%')}" aria-describedby="ai-progress-note"><span data-ai-progress-fill style="width:${progress.value}%"></span></div>
-  <ol class="studio-meter-steps"><li class="is-done">${icon('check',11)} <span>Photo received</span></li><li class="${done||loading?'is-done':'is-current'}">${done||loading?icon('check',11):'<i></i>'} <span>Generate</span></li><li class="${done?'is-done':loading?'is-current':''}">${done?icon('check',11):'<i></i>'} <span>Ready for your case</span></li></ol>
+  <div class="studio-meter-heading"><div><span class="studio-meter-label">${done?(zh?'生成完成':'Generation complete'):(zh?'预计进度':'Estimated progress')}</span><h2 id="ai-progress-title" data-ai-progress-title>${esc(stageTitle)}</h2></div><strong class="studio-meter-number" data-ai-progress-value translate="no">${progress.value}%</strong></div>
+  <div class="studio-meter-track" data-ai-progress role="progressbar" aria-label="${esc(t(done?'Generation complete':'Estimated progress'))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress.value}" aria-valuetext="${esc(t(stageTitle)+' · '+progress.value+'%')}" aria-describedby="ai-progress-note"><span data-ai-progress-fill style="width:${progress.value}%"></span></div>
+  <ol class="studio-meter-steps"><li class="is-done">${icon('check',11)} <span>${zh?'已接收原图':'Photo received'}</span></li><li class="${done||loading?'is-done':'is-current'}">${done||loading?icon('check',11):'<i></i>'} <span>${zh?'AI 创作':'Generate'}</span></li><li class="${done?'is-done':loading?'is-current':''}">${done?icon('check',11):'<i></i>'} <span>${zh?'可上壳预览':'Ready for your case'}</span></li></ol>
   <p class="studio-meter-message" data-ai-wait-message role="status" aria-live="polite" aria-atomic="true">${esc(t(progress.message))}</p>
-  <p id="ai-progress-note" class="studio-meter-note">${done?'Preview it before you print.':`<span>${generationEstimate}</span> <span>Progress is estimated; completion is confirmed when your image arrives.</span>`}</p>
+  <p id="ai-progress-note" class="studio-meter-note">${done?(zh?'打印前可先自由预览与微调。':'Preview it before you print.'):`<span>${zh?'预计约几秒钟':generationEstimate}</span> <span>${zh?'进度为实时估算，生成完成后将自动跳转预览。':'Progress is estimated; completion is confirmed when your image arrives.'}</span>`}</p>
  </section>`;
+}
+function hdWallpaperCard(src){
+ const zh=locale()==='zh-CN';
+ return `<aside class="v35-hd-wallpaper-card" aria-label="${zh?'配套高清锁屏壁纸':'Matched HD lockscreen wallpaper'}"><div class="v35-hd-wallpaper-phone"><img src="${esc(src)}" alt="${zh?'高清锁屏壁纸预览':'HD lockscreen wallpaper preview'}" loading="lazy"><span class="v35-hd-wallpaper-clock" aria-hidden="true">09:41</span></div><div class="v35-hd-wallpaper-copy"><p class="v35-kicker">${zh?'配套福利 · 高清壁纸':'BONUS · HD WALLPAPER'}</p><h3>${zh?'同步解锁高清锁屏壁纸':'Matched HD Lockscreen Wallpaper'}</h3><p>${zh?'一键导出 9:19.5 高清锁屏构图，与你的专属手机壳凑成一套。':'Export a crisp 9:19.5 HD lockscreen wallpaper that matches your custom case.'}</p><div class="v35-hd-wallpaper-actions"><button type="button" class="button secondary" data-hd-wallpaper-download="${esc(src)}">${zh?'下载高清壁纸':'Download HD Wallpaper'} ↓</button></div></div></aside>`;
+}
+export function setA3View(root,value){
+ const mode=['case','compare'].includes(value)?value:'case';
+ root?.querySelectorAll('[data-a3-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.a3View===mode)));
+ root?.querySelectorAll('[data-a3-pane]').forEach(pane=>{pane.hidden=pane.dataset.a3Pane!==mode;});
+ return mode;
+}
+const casePreviewAdjusted=(zoom,x,y)=>zoom!==100||x!==50||y!==50;
+export function syncA3CasePreview(root,{zoom=100,x=50,y=50}={}){
+ const z=Math.max(100,Math.min(180,Number.isFinite(Number(zoom))?Number(zoom):100));
+ const px=Math.max(0,Math.min(100,Number.isFinite(Number(x))?Number(x):50));
+ const py=Math.max(0,Math.min(100,Number.isFinite(Number(y))?Number(y):50));
+ const artEl=root?.querySelector('.studio-case-model .case-art');
+ if(artEl){
+  artEl.style.transform=`scale(${z/100})`;
+  const img=artEl.querySelector('img');
+  if(img)img.style.objectPosition=`${px}% ${py}%`;
+ }
+ for(const [key,val] of [['zoom',z],['x',px],['y',py]]){
+  const input=root?.querySelector(`[data-a3-adjust="${key}"]`);
+  if(input&&document.activeElement!==input)input.value=String(Math.round(val));
+  const out=root?.querySelector(`[data-a3-adjust-out="${key}"]`);
+  if(out)out.textContent=`${Math.round(val)}%`;
+ }
+ const reset=root?.querySelector('[data-a3-adjust-reset]');
+ if(reset)reset.hidden=!casePreviewAdjusted(z,px,py);
+ return {caseZoom:z,caseX:px,caseY:py};
 }
 function renderResultDialog(job,saved,busy,ui){
  const ready=job.status==='ready',hasResult=ready&&Boolean(job.resultPhoto),expired=ready&&job.imageExpired&&!hasResult;
- const title=expired?'Your saved image has expired.':hasResult?'Your AI creation':ready?'Loading your image…':'Creating your new look';
+ const zh=locale()==='zh-CN',say=(en,cn)=>zh?cn:en;
+ const title=expired?say('Your saved image has expired.','已保存的图片已过期。'):hasResult?say('Your AI creation','你的 AI 创作结果'):ready?say('Loading your image…','正在加载你的作品…'):say('Creating your new look','AI 正在整图创作');
  const disabled=busy?'disabled':'';
- return `<section class="studio-flow studio-render-flow" data-render-status="${esc(job.status)}"><dialog class="studio-render-dialog" aria-labelledby="studio-render-title">
-  <header class="studio-render-header"><h2 id="studio-render-title" tabindex="-1" autofocus>AI Studio</h2><a href="#choose" class="studio-render-close" aria-label="${esc(t('Close AI Studio'))}">${icon('close',22)}</a></header>
-  <div class="studio-render-body"><h1>${title}</h1><p class="studio-render-style">${esc(localized(saved))} / ${esc(localized(saved,'styleName'))}</p>
-   ${expired?'<div class="studio-render-expired" role="status"><h2>Image retention period ended</h2><p>The saved image has expired. You can create a new look from your original photo.</p></div>':`<button type="button" class="studio-render-image" data-ai-photo="${hasResult?'after':'original'}" aria-label="${esc(t('Enlarge photo'))}">${imageTag(hasResult?job.resultPhoto:job.photo,{alt:hasResult?'Your AI image':'Your original photo',sizes:'(max-width: 760px) 100vw, 650px',loading:'eager'})}</button>`}
-   ${!hasResult&&!expired?generationProgress(job):''}
-   ${hasResult?`<div class="studio-render-actions"><button type="button" class="button studio-render-again" data-ai-action="retry" ${disabled}>Generate again</button><button type="button" class="button studio-render-apply" data-ai-action="apply" ${disabled}>${busy&&ui.busyAction==='apply'?'Applying your look…':'Use AI image'} ${icon('arrow',18)}</button></div>`:expired?`<button type="button" class="button studio-render-apply" data-ai-action="retry" ${disabled}>Create a new look</button>`:job.status==='queued'?`<button type="button" class="text-button studio-render-cancel" data-ai-action="cancel" ${disabled}>Cancel & return generation</button>`:ready?`<button type="button" class="text-button" data-ai-action="refresh" ${disabled}>Reload my image</button>`:''}
-   ${ui.error?`<p class="studio-inline-error" role="alert">${esc(ui.error)}</p>`:''}
+ const viewMode=hasResult&&['case','compare'].includes(ui.mode)?ui.mode:'case';
+ const compare=Math.max(0,Math.min(100,Number.isFinite(Number(ui.compare))?Number(ui.compare):50));
+ const caseZoom=Math.max(100,Math.min(180,Number.isFinite(Number(ui.caseZoom))?Number(ui.caseZoom):100));
+ const caseX=Math.max(0,Math.min(100,Number.isFinite(Number(ui.caseX))?Number(ui.caseX):50));
+ const caseY=Math.max(0,Math.min(100,Number.isFinite(Number(ui.caseY))?Number(ui.caseY):50));
+ let caseDesign=null;
+ if(hasResult){try{caseDesign=makePersonalDesign({source:'photo',photo:job.resultPhoto,effect:'original',intensity:0,zoom:caseZoom,x:caseX,y:caseY,addedArtwork:[]});}catch{caseDesign=null;}}
+ const leftStage=expired
+  ? `<div class="studio-render-expired" role="status"><h2>Image retention period ended</h2><p>The saved image has expired. You can create a new look from your original photo.</p></div>`
+  : hasResult
+   ? `<div class="v35-a3-stage">
+      <div class="v35-a3-view-tabs" role="group" aria-label="${say('Result view','结果视图')}">
+       ${[['case',say('On Case','上壳预览')],['compare',say('Compare','对比')]].map(([v,lbl])=>`<button type="button" data-a3-view="${v}" aria-pressed="${viewMode===v}">${lbl}</button>`).join('')}
+      </div>
+      <div class="v35-a3-pane" data-a3-pane="case" ${viewMode!=='case'?'hidden':''}>
+       <button type="button" class="v35-a3-edit-chip" data-ai-action="apply" ${disabled}>${busy&&ui.busyAction==='apply'?say('Applying…','应用中…'):say('+ Text / stickers','+ 加字/贴纸')}</button>
+       <div class="studio-case-model" title="${say('Drag to adjust · Pinch or scroll to zoom','拖拽调整位置 · 双指或滚轮缩放')}">${caseDesign?phone(caseDesign,job.model).replace(/aria-label="[^"]*"/,`aria-label="${esc(job.model+' · '+t('Phone case preview'))}"`).replace('alt="你上传的设计照片"',`alt="${esc(t('Your AI image'))}"`):imageTag(job.resultPhoto,{alt:'Your AI image',loading:'eager'})}</div>
+       <button type="button" class="v35-a3-reset-link" data-a3-adjust-reset aria-label="${say('Reset case composition','重置构图')}" ${casePreviewAdjusted(caseZoom,caseX,caseY)?'':'hidden'}>${say('Reset','重置')}</button>
+      </div>
+      <div class="v35-a3-pane" data-a3-pane="compare" ${viewMode!=='compare'?'hidden':''}>
+       <div class="studio-compare-image" style="--reveal:${compare}%">${imageTag(job.resultPhoto,{alt:'Your AI result',loading:'eager'})}<div class="studio-compare-original">${imageTag(job.photo,{alt:'Your original photo',loading:'eager'})}</div><span class="studio-compare-divider" aria-hidden="true"><span>↔</span></span><span class="studio-compare-before">${say('Original','原图')}</span><span class="studio-compare-after">${say('AI result','AI 成品')}</span></div>
+       <label class="studio-compare-control" for="ai-compare-range"><span>${say('Drag to compare','拖动对比')}</span><input id="ai-compare-range" type="range" min="0" max="100" value="${compare}" aria-label="Original photo visibility" aria-valuetext="${compare}%" data-ai-compare></label>
+      </div>
+      <p class="v35-a3-gift-note">🎁 ${say('Share to unlock the matching HD wallpaper','分享解锁同款高清壁纸')}</p>
+     </div>`
+   : `<div class="v35-a2-stage">
+      <figure class="v35-a2-orig"><button type="button" class="studio-render-image" data-ai-photo="original" aria-label="${esc(t('Enlarge photo'))}">${imageTag(job.photo,{alt:'Your original photo',sizes:'220px',loading:'eager'})}</button><figcaption>${say('Your photo','你的原图')}</figcaption></figure>
+      <span class="v35-a2-arrow" aria-hidden="true">→</span>
+      <div class="v35-a2-dashed-case"><span class="v35-a2-spinner" aria-hidden="true"></span><strong>${say('Full-image rendering','整图一次出图')}</strong><small>${esc(localized(saved,'styleName'))}</small></div>
+     </div>`;
+ return `<section class="studio-flow studio-render-flow" data-render-status="${esc(job.status)}"><dialog class="studio-render-dialog" data-layout="horizontal" open aria-labelledby="studio-render-title">
+  <header class="studio-render-header"><h2 id="studio-render-title" tabindex="-1" autofocus>${hasResult?say('AI Creation Result','AI 创作结果'):say('AI Studio','AI 工作室')}</h2><a href="#choose" class="studio-render-close" aria-label="${esc(t('Close AI Studio'))}">${icon('close',22)}</a></header>
+  <div class="studio-render-body v35-ai-h-body">
+   <div class="v35-ai-h-left">${leftStage}</div>
+   <div class="v35-ai-h-right">
+    ${hasResult
+     ? `<div class="v35-a3-status-row"><span class="v35-a3-status-pill">✓ ${say('Generation complete','生成完成')}</span><strong>${say('Your AI creation is ready.','你的 AI 创作结果已生成。')}</strong></div>
+     <div class="v35-a3-receipt-card">
+      <div class="v35-a3-receipt-thumbs">${imageTag(job.photo,{alt:'',sizes:'48px'})}<span aria-hidden="true">→</span>${imageTag(job.resultPhoto,{alt:'',sizes:'48px'})}</div>
+      <div class="v35-a3-receipt-meta"><strong>${esc(localized(saved,'styleName'))}</strong><span>${esc(job.model||'')}</span></div>
+           </div>
+     <div class="studio-render-actions v35-a3-actions">
+      <p class="v35-a3-trust">${say('Final product matches the preview','成品与预览一致')}</p>
+           </div>
+     <div class="v35-a3-checkout-bar">${launchPriceCluster({caseMaterial:job.caseMaterial,lang:locale()})}<button type="button" class="button primary full studio-render-order" data-ai-action="apply-and-review" ${disabled}>${busy&&ui.busyAction==='apply-and-review'?say('Opening review…','正在打开确认页…'):say('Confirm order','确认下单')} ${icon('arrow',18)}</button></div><div class="v35-a3-text-links"><button type="button" class="text-button" data-ai-action="retry" ${disabled}>${say('Generate again','重新生成')}</button><span aria-hidden="true">·</span><button type="button" class="text-button" data-ai-action="change-style" ${disabled}>${say('Change style','换个风格')}</button></div>`
+     : `<p class="v35-kicker">${say('✦ AI STUDIO','✦ AI 创作中')}</p>
+     <h1>${title}</h1>
+     <p class="studio-render-style">${esc(localized(saved))} / ${esc(localized(saved,'styleName'))}</p>
+     ${job.model?`<p class="v35-a3-readonly-model">${say('Model','当前机型')}: <strong>${esc(job.model)}</strong></p>`:''}
+     ${!expired?generationProgress(job):''}
+     ${expired?`<button type="button" class="button studio-render-apply" data-ai-action="retry" ${disabled}>Create a new look</button>`:job.status==='queued'?`<button type="button" class="text-button studio-render-cancel" data-ai-action="cancel" ${disabled}>Cancel & return generation</button>`:ready?`<button type="button" class="text-button" data-ai-action="refresh" ${disabled}>Reload my image</button>`:''}`}
+    ${ui.error?`<p class="studio-inline-error" role="alert">${esc(ui.error)}</p>`:''}
+   </div>
   </div></dialog>${photoDialog(job,saved)}</section>`;
 }
 
@@ -101,7 +184,7 @@ export function aiPhonePicker(job,busy,models=[],status='ready'){
 export function aiPage(job,account,busy=false,ui={}){
  if(!job)return `<section class="empty wrap"><p class="eyebrow">AI STUDIO</p><h1>Your photo. A new look.</h1><p>Choose a photo and style, preview the result, then order your print.</p><a class="button primary" href="#choose?source=photo&studio=1">Choose a photo ${icon('arrow',18)}</a><p><a href="#membership">AI Studio · ${planSummary()}</a></p></section>`;
  const saved=jobSample(job),styleName=localized(saved,'styleName'),a=refreshMembership(account),c=credits(a);
- if(job.mode!=='live')return `<section class="flow wrap ai-flow"><a class="back-link" href="#choose?source=photo&studio=1">← Back to your design</a><div class="ai-heading"><p class="eyebrow">AI STUDIO</p><h1>Bring your own photo to life.</h1><p>This saved preview is an old demo sample. Generate a new image from your photo.</p></div><div class="ai-order-card"><div class="ai-upload-receipt">${imageTag(job.photo,{alt:'Your submitted photo',sizes:'100px'})}<h2>${esc(styleName)}</h2></div>${membershipPanel(a)}<button class="button primary full" data-ai-action="retry" ${busy?'disabled':''}>Generate from my photo</button><a class="text-button" href="#choose?source=photo&studio=1">Edit photo or choose another style</a></div></section>`;
+ if(job.mode!=='live'&&job.mode!=='preview')return `<section class="flow wrap ai-flow"><a class="back-link" href="#choose?source=photo&studio=1">← Back to your design</a><div class="ai-heading"><p class="eyebrow">AI STUDIO</p><h1>Bring your own photo to life.</h1><p>This saved preview is an old demo sample. Generate a new image from your photo.</p></div><div class="ai-order-card"><div class="ai-upload-receipt">${imageTag(job.photo,{alt:'Your submitted photo',sizes:'100px'})}<h2>${esc(styleName)}</h2></div>${membershipPanel(a)}<button class="button primary full" data-ai-action="retry" ${busy?'disabled':''}>Generate from my photo</button><a class="text-button" href="#choose?source=photo&studio=1">Edit photo or choose another style</a></div></section>`;
  const pending=job.status==='awaiting_confirmation',active=['queued','generating'].includes(job.status),ready=job.status==='ready',failed=job.status==='failed',cancelled=job.status==='cancelled';
  const [failureTitle,failureDescription]=failureCopy(job),buttonDisabled=busy?'disabled':'';
  const expired=ready&&job.imageExpired&&!job.resultPhoto;

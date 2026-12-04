@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="robots" content="noindex,nofollow">
+ <meta name="referrer" content="no-referrer">
+ <title>Shared design · POPOMO</title>
+ <link rel="stylesheet" href="./simple.css">
+ <link rel="stylesheet" href="./v35-shell.css">
+ <link rel="stylesheet" href="./design-sharing.css">
+</head>
+<body class="v35-shared-page">
+ <main class="v35-shared-wrap">
+  <a class="v35-shared-brand" href="./" aria-label="POPOMO home">POPOM<b>O</b></a>
+  <article class="v35-shared-card" id="shared-case" hidden>
+   <img alt="A custom POPOMO phone case poster" width="1080" height="1350">
+   <div>
+    <h1>Check out my custom case.</h1>
+    <p>Created with POPOMO</p>
+    <div class="v35-sharing-actions">
+     <button class="button primary" type="button" id="shared-send">Share image</button>
+     <a class="button v35-sharing-outline" id="shared-save" download>Save image</a>
+    </div>
+    <p class="v35-sharing-feedback" id="shared-feedback" role="status"></p>
+    <a class="v35-shared-create" href="./?lang=en-US#choose?source=photo&amp;fresh=1">Design your own case</a>
+   </div>
+  </article>
+  <section class="v35-shared-message" id="shared-message">
+   <h1 id="shared-status" role="status">Opening your design…</h1>
+   <p id="shared-unavailable" hidden>This link may have expired or been revoked. Ask the sender for a new link.</p>
+   <a class="v35-shared-create" id="shared-home" href="./" hidden>Visit POPOMO</a>
+  </section>
+ </main>
+ <script type="module">
+  import {posterFilename,sharedPosterUrl,sharePoster} from './design-sharing.js';
+  const card=document.querySelector('#shared-case'),message=document.querySelector('#shared-message');
+  const image=card.querySelector('img'),save=document.querySelector('#shared-save');
+  const feedback=document.querySelector('#shared-feedback');
+  const posterUrl=sharedPosterUrl(new URLSearchParams(location.search).get('design'));
+  let file,url,pending=false;
+  function clearPoster(){
+   if(url)URL.revokeObjectURL(url);
+   file=url=null;
+   image.removeAttribute('src');
+   save.removeAttribute('href');
+   card.hidden=true;
+   feedback.textContent='';
+  }
+  async function refresh(){
+   if(pending)return;
+   pending=true;
+   try{
+    const response=posterUrl&&await fetch(posterUrl,{method:file?'HEAD':'GET',cache:'no-store'});
+    if(!response?.ok||response.headers.get('Content-Type')!=='image/png')throw Error();
+    if(file)return;
+    file=new File([await response.blob()],posterFilename,{type:'image/png'});
+    url=URL.createObjectURL(file);
+    image.src=save.href=url;
+    save.download=posterFilename;
+    message.hidden=true;
+    card.hidden=false;
+   }catch{
+    clearPoster();
+    document.querySelector('#shared-status').textContent='This design is unavailable.';
+    document.querySelector('#shared-unavailable').hidden=false;
+    document.querySelector('#shared-home').hidden=false;
+    message.hidden=false;
+   }finally{pending=false;}
+  }
+  document.querySelector('#shared-send').addEventListener('click',async()=>{
+   feedback.textContent='';
+   if(file&&!await sharePoster(file)&&!card.hidden)feedback.textContent='Save the PNG, then send it from your app.';
+  });
+  window.addEventListener('focus',refresh);
+  window.addEventListener('pageshow',event=>{if(event.persisted)refresh();});
+  window.addEventListener('pagehide',event=>{if(!event.persisted)clearPoster();});
+  refresh();
+ </script>
+</body>
+</html>

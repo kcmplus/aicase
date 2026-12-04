@@ -23,6 +23,7 @@ from management_api.airwallex_payments import AirwallexSettings, AirwallexWebhoo
 from management_api.refunds import AdminRefund
 from management_api.order_stations import OrderStations, public_print_stations
 from management_api.device_info import public_device_info
+from management_api.kiosk_photos import StartKioskPhoto, UploadKioskPhoto, ReceiveKioskPhoto
 from management_api.supplier_orders import OrderTarget, OrderFiles, ConfirmSupplierPrint, SupplierFile, SupplierImage, FulfillmentConfig, RetrySupplierOrder
 from management_api.terminal_orders import RetiredTerminalAPI
 from management_api.direct_terminal import DirectPoll, DirectPreview
@@ -42,6 +43,9 @@ urlpatterns = [
     path('api/v1/debug-terminal/poll/', DirectPoll.as_view()),
     path('api/v1/debug-terminal/orders/<uuid:reference>/preview.png', DirectPreview.as_view()),
     path('api/v1/store/device-info/', public_device_info),
+    path('api/v1/store/kiosk-photos/', StartKioskPhoto.as_view()),
+    path('api/v1/store/kiosk-photos/upload/', UploadKioskPhoto.as_view()),
+    path('api/v1/store/kiosk-photos/receive/', ReceiveKioskPhoto.as_view()),
     path('api/v1/store/phone-models/', views.public_phone_models),
     path('api/v1/admin/inventory/options/', InventoryOptions.as_view()),
     path("api/v1/admin/orders/<int:pk>/refund/", AdminRefund.as_view()),

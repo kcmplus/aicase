@@ -44,12 +44,12 @@ test('legacy unpaid render migrates to credit confirmation without consuming a t
 const pass=()=>createPersonalPass({source:'collection',designId:'bloom',model:'iPhone 16 Pro',effect:'original',intensity:65,zoom:100,x:50,y:50});
 test('print payment confirmation creates immutable snapshot and duplicate confirmation creates no extra order',()=>{
  const p=pass();assert.throws(()=>commitPrintOrder(freshOrders(),p),/Confirm/);
- const r=commitPrintOrder(freshOrders(),p,{accepted:true});p.designId='sunset';assert.equal(r.order.pass.designId,'bloom');assert.equal(r.order.priceCents,1000);
+ const r=commitPrintOrder(freshOrders(),p,{accepted:true});p.designId='sunset';assert.equal(r.order.pass.designId,'bloom');assert.equal(r.order.priceCents,1299);
  assert.equal(Object.keys(commitPrintOrder(r.book,r.order.pass,{accepted:true}).book.orders).length,1);
 });
 test('editing a paid unprinted order replaces QR without charging again; stale codes cannot print',()=>{
  let r=commitPrintOrder(freshOrders(),pass(),{accepted:true});const old=r.order.pass.code,id=r.order.id;
- r=commitPrintOrder(r.book,pass(),{accepted:true,editId:id});assert.equal(r.order.id,id);assert.equal(Object.keys(r.book.orders).length,1);assert.equal(r.order.priceCents,1000);
+ r=commitPrintOrder(r.book,pass(),{accepted:true,editId:id});assert.equal(r.order.id,id);assert.equal(Object.keys(r.book.orders).length,1);assert.equal(r.order.priceCents,1299);
  assert.throws(()=>currentOrder(r.book,old),/replaced/);assert.throws(()=>beginOrderPrint(r.book,old,'DEMO-01'),/replaced/);
 });
 test('printing locks edits and repeat printing, and unavailable machines cannot lock an order',()=>{
