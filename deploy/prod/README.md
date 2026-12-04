@@ -1,4 +1,4 @@
-# Production：手动发布 main
+# Production：通过版本标签发布
 
 生产地址：`https://popomoshop.com`，原地址 `https://popomo.chunpat.cc` 保留访问，服务器 `2.25.179.110`，SSH `root:22`。
 服务器为 Debian 12 / Python 3.11 / PostgreSQL 17；数据库、媒体、密钥均独立于 dev。
@@ -69,21 +69,19 @@ certbot certonly --webroot -w /var/lib/aicase-prod/acme \
 
 ## GitHub 发布
 
-1. 将审核通过的代码合入 `main`。
-2. 打开 **Actions → Prod · manual deploy main → Run workflow**，分支选择 **main**。
-3. 等待检查、构建、备份、迁移、上线和 HTTPS 检查全部成功。
+1. 将审核通过的代码合入 `main`，给候选版本创建并推送版本标签，例如 `v1.2.3`。可以提前准备多个候选版本。
+2. 准备上线时打开 GitHub **Releases → Draft a new release → Choose a tag**，从列表中选中要上线的版本。填写发布说明，保持 **Set as a pre-release** 未勾选，然后点击 **Publish release**。
+3. 在 **Actions → Prod · deploy release tag** 查看所选标签的测试、构建、备份、迁移及生产 HTTPS 检查结果。发布 Release 后，以部署作业成功为上线完成的依据。
 
-合并或推送 `main` **不会自动上线**。面向 main 的 PR 只测试和构建，不接触生产 secrets。
-PR 检查不上传 Actions Artifact；手动发布在通过 `prod` 环境保护后，于同一 runner 测试、构建并通过 SSH 上传已校验的发布包，不依赖 GitHub Artifact 存储配额。
-工作流修改后需对新提交重新发起运行；重跑旧任务仍使用旧版工作流。
-手动选择其他分支会失败；发布前还会检查 main 最新提交，拒绝旧运行覆盖新代码。
-工作流按生产环境串行，服务器同时用文件锁避免手工发布和定时备份冲突。
+生产作业由正式 Release 的 `published` 事件触发。推送标签、保存草稿和发布预发布版本均不会启动部署。选中的标签使用 `v数字.数字.数字` 格式，支持轻量和附注标签。工作流在构建前和上传前核对标签指向，并验证提交属于 `main` 历史，因此可以选择较早的候选版本。首次启用时，从已包含这份生产工作流的提交开始打发布标签。
 
-GitHub **Settings → Environments → prod**：
+首次切换前，在 **Settings → Rules → Rulesets** 启用匹配 `v*.*.*` 的标签规则，限定发布人员创建标签并保护已有版本号。GitHub 从标签指向的提交读取工作流，因此要先落实标签创建权限，再向这些标签开放生产环境。
+
+在 **Settings → Environments → prod** 配置生产发布来源。
 
 | 配置 | 值 |
 | --- | --- |
-| Deployment branches and tags | Selected branches，只有 `main`，不允许 tag |
+| Deployment branches and tags | 选择 Selected branches and tags。切换后只保留类型为 Tag 的 `v*.*.*`，移除原有 Branch 类型的 `main` |
 | Environment secret `SSH_PRIVATE_KEY` | 已授权访问生产主机的 SSH 私钥 |
 | Environment secret `SSH_KNOWN_HOSTS` | 经验证的 `2.25.179.110` SSH 主机密钥 |
 
@@ -166,7 +164,7 @@ cat /opt/aicase-prod/current/VERSION
 nginx -t
 ```
 
-回退通常通过在 main 创建 revert/修复提交后重新手动发布完成。保留的发布目录和备份用于事故恢复；
+回退通常通过在 main 创建 revert/修复提交，为修复版本打标签，再选择该标签发布正式 Release 完成。保留的发布目录和备份用于事故恢复；
 恢复数据库前应先停止写入并保留当前数据，不直接对在线数据库执行覆盖恢复。
 
 
