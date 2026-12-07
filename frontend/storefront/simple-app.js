@@ -1479,12 +1479,12 @@ function providerOrderPage(order){
   orderActionError||paymentError?`<p class="error" role="alert">${esc(orderActionError||paymentError)}</p>`:'',
   passBusy?`<p role="status" aria-live="polite">${say('Processing your request… Please wait.','正在处理，请稍候…')}</p>`:'',
   payDock,
-  view.fulfilled?`<div id="pickup-station-panel">${pickupStationPanel()}</div>`:'',
+  view.fulfilled&&isPickup(order)?`<div id="pickup-station-panel">${pickupStationPanel()}</div>`:'',
   deliveryStatusPanel(order,{lang,busy:passBusy}),
   order.localMock?'':deviceFulfillmentPanel(order)
  ].filter(Boolean).join('');
 
- return `<section class="flow wrap review-flow payment-flow v35-checkout ${view.fulfilled?'payment-fulfilled v35-order-detail':''} ${view.canPay&&(isPickup(order)||order.fulfillmentType==='courier'&&order.shippingQuote?.version===1)?'v35-checkout-design':''}" data-active-order="${esc(order.id)}"><header class="ai-heading v35-od-header">${view.pending||view.fulfilled?`<a class="back-link" href="#orders">← ${say('My orders','我的订单')}</a>`:''}<div class="v35-od-header-row"><div class="checkout-title-row" data-tone="${statusTone}"><h1>${esc(headline)}</h1>${view.canPay||view.fulfilled?`<span class="checkout-status">${esc(statusBadgeText)}</span>`:''}</div>${headerActions}</div>${metaStrip}<p class="v35-od-status-line" role="status">${view.fulfilled?`${statusCaption} · <strong>${esc(detailStatus)}</strong>`:esc(headingMessage)}</p></header>${view.fulfilled?'':progressPanel(order.progress,{lang})}${!view.pending&&!view.fulfilled?`<div id="pickup-station-panel">${pickupStationPanel()}</div>`:''}
+ return `<section class="flow wrap review-flow payment-flow v35-checkout ${view.fulfilled?'payment-fulfilled v35-order-detail':''} ${view.canPay&&(isPickup(order)||order.fulfillmentType==='courier'&&order.shippingQuote?.version===1)?'v35-checkout-design':''}" data-active-order="${esc(order.id)}"><header class="ai-heading v35-od-header">${view.pending||view.fulfilled?`<a class="back-link" href="#orders">← ${say('My orders','我的订单')}</a>`:''}<div class="v35-od-header-row"><div class="checkout-title-row" data-tone="${statusTone}"><h1>${esc(headline)}</h1>${view.canPay||view.fulfilled?`<span class="checkout-status">${esc(statusBadgeText)}</span>`:''}</div>${headerActions}</div>${metaStrip}<p class="v35-od-status-line" role="status">${view.fulfilled?`${statusCaption} · <strong>${esc(detailStatus)}</strong>`:esc(headingMessage)}</p></header>${view.fulfilled?'':progressPanel(order.progress,{lang})}${!view.pending&&!view.fulfilled&&isPickup(order)?`<div id="pickup-station-panel">${pickupStationPanel()}</div>`:''}
  <div class="ai-order-layout v35-od-grid">
   <div class="v35-od-main">
    ${buildOrderStepper()}
@@ -1999,7 +1999,7 @@ app.addEventListener('submit',async event=>{
             const data=existing?await orderRequest(existing.id+'/',{method:'PATCH',body:{quantity:1,accepted,revision:checkoutDraft.revision??existing.revision,snapshot:checkoutDraft.pass}}):await orderRequest('',{method:'POST',body:checkoutBody(checkoutDraft,{accepted,email:String(values.get('email')||''),account:membership,amount,provider:paymentConfig.provider,mode:paymentConfig.mode})});
             order=await rememberOrder(data);
           }catch(err){
-            if(kiosk.active||existing||(!isLocalPreviewHost&&err?.status&&err.status<500&&err.status!==404))throw err;
+            if(kiosk.active||existing||!isLocalPreviewHost||(err?.status&&err.status<500&&err.status!==404))throw err;
             localMockBackend=true;
             order=await createLocalMockOrder(checkoutDraft,{email:String(values.get('email')||''),amount});
             orderBook=await updateDesign('print-orders-v1',book=>{book.orders[order.id]=order;return book;},freshOrders());
@@ -2007,11 +2007,11 @@ app.addEventListener('submit',async event=>{
         }
       }
       if(!existing)orderSuccessTracker.arm(order.id);
-      if(devicePrinting.enabled&&isProviderOrder(order)&&!order.localMock)order=await prepareDeviceOrder(order,stockScope,{save:rememberOrder});
+      if(isPickup(order)&&devicePrinting.enabled&&isProviderOrder(order)&&!order.localMock)order=await prepareDeviceOrder(order,stockScope,{save:rememberOrder});
       state.pass=order.pass;state.job=null;state.editOrderId=null;checkoutDraft=null;await privateWrite('checkout-draft',null);save();
       if(isProviderOrder(order)){paymentOrder=order;go('payment?order='+order.id);if(order.status==='pending'&&!order.localMock){render(true);await openPaymentCheckout(order.id);}}else go('pass');
     }
-    catch(error){if(paymentOrder)paymentError=error.message;if(error.message==='Your sign-in changed. Reload checkout to review your email.'){paymentError=error.message;paymentConfig=null;}notify(error.message);}finally{passBusy=false;render(true);}return;
+    catch(error){if(paymentOrder)paymentError=error.message;if(error.reason==='Your sign-in changed. Reload checkout to review your email.'){paymentError=error.message;paymentConfig=null;}notify(error.message);}finally{passBusy=false;render(true);}return;
   }
   if(event.target.id==='design-form'){
     event.preventDefault();if(passBusy||photoBusy)return;
@@ -2624,13 +2624,15 @@ async function loadCheckoutPaymentConfig(fType,currentNavId,{background=false}={
  }else if(config.status==='fulfilled'&&(config.value?.available||!(typeof isLocalPreviewHost!=='undefined'&&isLocalPreviewHost))){
   paymentConfig=config.value;
   paymentError=account.status==='rejected'?account.reason.message:'';
- }else{
+ }else if(typeof isLocalPreviewHost!=='undefined'&&isLocalPreviewHost&&(!config.reason?.status||config.reason.status>=500||config.reason.status===404)){
   localMockBackend=true;
   const printAmt=(PRINT_PRICE_CENTS/100).toFixed(2),shipAmt='5.00',totalAmt=((PRINT_PRICE_CENTS+500)/100).toFixed(2);
   paymentConfig=fType==='courier'
    ? {provider:'stripe',mode:'test',available:true,fulfillment_type:'courier',quote:{version:1,currency:'USD',print_amount:printAmt,shipping_amount:shipAmt,total_amount:totalAmt},localMock:true}
    : {provider:'stripe',mode:'test',available:true,fulfillment_type:'pickup',localMock:true};
   paymentError='';
+ }else{
+  paymentConfig=null;paymentError=config.reason?.message||t('Payment is unavailable. Please reload and try again.');
  }
 }
 setInterval(async()=>{if(document.hidden||passBusy||photoBusy||aiBusy||canvasExpanded||(stockCatalogStatus==='ready'&&Date.now()-stockRefreshedAt<60000))return;const changed=await refreshStockChoices();if(changed&&(location.hash.startsWith('#choose')||location.hash.startsWith('#design')))render(true);},10000);

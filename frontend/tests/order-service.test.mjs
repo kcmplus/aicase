@@ -222,3 +222,28 @@ test('free courier receipt never instructs the customer to scan or print at a st
  const view=paymentState({mode:'free_test',status:'paid',fulfillmentType:'courier'});
  assert.match(view.message,/No payment was collected/);assert.doesNotMatch(view.message,/station|scan|print/i);assert.equal(view.canPay,false);
 });
+
+test('nested validation responses use friendly localized messages and preserve status', async()=>{
+ const {setLocale}=await import('../storefront/simple-i18n.js');
+ const failure=payload=>orderRequest('',{key:'a'.repeat(64),fetcher:async()=>({ok:false,status:400,json:async()=>payload})});
+ const stock={snapshot:{non_field_errors:['This phone model is out of stock or unavailable. Please choose again.']}};
+ try{
+  setLocale('zh-CN');
+  await assert.rejects(failure(stock),e=>e.status===400&&e.message==='该机型已缺货或暂不可用，请重新选择。');
+  await assert.rejects(failure({detail:JSON.stringify(stock)}),/缺货/);
+  await assert.rejects(failure({delivery_address:{phone:['Ensure this field has at least 6 characters.']}}),/联系电话/);
+  await assert.rejects(failure({detail:'internal-stack-trace'}),e=>e.message==='请检查所填信息后再试。');
+  setLocale('en-US');
+  await assert.rejects(failure(stock),/This phone model is out of stock/);
+ }finally{setLocale('en-US');}
+});
+
+test('admin validation uses Chinese while the customer locale is English',async()=>{
+ const {apiError}=await import('../storefront/api-error.js');
+ const {setLocale}=await import('../storefront/simple-i18n.js');
+ setLocale('en-US');
+ const data={snapshot:{non_field_errors:['This phone model is out of stock or unavailable. Please choose again.']}};
+ assert.match(apiError(data,400,{admin:true}).message,/缺货/);
+ assert.match(apiError(data,400).message,/out of stock/);
+ assert.equal(apiError({detail:'只有快递订单可以登记物流信息。'},400,{admin:true}).message,'只有快递订单可以登记物流信息。');
+});

@@ -8,7 +8,7 @@ from io import BytesIO
 from pathlib import Path
 from django.db.models import Q, Count, F, CharField, Value
 from django.db.models.functions import Cast, Replace
-from .phone_templates import template_for, PHONE_TEMPLATES
+from .phone_templates import bundled_template, template_for, PHONE_TEMPLATES
 from decimal import Decimal
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -135,41 +135,45 @@ class Snapshot(Layout):
         from .models import Device
         from .store_catalog import available_stocks, resolve_stock_template
         supplied_template = data.get('phoneTemplateId', '')
+        courier = self.context.get('fulfillment_type') == 'courier'
         if supplied_template.startswith('supplier-'):
-            stock, template = resolve_stock_template(data['model'], supplied_template)
+            stock, template = resolve_stock_template(data['model'], supplied_template, courier=courier)
             if not stock:
-                raise serializers.ValidationError('This phone model is out of stock or unavailable. Please choose again.')
-            # Freeze server-owned asset paths for historical orders. The client
-            # cannot submit this internal metadata through StrictSerializer.
+                message = ('This phone template is unavailable.' if courier else
+                           'This phone model is out of stock or unavailable. Please choose again.')
+                raise serializers.ValidationError(message)
             from .case_materials import stock_material
             material = stock_material(stock)
             if data.get('caseMaterial') and data['caseMaterial'] != material:
                 raise serializers.ValidationError('The selected case style does not match this product.')
             if material:
                 data['caseMaterial'] = material
+            model = stock.product.phone_model
             data['_template'] = template
-            data['_inventory_item'] = stock.pk
-        elif data.get('caseMaterial'):
-            raise serializers.ValidationError('Select an available template for this case style before checkout.')
-        elif Device.objects.exists() and not available_stocks().filter(product__phone_model__name=data['model']).exists():
-            raise serializers.ValidationError('This phone model is out of stock or unavailable. Please choose again.')
-        if not supplied_template.startswith('supplier-') and not PhoneModel.objects.filter(
-            Q(legacy_index__isnull=False) | Q(code__in=[t['code'] for t in PHONE_TEMPLATES]),
-            name=data['model'], active=True, brand__active=True,
-        ).exists():
-            raise serializers.ValidationError('This phone model is unavailable.')
-        if 'phoneTemplateId' in data and not supplied_template.startswith('supplier-') and not template_for(data['model'], data['phoneTemplateId']):
-            raise serializers.ValidationError('This phone template is unavailable.')
-        template = template_for(data['model'])
-        if template:
-            data.setdefault('phoneTemplateId', template['id'])
+            if not courier:
+                data['_inventory_item'] = stock.pk
+        else:
+            models = PhoneModel.objects.filter(name=data['model'], active=True, brand__active=True)
+            if not courier:
+                if data.get('caseMaterial'):
+                    raise serializers.ValidationError('Select an available template for this case style before checkout.')
+                if Device.objects.exists() and not available_stocks().filter(product__phone_model__name=data['model']).exists():
+                    raise serializers.ValidationError('This phone model is out of stock or unavailable. Please choose again.')
+                models = models.filter(Q(legacy_index__isnull=False) | Q(code__in=[t['code'] for t in PHONE_TEMPLATES]))
+            lookup = bundled_template if courier else template_for
+            template = lookup(data['model'], supplied_template or None)
+            if supplied_template and not template:
+                raise serializers.ValidationError('This phone template is unavailable.')
+            if template:
+                if courier or 'phoneColor' in data:
+                    models = models.filter(code=template['code'])
+                data.setdefault('phoneTemplateId', template['id'])
+            model = models.first()
+            if model is None:
+                raise serializers.ValidationError('This phone model is unavailable.')
         if 'phoneColor' in data:
             from .store_catalog import available_colors
-            color_template = data.get('_template') or template_for(data['model'], data.get('phoneTemplateId'))
-            model = None
-            if color_template:
-                model = stock.product.phone_model if supplied_template.startswith('supplier-') else PhoneModel.objects.filter(
-                    name=data['model'], code=color_template['code']).first()
+            color_template = template
             selection = data['phoneColor']
             color = next((c for c in available_colors(model, color_template)
                           if c['code'] == selection['code'] and (
@@ -289,6 +293,9 @@ def order_data(order, detail=True):
     result['progress'] = order_progress(order)
     result['code'] = order.snapshot.get('code', '')
     if detail:
+        if order.fulfillment_type == 'courier':
+            result['shipping_method'] = order.shipping_method
+            result['tracking_number'] = order.tracking_number
         result['delivery_address'] = order.delivery_address
         result['shipping_quote'] = order.shipping_quote
         result['snapshot'] = order.snapshot
@@ -383,7 +390,7 @@ class StoreOrders(APIView):
             # Later edits must not make a retry overwrite the order snapshot.
             return Response(order_data(existing))
         payload = {**request.data, 'customer_email': customer.email} if customer else request.data
-        serializer = Checkout(data=payload)
+        serializer = Checkout(data=payload, context={'fulfillment_type': payload.get('fulfillment_type', 'pickup')})
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         courier = data['fulfillment_type'] == PrintOrder.Fulfillment.COURIER
@@ -419,7 +426,7 @@ class StoreOrder(StoreOrders):
     @transaction.atomic
     def patch(self, request, reference):
         order = get_object_or_404(PrintOrder.objects.select_for_update(), reference=reference, owner_hash=owner(request))
-        serializer = Revision(data=request.data)
+        serializer = Revision(data=request.data, context={'fulfillment_type': order.fulfillment_type})
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         if order.snapshot.get('quantity', 1) != 1:
