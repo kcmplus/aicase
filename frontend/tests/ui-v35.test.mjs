@@ -1293,3 +1293,31 @@ test('scanned draft selects available material on startup and refresh without ov
  data.models[0].styles[0].available=false;
  await session.controller.refresh();assert.equal(session.controller.state.caseMaterial,'');assert.equal(session.controller.state.phoneTemplateId,undefined);
 });
+
+test('editing courier address keeps checkout submit enabled and non-local payment errors never fabricate localMock',async()=>{
+ const source=await readFile(new URL('../storefront/simple-app.js',import.meta.url),'utf8');
+ const payButton={disabled:false};
+ const statusEl={textContent:''};
+ const form={querySelector:s=>s==='.address-status'?statusEl:null};
+ const context={
+  checkoutDraft:{editId:null,deliveryAddressSaved:true,deliveryAddress:null},
+  FormData:function(){return [['recipient','Alice'],['phone','1234567']];},
+  locale:()=>'zh-CN',
+  document:{querySelector:s=>s==='#print-checkout-form button'?payButton:null},
+  kiosk:{active:false},isLocalPreviewHost:false,localMockBackend:false,navigationId:1,
+  paymentConfig:null,paymentError:'',paymentLoading:false,PRINT_PRICE_CENTS:60,
+  getPaymentConfig:async()=>{throw Error('Payment settings could not be loaded.');},
+  syncAIAccount:async()=>({authenticated:false}),
+  render:()=>{},setInterval:()=>{},fetch:()=>{},
+ };
+ vm.createContext(context);
+ vm.runInContext([appFunction(source,'markCourierAddressChanged'),appFunction(source,'loadCheckoutPaymentConfig')].join('\n'),context);
+ context.markCourierAddressChanged(form);
+ assert.equal(context.checkoutDraft.deliveryAddressSaved,false);
+ assert.equal(payButton.disabled,false);
+ assert.match(statusEl.textContent,/自动保存/);
+ await context.loadCheckoutPaymentConfig('courier',1);
+ assert.equal(context.localMockBackend,false);
+ assert.equal(context.paymentConfig,null);
+ assert.match(context.paymentError,/could not be loaded/);
+});

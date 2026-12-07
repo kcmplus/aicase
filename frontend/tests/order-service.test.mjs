@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {providerOrderRoute,requireDisplayedOrder,orderAccessKey,orderRequest,savedOrder,checkoutBody,checkoutEmailField,getPaymentConfig,stripeCheckoutUrl} from '../storefront/order-service.js';
+import {providerOrderRoute,requireDisplayedOrder,orderAccessKey,orderRequest,savedOrder,checkoutBody,courierDeliveryAddress,checkoutEmailField,getPaymentConfig,stripeCheckoutUrl} from '../storefront/order-service.js';
 import {createPersonalPass} from '../storefront/simple-core.js';
 import {phone} from '../storefront/art.js';
 import {makePersonalDesign} from '../storefront/simple-personalize.js';
@@ -207,6 +207,9 @@ test('courier checkout transmits its saved address and preserves the frozen serv
  const body=checkoutBody(draft,{accepted:true,amount:'14.00',provider:'stripe',mode:'test'});
  assert.deepEqual(body.delivery_address,deliveryAddress);assert.equal(body.expected_amount,'14.00');assert.equal(body.fulfillment_type,'courier');
  assert.equal('delivery_address' in checkoutBody({...draft,fulfillmentType:'pickup'},{accepted:true,amount:'10.00'}),false);
+ const uiAddress={...deliveryAddress,country:'United States',state:'CA',city:'San Francisco',apt:'Apt 2',streetLine:'123 Synthetic Street',id:'addr-1',isDefault:true,updatedAt:12345};
+ assert.deepEqual(courierDeliveryAddress(uiAddress),deliveryAddress);
+ assert.deepEqual(checkoutBody({...draft,deliveryAddress:uiAddress},{accepted:true,amount:'14.00',provider:'stripe',mode:'test'}).delivery_address,deliveryAddress);
  const shippingQuote={version:1,currency:'USD',print_amount:'10.00',shipping_amount:'4.00',total_amount:'14.00'};
  const saved=savedOrder({reference:'courier',snapshot:draft.pass,amount:'14.00',fulfillment_type:'courier',delivery_address:deliveryAddress,shipping_quote:shippingQuote});
  assert.deepEqual(saved.deliveryAddress,deliveryAddress);assert.deepEqual(saved.shippingQuote,shippingQuote);assert.equal(saved.priceCents,1400);
