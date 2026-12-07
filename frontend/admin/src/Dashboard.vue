@@ -36,11 +36,23 @@ const statusItems=computed(()=>[
 
 async function refresh(){
   if(loading.value)return;
+  void refreshTraffic();
   loading.value=true;
   error.value='';
   try{data.value=await api('admin/dashboard/');}
   catch(failure){error.value=failure.message;}
   finally{loading.value=false;}
+}
+const traffic=ref(null);
+const trafficError=ref('');
+const trafficLoading=ref(false);
+async function refreshTraffic(){
+  if(!session.user?.is_superuser||trafficLoading.value)return;
+  trafficLoading.value=true;
+  trafficError.value='';
+  try{traffic.value=await api('admin/dashboard/traffic/');}
+  catch(failure){trafficError.value=failure.message;}
+  finally{trafficLoading.value=false;}
 }
 function formatDate(value){
   const timestamp=new Date(value).getTime();
@@ -66,6 +78,13 @@ onMounted(refresh);
       </div>
     </header>
 
+    <section v-if="session.user?.is_superuser" class="dashboard-card traffic-report" aria-live="polite">
+      <h2>顾客端流量 · 最近 24 小时</h2>
+      <p v-if="trafficError">{{trafficError}}</p>
+      <p v-else-if="traffic?.configured">浏览量 <strong>{{countFormat.format(traffic.page_views)}}</strong>　访问次数 <strong>{{countFormat.format(traffic.visits)}}</strong>　截至 {{formatDate(traffic.as_of)}}</p>
+      <p v-else-if="trafficLoading">正在读取流量…</p>
+      <p v-else>请在后端配置 Cloudflare 账号、站点标识和只读令牌。</p>
+    </section>
     <el-alert v-if="error" :title="error" type="error" show-icon :closable="false"/>
     <el-skeleton v-if="loading&&!data" :rows="5" animated/>
     <template v-if="data">
@@ -165,6 +184,9 @@ onMounted(refresh);
   color: var(--admin-ink);
 }
 .dashboard-greeting, .dashboard-hero-actions { display: flex; align-items: center; gap: 14px; }
+.traffic-report { padding: 16px 20px; }
+.traffic-report h2 { margin: 0; font-size: 16px; }
+.traffic-report p { margin: 8px 0 0; }
 .dashboard-greeting { min-width: 0; }
 .dashboard-hero-icon, .dashboard-tile-icon, .dashboard-shortcut-icon, .dashboard-connection-icon {
   display: grid;
