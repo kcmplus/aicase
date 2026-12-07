@@ -35,6 +35,19 @@ test('order network failures never fabricate a paid result',async()=>{
  await assert.rejects(orderRequest('',{key:'a'.repeat(64),fetcher:async()=>({ok:false,status:409,json:async()=>({detail:'Price changed'})})}),/Price changed/);
  await assert.rejects(orderRequest('',{key:'a'.repeat(64),fetcher:async()=>({json:async()=>{throw Error()}})}),/temporarily unavailable/);
 });
+
+test('orderRequest flattens nested DRF error objects and localizes zh-CN messages',async()=>{
+ const {extractOrderError,localizeOrderError}=await import('../storefront/order-service.js');
+ assert.deepEqual(extractOrderError({code:'validation_error',snapshot:{non_field_errors:['This phone model is out of stock or unavailable. Please choose again.']}}),['This phone model is out of stock or unavailable. Please choose again.']);
+ await assert.rejects(
+  orderRequest('',{key:'a'.repeat(64),fetcher:async()=>({ok:false,status:400,json:async()=>({code:'error',snapshot:{non_field_errors:['This phone model is out of stock or unavailable. Please choose again.']}})})}),
+  err=>err.message==='This phone model is out of stock or unavailable. Please choose again.'&&!err.message.includes('{')&&!err.message.includes('non_field_errors'),
+ );
+ assert.equal(localizeOrderError('This phone model is out of stock or unavailable. Please choose again.','zh-CN'),'当前机型暂无库存或暂不可售，请重新选择。');
+ assert.equal(localizeOrderError('Unsupported delivery address fields.','zh-CN'),'收货地址包含不支持的字段。');
+ assert.equal(localizeOrderError('The order price changed to USD 12.00. Please preview your design again.','zh-CN'),'订单金额已变更为 USD 12.00，请重新预览设计。');
+ assert.equal(localizeOrderError('This phone model is out of stock or unavailable. Please choose again.','en-US'),'This phone model is out of stock or unavailable. Please choose again.');
+});
 test('order writes carry customer session and CSRF while retaining browser ownership',async()=>{
  const calls=[];await orderRequest('example/',{key:'b'.repeat(64),method:'PATCH',body:{revision:1},fetcher:async(url,options)=>{calls.push({url,...options});return {ok:true,json:async()=>({csrfToken:'test-csrf'})}}});
  const [csrf,sent]=calls;assert.equal(csrf.url,'/api/v1/auth/csrf/');assert.equal(csrf.credentials,'same-origin');

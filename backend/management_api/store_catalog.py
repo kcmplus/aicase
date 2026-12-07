@@ -10,13 +10,17 @@ from .models import Device, DeviceProduct, PhoneModel
 from .case_materials import MATERIALS, stock_material
 
 
-def catalog_stocks():
+def published_stocks():
     return DeviceProduct.objects.select_related('product__phone_model__brand', 'device__connection').filter(
-        present=True, active=True, stock__gt=0, device__active=True, device__connection__active=True,
-        product__active=True, product__phone_model__active=True,
-        product__phone_model__brand__active=True, template_imported_url=F('template_url'),
-        template_width__gt=0, template_height__gt=0,
+        product__active=True, product__phone_model__active=True, product__phone_model__brand__active=True,
+        template_imported_url=F('template_url'), template_width__gt=0, template_height__gt=0,
     ).exclude(template_image='').exclude(template_mask='')
+
+
+def catalog_stocks():
+    return published_stocks().filter(
+        present=True, active=True, stock__gt=0, device__active=True, device__connection__active=True,
+    )
 
 
 def available_stocks():
@@ -39,8 +43,9 @@ def stock_template(stock):
             'previewOnly': True, 'inventoryItemId': stock.pk}
 
 
-def resolve_stock_template(model, template_id):
-    for stock in available_stocks().filter(product__phone_model__name=model).order_by('pk'):
+def resolve_stock_template(model, template_id, *, require_stock=True):
+    queryset = available_stocks() if require_stock else published_stocks()
+    for stock in queryset.filter(product__phone_model__name=model).order_by('pk'):
         template = stock_template(stock)
         if template['id'] == template_id:
             return stock, template
@@ -97,10 +102,7 @@ def model_record(model, sources, *, scoped):
 def design_models():
     """Published models and styles can be designed without pickup inventory."""
     models, templates, sources = [], [], {}
-    previews = DeviceProduct.objects.select_related('product__phone_model').filter(
-        product__active=True, product__phone_model__active=True, product__phone_model__brand__active=True,
-        template_imported_url=F('template_url'), template_width__gt=0, template_height__gt=0,
-    ).exclude(template_image='').exclude(template_mask='').order_by('pk')
+    previews = published_stocks().order_by('pk')
     for stock in [*available_stocks().order_by('pk'), *previews]:
         material = stock_material(stock)
         if material:

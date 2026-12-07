@@ -166,6 +166,54 @@ class CourierTests(TestCase):
         self.client.patch(f'/api/v1/admin/orders/{order.pk}/', {'delivery_address': {**ADDRESS, 'street': 'Changed'}, 'amount': '1.00'}, format='json')
         order.refresh_from_db(); self.assertEqual(order.delivery_address, ADDRESS); self.assertEqual(order.amount, Decimal('14.00'))
 
+    def test_courier_allows_zero_stock_or_stale_kiosk_template_while_pickup_requires_stock(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .models import Brand, Device, DeviceProduct, DeviceProviderConnection, PhoneModel, SupplierProduct
+        from .store_catalog import stock_template
+
+        brand, _ = Brand.objects.get_or_create(code='apple', defaults={'name': 'Apple'})
+        model = PhoneModel.objects.create(code='courier-nostock', name='iPhone Courier Only', brand=brand)
+        connection = DeviceProviderConnection.objects.create(name='Courier Vendor', shop_id='352', base_url='https://api.autovendpro.com')
+        device = Device.objects.create(connection=connection, vendor_device_id='790', name='Offline Kiosk', active=False)
+        product = SupplierProduct.objects.create(
+            connection=connection, goods_id='c-1', product_id='c-1', phone_model=model, active=True,
+            specs=[{'spec_name': '版本', 'spec_value': '普通款'}],
+        )
+        dp = DeviceProduct.objects.create(
+            device=device, product=product, stock=0, present=False,
+            observed_at=timezone.now() - timedelta(hours=2),
+            template_url='https://example.com/template.png', template_imported_url='https://example.com/template.png',
+            template_image='a.png', template_mask='b.png', template_width=600, template_height=1200,
+        )
+        snapshot = {**self.payload['snapshot'], 'model': model.name, 'phoneTemplateId': stock_template(dp)['id'], 'caseMaterial': 'standard'}
+
+        pickup = self.client.post('/api/v1/store/orders/', {
+            **self.payload, 'fulfillment_type': 'pickup', 'delivery_address': {}, 'expected_amount': '10.00', 'snapshot': snapshot,
+        }, format='json')
+        self.assertEqual(pickup.status_code, 400, pickup.data)
+
+        courier = self.client.post('/api/v1/store/orders/', {
+            **self.payload, 'request_key': str(uuid.uuid4()), 'snapshot': snapshot,
+        }, format='json')
+        self.assertEqual(courier.status_code, 201, courier.data)
+
+        product.active = False
+        product.save()
+        inactive_product = self.client.post('/api/v1/store/orders/', {
+            **self.payload, 'request_key': str(uuid.uuid4()), 'snapshot': snapshot,
+        }, format='json')
+        self.assertEqual(inactive_product.status_code, 400, inactive_product.data)
+
+        product.active = True
+        product.save()
+        model.active = False
+        model.save()
+        inactive_model = self.client.post('/api/v1/store/orders/', {
+            **self.payload, 'request_key': str(uuid.uuid4()), 'snapshot': snapshot,
+        }, format='json')
+        self.assertEqual(inactive_model.status_code, 400, inactive_model.data)
+
 
 @override_settings(AI_CONFIG_ENCRYPTION_KEY=awx_tests.MASTER)
 class CourierAirwallexTests(TestCase):

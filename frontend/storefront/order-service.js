@@ -10,18 +10,59 @@ export function orderAccessKey(storage=localStorage){
  if(!/^[0-9a-f]{64}$/.test(key||'')){key=crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','');storage.setItem(KEY,key);}
  return key;
 }
+const ORDER_ERROR_ZH={
+ 'Your sign-in could not be checked. Please reload and try again.':'无法验证当前登录状态，请刷新页面后重试。',
+ 'Orders are temporarily unavailable. Your design is saved; please retry.':'订单服务暂时不可用，您的设计已保存，请重试。',
+ 'Could not save your order.':'无法保存订单，请重试。',
+ 'This phone model is out of stock or unavailable. Please choose again.':'当前机型暂无库存或暂不可售，请重新选择。',
+ 'This phone model is unavailable.':'当前机型暂不可用。',
+ 'This phone model does not match the selected template.':'当前机型与所选模板不匹配。',
+ 'This template is incomplete or unavailable.':'当前模板信息不完整或暂不可用。',
+ 'Select an available template for this case style before checkout.':'请在下单前为当前壳体款式选择可用模板。',
+ 'The selected case style does not match this product.':'所选壳体款式与当前商品不匹配。',
+ 'This phone color changed or is unavailable. Please preview your design again.':'手机颜色配置已变更或暂不可用，请重新预览设计。',
+ 'Online payment requires a print price of at least USD 0.50.':'在线支付要求印制金额至少为 0.50 美元。',
+ 'Unsupported delivery address fields.':'收货地址包含不支持的字段。',
+ 'Enter recipient, phone, city/state, and street address for courier delivery.':'请填写完整的收件人、电话、城市/省州和街道地址。',
+ 'Enter a valid delivery phone number.':'请输入有效的收货联系电话。',
+ 'This store only delivers to United States, Canada, United Kingdom, Australia, and Japan.':'目前仅支持配送至美国、加拿大、英国、澳大利亚和日本。',
+ 'Could not calculate shipping for this delivery region.':'暂无法计算该配送地区的运费。',
+ 'Delivery country changed. Confirm shipping before paying.':'配送国家或地区已变更，请确认运费后再支付。',
+ 'Shipping rate expired. Confirm delivery address to refresh shipping.':'运费报价已过期，请确认收货地址以刷新运费。',
+ 'Shipping method is unavailable.':'当前配送方式暂不可用。',
+};
+
+export function extractOrderError(value){
+ if(typeof value==='string')return value.trim()?[value.trim()]:[];
+ if(Array.isArray(value))return value.flatMap(extractOrderError);
+ if(value&&typeof value==='object')return Object.entries(value).filter(([k])=>k!=='code').flatMap(([,v])=>extractOrderError(v));
+ return [];
+}
+
+export function localizeOrderError(message,lang=globalThis.document?.documentElement?.lang||'en-US'){
+ if(lang!=='zh-CN'||typeof message!=='string')return message;
+ if(ORDER_ERROR_ZH[message])return ORDER_ERROR_ZH[message];
+ const priceMatch=message.match(/^The order price changed to (.+?)\. Please preview your design again\.$/);
+ if(priceMatch)return `订单金额已变更为 ${priceMatch[1]}，请重新预览设计。`;
+ return message;
+}
+
 export async function orderRequest(path='',{method='GET',body,fetcher=fetch,key=orderAccessKey()}={}){
  if(body?.snapshot?.phoneColor)body={...body,snapshot:{...body.snapshot,phoneColor:colorSelection(body.snapshot.phoneColor)}};
  const multipart=typeof FormData!=='undefined'&&body instanceof FormData;
  const headers={...(!multipart?{'Content-Type':'application/json'}:{}),'X-Order-Key':key};
  if(!['GET','HEAD'].includes(method)){
   const csrf=await fetcher('/api/v1/auth/csrf/',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(20000)});
-  if(!csrf.ok)throw Error('Your sign-in could not be checked. Please reload and try again.');
+  if(!csrf.ok)throw Error(localizeOrderError('Your sign-in could not be checked. Please reload and try again.'));
   headers['X-CSRFToken']=(await csrf.json()).csrfToken;
  }
  const response=await fetcher('/api/v1/store/orders/'+path,{method,credentials:'same-origin',cache:'no-store',headers,...(body===undefined?{}:{body:multipart?body:JSON.stringify(body)}),signal:AbortSignal.timeout(30000)});
- let data;try{data=await response.json();}catch{throw Error('Orders are temporarily unavailable. Your design is saved; please retry.');}
- if(!response.ok){const error=new Error(typeof data.detail==='string'?data.detail:Object.values(data).flat().map(v=>typeof v==='string'?v:JSON.stringify(v)).join(' ')||'Could not save your order.');error.status=response.status;throw error;}
+ let data;try{data=await response.json();}catch{throw Error(localizeOrderError('Orders are temporarily unavailable. Your design is saved; please retry.'));}
+ if(!response.ok){
+  const parts=typeof data?.detail==='string'?[data.detail]:extractOrderError(data);
+  const msg=parts.map(part=>localizeOrderError(part)).join(' ')||localizeOrderError('Could not save your order.');
+  const error=new Error(msg);error.status=response.status;throw error;
+ }
  return data;
 }
 export function savedOrder(data,previous){
