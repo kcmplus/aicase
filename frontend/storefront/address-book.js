@@ -511,8 +511,16 @@ export function mountAddressCascader(form,{lang='en-US',onChange}={}){
  const listeners=[];
  const bind=(el,ev,fn)=>{el.addEventListener(ev,fn);listeners.push([el,ev,fn]);};
 
- for(const name of Object.keys(combos)){
+  let listPointerDown=false;
+  for(const name of Object.keys(combos)){
   const c=combos[name];
+  const pickOption=e=>{
+   const opt=e.target.closest('[data-combo-opt]');
+   if(!opt||!c.open)return false;
+   const idx=Number(opt.dataset.comboOpt);
+   if(Number.isFinite(idx)&&c.items[idx]){c.select(c.items[idx]);return true;}
+   return false;
+  };
   bind(c.input,'focus',()=>{
    closeAll(name);
    renderList(name,'');
@@ -538,17 +546,20 @@ export function mountAddressCascader(form,{lang='en-US',onChange}={}){
   });
   bind(c.input,'blur',()=>{
    setTimeout(()=>{
+    if(listPointerDown){listPointerDown=false;return;}
     if(!c.open)return;
     closeCombo(name);
     c.onBlur();
-   },120);
+   },180);
   });
   bind(c.list,'mousedown',e=>{
-   const opt=e.target.closest('[data-combo-opt]');
-   if(!opt)return;
+   listPointerDown=true;
    e.preventDefault();
-   const idx=Number(opt.dataset.comboOpt);
-   if(Number.isFinite(idx)&&c.items[idx])c.select(c.items[idx]);
+   pickOption(e);
+  });
+  bind(c.list,'click',e=>{
+   listPointerDown=false;
+   pickOption(e);
   });
  }
 

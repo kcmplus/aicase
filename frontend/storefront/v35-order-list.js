@@ -18,7 +18,7 @@ export function orderListPage({rows=[],loading=false,error='',page=1,hasMore=fal
   const isPendingPay=o.status==='pending'&&!o.refund;
   const isAwaitingScan=printer&&!isPrinted;
   const isDelivery=o.fulfillment_type!=='pickup'&&!o.refund&&o.status!=='cancelled';
-  const test=/^(demo|stripe_test|airwallex_test)$/.test(o.mode||'')?say('Test order · No real charge','测试订单 · 无实际扣款'):'';
+  const test=o.mode==='free_test'?say('No-charge test · No real charge','0 元免付联调 · 无实际扣款'):/^(demo|stripe_test|airwallex_test)$/.test(o.mode||'')?say('Test order · No real charge','测试订单 · 无实际扣款'):'';
   const statusTone=o.refund||o.status==='cancelled'?' is-error':o.status==='pending'?' is-pending':'';
   const scanHint=isAwaitingScan?`<p class="order-scan-hint">${say('Open "My orders" on your phone at the station to scan & print.','到店后请用手机打开「我的订单」，扫码放行打印。')}</p>`:'';
   const etaHint=isDelivery?`<p class="order-eta-hint">${say('Estimated delivery: 3–5 business days','预计 3–5 个工作日送达')}</p>`:'';
