@@ -327,17 +327,17 @@ html:lang(zh-CN) .works-center-hero h1 em {
   color: var(--works-ink);
 }
 
-/* Whisper Blush AI inspiration pill */
+/* Soft Lavender AI inspiration pill */
 .works-center-categories a.is-ai {
-  border-color: rgba(92, 38, 98, 0.14);
-  background: var(--works-blush);
-  color: var(--works-blush-ink);
+  border-color: rgba(96, 43, 135, 0.22);
+  background: var(--works-mist-strong);
+  color: var(--works-plum);
 }
 
 .works-center-categories a.is-ai:hover:not([aria-current]) {
-  background: #F6D9DE;
-  border-color: rgba(92, 38, 98, 0.28);
-  color: var(--works-blush-ink);
+  background: var(--works-lilac);
+  border-color: rgba(96, 43, 135, 0.36);
+  color: var(--works-plum-hover);
 }
 
 /* Active category in obsidian ink */

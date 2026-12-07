@@ -48,30 +48,31 @@ async function makePoster(design,model){
  const sheet=document.createElement('canvas');
  sheet.width=1080;sheet.height=1350;
  const ctx=sheet.getContext('2d'),background=ctx.createLinearGradient(0,0,1080,1350);
- background.addColorStop(0,'#fbf3ff');
- background.addColorStop(.56,'#dcbcf8');
- background.addColorStop(1,'#fbe3ed');
+ background.addColorStop(0,'#F5EEFF');
+ background.addColorStop(.54,'#EAE0FA');
+ background.addColorStop(1,'#F9F6F0');
  ctx.fillStyle=background;ctx.fillRect(0,0,1080,1350);
- ctx.strokeStyle='#fffaffba';ctx.lineWidth=2;
+ ctx.strokeStyle='rgba(255,255,255,0.72)';ctx.lineWidth=2;
  for(const radius of [346,384]){
   ctx.beginPath();ctx.ellipse(540,578,radius,249,-.25,0,2*Math.PI);ctx.stroke();
  }
  ctx.save();ctx.translate(540,576);ctx.rotate(-.14);
- ctx.shadowColor='#3c1d6452';ctx.shadowOffsetX=30;ctx.shadowOffsetY=41;ctx.shadowBlur=55;
+ ctx.shadowColor='rgba(92,38,98,0.28)';ctx.shadowOffsetX=26;ctx.shadowOffsetY=38;ctx.shadowBlur=54;
  const height=790,width=height*phone.width/phone.height;
  ctx.drawImage(phone,-width/2,-height/2,width,height);ctx.restore();
- ctx.font='italic 800 76px "DM Sans",Arial';ctx.fillStyle='#1c1129';
- ctx.fillText('POPOM',64,122);ctx.fillStyle='#9531ec';
+ ctx.font='italic 800 76px "DM Sans",Arial';ctx.fillStyle='#1A0E24';
+ ctx.fillText('POPOM',64,122);ctx.fillStyle='#7C5CFC';
  ctx.fillText('O',64+ctx.measureText('POPOM').width-3,122);
- ctx.font='800 118px "DM Sans",Arial';ctx.fillStyle='#251334';
+ ctx.font='800 118px "DM Sans",Arial';ctx.fillStyle='#1A0E24';
  ctx.fillText('I made',65,1118);ctx.fillText('this case.',65,1229);
- if(model){ctx.font='36px "DM Sans",Arial';ctx.fillStyle='#584468';ctx.fillText(model,71,1290,930);}
+ if(model){ctx.font='36px "DM Sans",Arial';ctx.fillStyle='#5F506D';ctx.fillText(model,71,1290,930);}
  return new Promise((resolve,reject)=>sheet.toBlob(blob=>blob?resolve(blob):reject(Error('PNG export failed.')),'image/png'));
 }
 
-function shareUrl(token){
+function shareUrl(token,lang){
  const url=new URL('./shared-design.html',location.href);
  url.searchParams.set('design',token);
+ if(lang)url.searchParams.set('lang',lang);
  return url.href;
 }
 
@@ -85,7 +86,7 @@ export async function sharePoster(file){
  return true;
 }
 
-export function openDesignShare({design,model,key,lang,opener,check}){
+export function openDesignShare({design,model,key,lang,opener,check=()=>{},onNotify=()=>{}}){
  const zh=lang==='zh-CN',say=(en,cn)=>zh?cn:en;
  const dialog=document.createElement('dialog');
  dialog.className='v35-sharing-dialog';
@@ -115,7 +116,7 @@ export function openDesignShare({design,model,key,lang,opener,check}){
  function showLink(value){
   token=value;confirm.hidden=true;
   create.hidden=Boolean(token);active.hidden=!token;
-  address.value=token?shareUrl(token):'';
+  address.value=token?shareUrl(token,lang):'';
   if(token)active.querySelector('a').href=address.value;
   else active.querySelector('a').removeAttribute('href');
   ready();
@@ -138,19 +139,26 @@ export function openDesignShare({design,model,key,lang,opener,check}){
   finally{publish.disabled=false;}
  });
  find('[data-copy-link]').addEventListener('click',async()=>{
-  try{await navigator.clipboard.writeText(address.value);status.textContent=say('Link copied.','分享链接已复制。');}
-  catch{address.focus();address.select();status.textContent=say('Link selected for copying.','已选中链接，可手动复制。');}
+  try{
+   await navigator.clipboard.writeText(address.value);
+   const msg=say('Link copied.','分享链接已复制。');
+   status.textContent=msg;onNotify(msg);
+  }catch{address.focus();address.select();status.textContent=say('Link selected for copying.','已选中链接，可手动复制。');}
  });
  revoke.addEventListener('click',async()=>{
   revoke.disabled=true;
   try{check();await revokeDesignShare(key);showLink();if(dialog.open)create.focus();
-   status.textContent=say('Link revoked.','分享链接已撤销。');}
+   const msg=say('Link revoked.','分享链接已撤销。');
+   status.textContent=msg;onNotify(msg);}
   catch{fail();}
   finally{revoke.disabled=false;}
  });
+ const closeOnHash=()=>{if(dialog.open)dialog.close();};
+ window.addEventListener('hashchange',closeOnHash);
  dialog.addEventListener('close',()=>{
+  window.removeEventListener('hashchange',closeOnHash);
   if(objectUrl)URL.revokeObjectURL(objectUrl);
-  dialog.remove();if(opener.isConnected)opener.focus({preventScroll:true});
+  dialog.remove();if(opener?.isConnected)opener.focus({preventScroll:true});
  },{once:true});
  document.body.append(dialog);dialog.showModal();
  manageShare('GET',key).then(value=>{if(dialog.open){linkLoaded=true;showLink(value);}})

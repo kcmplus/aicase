@@ -111,6 +111,29 @@ class StoreOrderTests(TestCase):
         for private in ('snapshot','owner_hash','request_key','customer_email','code'):
             self.assertNotIn(private,listed)
         self.assertNotIn('example@example.com',str(list(AuditLog.objects.values())))
+    def test_checkout_saves_frame_and_retries_preserve_the_original_snapshot(self):
+        self.payload['snapshot']['frame'] = 'gold'
+        order = self.create()
+        self.assertEqual(order['snapshot']['frame'], 'gold')
+        self.assertEqual(self.client.get(self.endpoint(order)).data['snapshot']['frame'], 'gold')
+
+        self.payload['snapshot']['frame'] = 'checker'
+        retry = self.client.post('/api/v1/store/orders/', self.payload, format='json')
+        self.assertEqual(retry.status_code, 200, retry.data)
+        self.assertEqual(retry.data['reference'], order['reference'])
+        self.assertEqual(retry.data['snapshot']['frame'], 'gold')
+        self.assertEqual(PrintOrder.objects.count(), 1)
+
+    def test_checkout_rejects_unknown_frames_and_snapshot_fields(self):
+        original = self.payload['snapshot']
+        for fields in ({'frame': 'unknown'}, {'_inventory_item': 1}):
+            with self.subTest(fields=fields):
+                self.payload['snapshot'] = {**original, **fields}
+                response = self.client.post('/api/v1/store/orders/', self.payload, format='json')
+                self.assertEqual(response.status_code, 400, response.data)
+                self.assertIn('snapshot', response.data)
+        self.assertFalse(PrintOrder.objects.exists())
+
     def test_order_list_reports_refund_status_consistently_with_detail(self):
         from .models import PrintRefund
         order = self.create()

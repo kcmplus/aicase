@@ -8,12 +8,23 @@ from django.db import transaction
 from management_api.models import AIExample, AIExampleResult, AIStyle, AuditLog, PhoneModel
 
 
+LEGACY_STYLE_CODES = ("anime", "realism", "3d", "gouache", "scrapbook", "watercolor")
+LEGACY_EXAMPLE_CODES = ("portrait", "pets", "couples", "travel", "pet-gouache", "couple-scrapbook", "lake-watercolor")
+
+
 class Command(BaseCommand):
-    help = "Add eight image-tested English styles distilled from the supplied phone-case reference boards."
+    help = "Add the fourteen image-tested English styles distilled from the supplied phone-case reference boards."
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--replace-legacy",
+            action="store_true",
+            help="Deactivate legacy default/recipe styles and examples so only the latest 14 styles remain active.",
+        )
 
     @transaction.atomic
     def handle(self, *args, **options):
-        data = json.loads((Path(__file__).resolve().parents[2] / "seed/ai-style-pack.json").read_text())
+        data = json.loads((Path(__file__).resolve().parents[2] / "seed/ai-style-pack.json").read_text(encoding="utf-8"))
         storefront = settings.BASE_DIR.parent / "frontend/storefront"
         # Do not publish incomplete cases if assets were omitted from a checkout.
         for case in data["cases"]:
@@ -52,6 +63,11 @@ class Command(BaseCommand):
                 summary="新增参考图提炼案例及英文提示词：" + example.name,
             )
             case_count += 1
+        retired_msg = ""
+        if options.get("replace_legacy"):
+            retired_styles = AIStyle.objects.filter(code__in=LEGACY_STYLE_CODES, active=True).update(active=False)
+            retired_examples = AIExample.objects.filter(code__in=LEGACY_EXAMPLE_CODES, active=True).update(active=False)
+            retired_msg = f" Retired {retired_styles} legacy styles and {retired_examples} legacy examples."
         self.stdout.write(self.style.SUCCESS(
-            f"AI style pack: {style_count} new styles; {case_count} new cases. Existing edits, results and visibility preserved."
+            f"AI style pack: {style_count} new styles; {case_count} new cases.{retired_msg} Existing edits, results and visibility preserved."
         ))

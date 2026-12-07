@@ -448,17 +448,26 @@ body[data-v35-route]:not(.v35-home-page) {
   font-weight: 600;
   white-space: nowrap;
   box-shadow: 0 2px 8px rgba(24, 7, 26, 0.04);
-  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  transition: background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .v35-account.is-auth {
-  width: 38px;
+  width: auto;
   height: 38px;
-  padding: 0;
-  border-radius: 50%;
+  padding: 0 14px 0 6px;
+  gap: 8px;
+  border-radius: 999px;
+  max-width: 170px;
 }
 .v35-account:hover {
   background: var(--popomo-surface);
   border-color: var(--popomo-teal);
+  color: var(--popomo-teal-deep);
+  box-shadow: 0 4px 12px rgba(96, 43, 135, 0.1);
+}
+.v35-account[aria-current="page"],
+.v35-account.is-auth[aria-current="page"] {
+  background: #F4EEFA;
+  border-color: rgba(96, 43, 135, 0.34);
   color: var(--popomo-teal-deep);
 }
 .v35-account svg,
@@ -468,27 +477,121 @@ body[data-v35-route]:not(.v35-home-page) {
 }
 .v35-account-avatar {
   display: block;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
+  flex: none;
   border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(96, 43, 135, 0.14);
+}
+.v35-account-menu {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.v35-account-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  min-width: 176px;
+  padding: 6px;
+  border-radius: 16px;
+  border: 1px solid var(--popomo-border);
+  background: var(--popomo-surface);
+  box-shadow: var(--popomo-shadow-md);
+  display: grid;
+  gap: 2px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1), transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.16s;
+}
+.v35-account-menu::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 10px;
+}
+.v35-account-menu:hover .v35-account-dropdown,
+.v35-account-menu:focus-within .v35-account-dropdown {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+.v35-account-dropdown a,
+.v35-account-dropdown button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--popomo-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.v35-account-dropdown a:hover,
+.v35-account-dropdown button:hover {
+  background: #F4EEFA;
+  color: var(--popomo-teal-deep);
+}
+.v35-account-dropdown a[aria-current="page"] {
+  background: #FAF5FE;
+  color: var(--popomo-teal-deep);
+  font-weight: 700;
+}
+.v35-account-dropdown hr {
+  border: 0;
+  border-top: 1px solid var(--popomo-border);
+  margin: 4px 6px;
+}
+.v35-account-dropdown .v35-account-dropdown-signout:hover {
+  background: #FFF1F4;
+  color: #9F1239;
+}
+@media (max-width: 950px) {
+  .v35-account-menu { margin-left: auto; }
+  .v35-account-dropdown { display: none; }
+}
+.v35-account-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 108px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 .v35-contact {
-  background: var(--popomo-ink);
-  color: var(--popomo-white);
-  border: 1px solid transparent;
+  background: transparent;
+  color: var(--popomo-ink-muted, #5A4B60);
+  border: 1px solid rgba(96, 43, 135, 0.18);
   border-radius: var(--popomo-radius-pill);
-  padding: 8px 18px;
+  padding: 7px 16px;
   min-height: 36px;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   white-space: nowrap;
-  box-shadow: var(--popomo-shadow-sm);
-  transition: transform 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+  box-shadow: none;
+  transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 .v35-contact:hover {
-  background: var(--popomo-teal-dark);
+  background: rgba(96, 43, 135, 0.06);
+  border-color: rgba(96, 43, 135, 0.32);
+  color: var(--popomo-teal-deep, #522059);
   transform: translateY(-1px);
-  box-shadow: var(--popomo-shadow-md);
+  box-shadow: none;
 }
 .v35-menu-button {
   display: none;
@@ -822,6 +925,13 @@ body:has(.v35-teal-subhero):has(.catalog-warning) .v35-header {
   background: var(--popomo-teal-soft);
   border-color: var(--popomo-teal-deep);
 }
+.v35-v4-deal {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--popomo-ink-muted, #6B5C72);
+  letter-spacing: 0.01em;
+}
 
 /* 5-Phone Champagne-Titanium Fan Arc & Satin Cream Horizon */
 .v35-v4-fan-stage {
@@ -843,6 +953,9 @@ body:has(.v35-teal-subhero):has(.catalog-warning) .v35-header {
   margin-bottom: -48px;
 }
 .v35-v4-fan-item {
+  display: block;
+  text-decoration: none;
+  cursor: pointer;
   position: relative;
   margin: 0 -18px;
   transition: transform 0.24s ease;
@@ -987,9 +1100,21 @@ body:has(.v35-teal-subhero):has(.catalog-warning) .v35-header {
   gap: 56px;
   width: 100%;
   max-width: none;
-  padding: 44px max(48px, calc((100vw - var(--popomo-max-width)) / 2)) 76px;
+  padding: 28px max(48px, calc((100vw - var(--popomo-max-width)) / 2)) 44px;
   background: var(--popomo-cream);
   align-items: center;
+}
+:is(:lang(zh), html[lang="zh-CN"]) .v35-hero h1 em,
+:is(:lang(zh), html[lang="zh-CN"]) .v35-studio h2 em,
+:is(:lang(zh), html[lang="zh-CN"]) .v35-ai h2 em {
+  font-family: inherit;
+  font-style: normal;
+  font-weight: inherit;
+  background: linear-gradient(135deg, #652A6E 0%, #8A3F97 52%, #522059 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
 }
 .v35-studio h2 {
   font-size: clamp(34px, 3.8vw, 50px);
@@ -2146,6 +2271,34 @@ html:lang(zh-CN) .v35-company-info [lang="zh-CN"] {
   border-color: var(--popomo-teal);
   color: var(--popomo-teal-deep);
 }
+.v35-model-search {
+  padding: 12px 24px 0;
+  flex: none;
+}
+.v35-model-search input {
+  width: 100%;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--popomo-border);
+  border-radius: 12px;
+  background: var(--popomo-surface);
+  color: var(--popomo-ink);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.v35-model-search input:focus {
+  border-color: var(--popomo-teal);
+  box-shadow: 0 0 0 3px rgba(0, 168, 150, 0.14);
+}
+.v35-model-search-empty {
+  grid-column: 1 / -1;
+  margin: 12px 0;
+  text-align: center;
+  color: var(--popomo-muted, #6e5f74);
+  font-size: 14px;
+}
 .v35-home-phone-body,
 .v35-model-body {
   padding: 22px 24px;
@@ -2481,6 +2634,9 @@ html:lang(zh-CN) .v35-company-info [lang="zh-CN"] {
   .v35-wordmark { font-size: 24px; letter-spacing: -1.3px; }
   .v35-wordmark sup { font-size: 8px; top: -10px; }
   .v35-account { height: 34px; padding: 0 14px; font-size: 13px; }
+  .v35-account.is-auth { height: 34px; padding: 0 10px 0 5px; gap: 6px; max-width: 132px; }
+  .v35-account-avatar { width: 24px; height: 24px; }
+  .v35-account-name { max-width: 72px; font-size: 12.5px; }
   .v35-home-page #main { margin-top: 0; }
   .v35-home-page:has(.catalog-warning) .v35-header { top: 0; }
   .v35-home-page .catalog-warning { padding: 70px 16px 12px; font-size: 13px; }
@@ -2497,7 +2653,7 @@ html:lang(zh-CN) .v35-company-info [lang="zh-CN"] {
   .v35-v4-fan { transform: scale(0.7); transform-origin: bottom center; margin-bottom: -26px; }
   .v35-v4-horizon { height: 48px; }
 
-  .v35-studio { display: block; padding: 28px 20px 48px; }
+  .v35-studio { display: block; padding: 20px 20px 32px; }
   .v35-studio h2 { font-size: 30px; line-height: 1.18; }
   .v35-studio-body { display: block; margin-top: 16px; }
   .v35-studio > div > p:not(.v35-kicker) { font-size: 15px; line-height: 1.75; margin-bottom: 18px; max-width: none; }
@@ -2570,6 +2726,8 @@ html:lang(zh-CN) .v35-company-info [lang="zh-CN"] {
 }
 
 @media (max-width: 360px) {
+  .v35-account.is-auth { width: 34px; height: 34px; padding: 0; gap: 0; border-radius: 50%; }
+  .v35-account-name { display: none; }
   .v35-home .v35-entries .v35-entry { font-size: 12px; padding: 8px 12px; gap: 5px; }
   .v35-home .v35-entries .v35-entry svg { width: 13px; height: 13px; }
   .v35-v4-fan { transform: scale(0.62); }

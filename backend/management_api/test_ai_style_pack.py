@@ -17,24 +17,31 @@ class AIStylePackTests(TestCase):
         call_command("seed_catalog", stdout=StringIO())
         call_command("seed_ai_recipes", stdout=StringIO())
 
-    def test_import_keeps_four_originals_and_does_not_publish_prompts(self):
+    def test_import_keeps_eight_originals_and_does_not_publish_prompts(self):
         call_command("seed_ai_style_pack", stdout=StringIO())
-        self.assertEqual(AIStyle.objects.count(), 14)
-        self.assertEqual(AIExample.objects.count(), 15)
-        self.assertEqual(AIExampleResult.objects.count(), 23)
+        self.assertEqual(AIStyle.objects.count(), 20)
+        self.assertEqual(AIExample.objects.count(), 21)
+        self.assertEqual(AIExampleResult.objects.count(), 29)
         public = APIClient().get("/api/v1/catalog/").json()
-        self.assertEqual(len({row["original_path"] for row in public["ai_examples"]}), 4)
+        self.assertEqual(len({row["original_path"] for row in public["ai_examples"]}), 8)
         for row in public["ai_examples"]:
             self.assertNotIn("prompt", row)
             for result in row["results"]:
                 self.assertEqual(set(result), {"style_code", "image_path"})
-        pack = json.loads((Path(__file__).parent / "seed/ai-style-pack.json").read_text())
+        pack = json.loads((Path(__file__).parent / "seed/ai-style-pack.json").read_text(encoding="utf-8"))
         for item in pack["cases"]:
             result = AIExample.objects.get(code=item["code"]).results.get()
             self.assertEqual(result.prompt, item["prompt"])
             self.assertEqual(result.image_path, item["image_path"])
             self.assertNotIn(item["prompt"], str(public))
         self.assertFalse(PhoneModel.objects.get(code="model-3").print_ready)
+
+    def test_replace_legacy_keeps_only_fourteen_latest_styles_active(self):
+        call_command("seed_ai_style_pack", replace_legacy=True, stdout=StringIO())
+        public = APIClient().get("/api/v1/catalog/").json()
+        self.assertEqual(len(public["ai_styles"]), 14)
+        self.assertEqual(len(public["ai_examples"]), 14)
+        self.assertEqual({row["code"] for row in public["ai_styles"]} & {"anime", "realism", "3d", "gouache", "scrapbook", "watercolor"}, set())
 
     def test_repeat_import_preserves_customization_cleared_prompts_and_deleted_results(self):
         call_command("seed_ai_style_pack", stdout=StringIO())
@@ -59,8 +66,8 @@ class AIStylePackTests(TestCase):
         self.assertEqual((case.name, case.active, case.revision), ("Managed case", False, 4))
         self.assertFalse(case.results.exists())
         self.assertEqual(cleared.prompt, "")
-        self.assertEqual(AIExample.objects.count(), 15)
-        self.assertEqual(AIExampleResult.objects.count(), 22)
+        self.assertEqual(AIExample.objects.count(), 21)
+        self.assertEqual(AIExampleResult.objects.count(), 28)
 
     def test_missing_images_prevent_partial_import(self):
         with patch("management_api.management.commands.seed_ai_style_pack.Path.is_file", return_value=False):

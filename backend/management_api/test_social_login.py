@@ -156,6 +156,8 @@ class SocialLoginTests(TestCase):
         self.client.delete('/api/v1/store/customer/');state,_=self.start('facebook')
         response,_=self.callback(state,'facebook',identity=fb)
         self.assertIn('social=success',response.url);self.assertEqual(self.client.get('/api/v1/store/customer/').data['customer']['email'],email)
+        self.assertEqual(self.client.get('/api/v1/store/customer/').data['customer']['linkedProviders'],['facebook'])
+        self.assertEqual(self.client.get('/api/v1/store/ai-account/').data['customer']['linkedProviders'],['facebook'])
 
     def test_external_google_email_uses_verification_and_missing_email_is_supported(self):
         state,_=self.start();response,_=self.callback(state,identity={**self.identity,'trusted':False,'email':''})

@@ -216,7 +216,7 @@ body:has(.look-browser[open]){overflow:hidden}
 .look-divider>span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#FFFFFF;border:1.5px solid var(--popomo-teal,#602B87);color:var(--popomo-teal-deep,#522059);font-size:15px;font-weight:700;box-shadow:0 4px 12px rgba(24,7,26,.16)}
 .look-comparison .look-wipe{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y;z-index:3}
 .look-comparison:has(.look-wipe:focus-visible){outline:3px solid var(--popomo-teal,#602B87);outline-offset:2px}
-.look-comparison[data-look-view=effect] :is(.look-before,.look-before-label,.look-divider){display:none}
+.look-comparison[data-look-view=effect] :is(.look-before,.look-before-label,.look-after-label,.look-divider){display:none}
 .look-load-note{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;padding:20px;background:var(--popomo-surface-soft,#FAF8FD);color:var(--popomo-ink-muted,#5E4D6B);font-size:13px;font-weight:600;text-align:center;z-index:4}
 .look-preview-note{font-size:12px;line-height:1.5;color:var(--popomo-ink-muted,#5E4D6B);margin:10px 0 0;text-align:center}
 
@@ -327,16 +327,25 @@ body:has(.look-browser[open]){overflow:hidden}
  min-height:clamp(500px,calc(100svh - 245px),580px);
 }
 .v35-ai-inline-stage{
+ position:relative;
  display:flex;
  flex-direction:column;
- justify-content:space-between;
- gap:14px;
- padding:18px 24px 16px;
+ justify-content:center;
+ align-items:center;
+ gap:10px;
+ padding:46px 28px 28px;
  background:radial-gradient(rgba(96,43,135,.14) 1.2px,transparent 1.2px) 0 0 / 16px 16px,var(--popomo-surface-soft,#FAF8FD);
  border-right:1px solid var(--popomo-border,#E6DDF0);
  min-width:0;
+ height:100%;
+ overflow:hidden;
 }
 .v35-ai-stage-head{
+ position:absolute;
+ top:10px;
+ left:16px;
+ right:16px;
+ z-index:4;
  display:flex;
  align-items:center;
  justify-content:space-between;
@@ -432,13 +441,12 @@ body:has(.look-browser[open]){overflow:hidden}
 .v35-ai-case-shell{
  position:relative;
  flex:0 0 auto;
- height:clamp(340px,49svh,470px);
- aspect-ratio:300 / 610;
- padding:5px;
- border-radius:42px;
- background:linear-gradient(145deg,#FFFFFF 0%,#EBE4D8 100%);
- border:1px solid rgba(24,7,26,.14);
- box-shadow:0 22px 46px rgba(24,7,26,.16),0 4px 12px rgba(24,7,26,.08),inset 0 1px 1px rgba(255,255,255,.9);
+ height:var(--v35-stage-case-height,clamp(410px,calc(100dvh - 315px),660px));
+ max-height:100%;
+ width:auto;
+ aspect-ratio:300 / 570;
+ padding:0;
+ container-type:normal;
 }
 .v35-ai-case-shell .look-comparison{
  position:relative;
@@ -446,9 +454,15 @@ body:has(.look-browser[open]){overflow:hidden}
  height:100%;
  max-width:none;
  border:0;
- border-radius:37px;
+ border-radius:0;
  background:#22162A;
- box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);
+ box-shadow:none;
+}
+.v35-ai-case-shell .look-wipe,
+.v35-ai-case-shell .look-divider,
+.v35-ai-case-shell .look-before-label,
+.v35-ai-case-shell .look-after-label{
+ z-index:7;
 }
 .v35-ai-case-shell .look-comparison>img,
 .v35-ai-case-shell .look-before img{
@@ -497,7 +511,12 @@ body:has(.look-browser[open]){overflow:hidden}
  padding:3px 9px;
 }
 .v35-ai-inline-stage .look-preview-note{
+ position:absolute;
+ bottom:8px;
+ left:16px;
+ right:16px;
  margin:0;
+ text-align:center;
  font-size:12px;
  color:var(--popomo-ink-muted,#5E4D6B);
 }
@@ -793,7 +812,8 @@ body:has(.look-browser[open]){overflow:hidden}
   max-height:clamp(500px,calc(100dvh - 220px),860px);
  }
  .v35-ai-case-shell{
-  height:clamp(340px,calc(100dvh - 375px),540px);
+  height:var(--v35-stage-case-height,clamp(410px,calc(100dvh - 315px),660px));
+  width:auto;
  }
 }
 
@@ -809,15 +829,16 @@ body:has(.look-browser[open]){overflow:hidden}
   border-bottom:1px solid var(--popomo-border,#E6DDF0);
   padding:12px 16px;
   gap:10px;
+  height:auto;
+  overflow:visible;
  }
+ .v35-ai-stage-head{position:static;width:100%}
  .v35-ai-inline-stage .look-preview-note{display:none}
  .v35-ai-case-shell{
-  height:clamp(250px,35dvh,350px);
+  height:var(--v35-stage-case-height,clamp(320px,44dvh,440px));
   width:auto;
-  aspect-ratio:300 / 610;
-  border-radius:32px;
  }
- .v35-ai-case-shell .look-comparison{height:100%;width:100%;aspect-ratio:auto;border-radius:28px}
+ .v35-ai-case-shell .look-comparison{height:100%;width:100%;aspect-ratio:auto;border-radius:0}
  .v35-ai-user-thumb{flex:0 0 92px;padding:6px;border-radius:12px}
  .v35-ai-stage-arrow{font-size:11.5px;padding:4px 8px}
  .v35-ai-inline-panel{max-height:none}
@@ -833,8 +854,8 @@ body:has(.look-browser[open]){overflow:hidden}
 @media(max-width:767px){
  .v35-ai-inline-stage{padding:10px 12px}
  .v35-ai-stage-pair{gap:10px}
- .v35-ai-case-shell{height:clamp(230px,33dvh,300px);width:auto;aspect-ratio:300 / 610;border-radius:28px;padding:4px}
- .v35-ai-case-shell .look-comparison{height:100%;width:100%;aspect-ratio:auto;border-radius:24px}
+ .v35-ai-case-shell{height:var(--v35-stage-case-height,clamp(260px,36dvh,330px));width:auto;padding:0}
+ .v35-ai-case-shell .look-comparison{height:100%;width:100%;aspect-ratio:auto;border-radius:0}
  .v35-ai-case-camera{top:10px;left:10px;border-radius:16px}
  .v35-ai-user-thumb{flex:0 0 74px;padding:5px}
  .v35-ai-user-thumb figcaption{font-size:10px}
@@ -1106,6 +1127,12 @@ body:has(.v35-ai-gallery-dialog[open]){overflow:hidden}
 .v35-ai-gallery-card[data-style-tone="anime"] .v35-look-style-tag{background:rgba(92,38,98,.9)}
 .v35-ai-gallery-card[data-style-tone="cinema"] .v35-look-style-tag{background:rgba(58,42,66,.9)}
 .v35-ai-gallery-card[data-style-tone="3d"] .v35-look-style-tag{background:rgba(196,125,24,.92)}
+.v35-ai-gallery-card[data-style-tone="collage"] .v35-look-style-tag,
+.v35-ai-style-grid .look-thumb[data-style-tone="collage"] .v35-look-style-tag{background:rgba(202,44,116,.92)}
+.v35-ai-gallery-card[data-style-tone="story"] .v35-look-style-tag,
+.v35-ai-style-grid .look-thumb[data-style-tone="story"] .v35-look-style-tag{background:rgba(20,111,113,.92)}
+.v35-ai-gallery-card[data-style-tone="craft"] .v35-look-style-tag,
+.v35-ai-style-grid .look-thumb[data-style-tone="craft"] .v35-look-style-tag{background:rgba(96,43,135,.92)}
 .v35-ai-gallery-meta{
  display:flex;
  flex-direction:column;

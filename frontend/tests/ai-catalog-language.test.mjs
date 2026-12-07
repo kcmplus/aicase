@@ -5,7 +5,8 @@ import {applyCatalog} from '../storefront/runtime-catalog.js';
 import {aiGroups} from '../storefront/ai-examples.js';
 import {groupAIExamples} from '../storefront/ai-example-groups.js';
 import {stylePanel} from '../storefront/ai-view.js';
-import {activeLook,lookBrowserContent} from '../storefront/ai-look-browser.js';
+import {activeLook,lookBrowserContent,aiStyleGalleryContent} from '../storefront/ai-look-browser.js';
+import {bundledStyles,bundledExamples} from '../storefront/runtime-catalog.js';
 import {locale,setLocale,t,localized} from '../storefront/simple-i18n.js';
 import {composePrompt,promptTemplates} from '../admin/src/prompt-templates.js';
 
@@ -45,8 +46,8 @@ test('admin grouping preserves all editable records, including inactive and empt
 });
 test('the additional style pack has matching reusable English templates and complete case recipes',async()=>{
  const pack=JSON.parse(await readFile(new URL('../../backend/management_api/seed/ai-style-pack.json',import.meta.url),'utf8'));
- assert.equal(pack.styles.length,8);assert.equal(pack.cases.length,8);
- assert.equal(new Set(pack.styles.map(style=>style.code)).size,8);
+ assert.equal(pack.styles.length,14);assert.equal(pack.cases.length,14);
+ assert.equal(new Set(pack.styles.map(style=>style.code)).size,14);
  for(const style of pack.styles){
   const template=promptTemplates.find(item=>item.id===style.code);assert.equal(template?.text,style.prompt);
   assert.ok(style.name_zh&&style.description_zh);assert.ok(style.prompt.length<=4000);
@@ -55,6 +56,23 @@ test('the additional style pack has matching reusable English templates and comp
   for(const text of [recipe.name,recipe.subject,recipe.prompt])assert.doesNotMatch(text,/[\u3400-\u9fff]/);
   assert.match(recipe.prompt,/camera/i);assert.match(recipe.prompt,/Image 1/);
  }
+});
+
+test('gallery modal organizes the 14 latest styles by style category without legacy styles or duplicate cards',()=>{
+ assert.equal(bundledStyles.length,14);
+ assert.equal(bundledExamples.length,8);
+ assert.deepEqual(bundledStyles.filter(s=>['anime','realism','3d','gouache','scrapbook','watercolor'].includes(s.id)),[]);
+ applyCatalog({version:2,plans:[{kind:'print',price:'12.99',currency:'USD',monthly_credits:0,trial_credits:0},{kind:'ai_monthly',price:'9.90',currency:'USD',monthly_credits:20,trial_credits:1}],ai_styles:bundledStyles.map(s=>({code:s.id,category:s.category,name:s.name,name_zh:s.name_zh,image_path:s.image,description:s.description,description_zh:s.description_zh})),ai_examples:bundledExamples.map(e=>({code:e.id,name:e.name,name_zh:e.name_zh,subject:e.subject,subject_zh:e.subject_zh,original_path:e.original,results:Object.entries(e.results).map(([style_code,image_path])=>({style_code,image_path}))}))});
+ assert.equal(activeLook({aiExample:'cat',aiStyle:'oil-pastel-pet'}).groups.length,5);
+ const allZh=aiStyleGalleryContent({aiExample:'portrait',aiStyle:'star-collage'},'zh-CN','all');
+ assert.equal((allZh.match(/data-gallery-pick-style=/g)||[]).length,14);
+ assert.match(allZh,/全部 AI 风格/);assert.match(allZh,/拼贴波普/);assert.match(allZh,/分屏叙事/);assert.match(allZh,/印刷厚涂/);
+ const collage=aiStyleGalleryContent({aiExample:'portrait',aiStyle:'star-collage'},'zh-CN','collage');
+ assert.equal((collage.match(/data-gallery-pick-style=/g)||[]).length,5);
+ const story=aiStyleGalleryContent({aiExample:'portrait',aiStyle:'star-collage'},'zh-CN','story');
+ assert.equal((story.match(/data-gallery-pick-style=/g)||[]).length,4);
+ const craft=aiStyleGalleryContent({aiExample:'portrait',aiStyle:'star-collage'},'zh-CN','craft');
+ assert.equal((craft.match(/data-gallery-pick-style=/g)||[]).length,5);
 });
 test('all built-in generation prompts and composition headings are English',async()=>{
  const recipes=JSON.parse(await readFile(new URL('../../backend/management_api/seed/ai-recipes.json',import.meta.url),'utf8'));

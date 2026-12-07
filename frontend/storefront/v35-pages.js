@@ -33,7 +33,7 @@ export function tutorialPage({lang='en-US'}={}){
     <div class="v35-guide-hero-copy">
      <h1>${tr('One photo. <em>Your own phone case.</em>','一张照片，<em>变成你的手机壳。</em>')}</h1>
      <p>${tr('Pick a photo, order, then collect it at a printer or have it delivered.','选一张图，下单，到设备前取，或让它寄到家。')}</p>
-     <div class="v35-guide-options">${link('#choose?source=photo',tr('Start designing','开始设计'),true)}${link('#how-it-works?section=steps',tr('See how it works','看看怎么做'))}</div>
+     <div class="v35-guide-options">${link('#choose?source=photo&studio=1',tr('Start designing','开始设计'),true)}${link('#how-it-works?section=steps',tr('See how it works','看看怎么做'))}</div>
      ${jumpNav}
     </div>
     <figure class="v35-guide-hero-art">
@@ -69,18 +69,17 @@ export function tutorialPage({lang='en-US'}={}){
      </div>
      <div class="v35-mock-studio-stage">
       <figure class="v35-mock-polaroid">
-       <img src="./assets/v35/pet.webp" alt="${tr('Sample pet photo','萌宠原图示例')}" loading="lazy" width="120" height="140">
+       <img src="./assets/ai-styles/pets-original.png" alt="${tr('Sample pet photo','萌宠原图示例')}" loading="lazy" width="120" height="140">
        <figcaption>${tr('Your photo','你的原图')}</figcaption>
       </figure>
       <span class="v35-mock-arrow" aria-hidden="true">✦ →</span>
       <div class="v35-mock-phone">
-       <img src="./assets/ai-styles/pets-3d.png" alt="${tr('AI styled phone case example','AI 风格手机壳示例')}" width="220" height="400">
+       <img src="./assets/ai-style-pack/pet-pop-stickers.png" alt="${tr('AI styled phone case example','AI 风格手机壳示例')}" width="220" height="400">
        <span class="v35-mock-camera" aria-hidden="true"><i></i><i></i><i></i></span>
       </div>
      </div>
      <div class="v35-mock-footer">
       <div class="v35-mock-tools"><span>${tr('Photo','照片')}</span><span>${tr('Frames','相框')}</span><span>${tr('Stickers','贴纸')}</span><span>${tr('Text','文字')}</span></div>
-      <span class="v35-mock-cta-chip">${tr('Upload your photo','上传你的照片')}</span>
      </div>
     </div>
    </div>
@@ -104,7 +103,6 @@ export function tutorialPage({lang='en-US'}={}){
         <li><span>${tr('Case style','壳体款式')}</span><b>${tr('Magnetic Clear','磁吸防摔款')}</b></li>
         <li><span>${tr('Cutout','镜头检查')}</span><b>${tr('Aligned','已核对')}</b></li>
        </ul>
-       <div class="v35-mock-mini-actions"><span class="is-primary">${tr('Order now','去下单')}</span><span class="is-ghost">${tr('Edit','编辑')}</span></div>
       </div>
      </div>
     </div>
@@ -117,7 +115,7 @@ export function tutorialPage({lang='en-US'}={}){
       <li>${tr('Designs save in this browser, so you can come back from My designs.','设计会自动保存在本浏览器，随时到「我的设计」继续。')}</li>
      </ul>
      <p class="v35-page-note">${tr('Local browser drafts are not cloud backups. Keep using the same browser without clearing site data.','本机草稿暂不提供云同步，请保留当前浏览器数据以免丢失未下单草稿。')}</p>
-     <div class="v35-guide-options">${link('#my-designs',tr('My designs','我的设计'),true)}${link('#choose',tr('Open editor','打开编辑器'))}</div>
+     <div class="v35-guide-options">${link('#my-designs',tr('My designs','我的设计'),true)}${link('#choose?studio=1',tr('Open editor','打开编辑器'))}</div>
     </div>
    </div>
   </section>
@@ -161,7 +159,7 @@ export function tutorialPage({lang='en-US'}={}){
     <h2 class="v35-guide-subtitle">${tr('Before you start','开始前，先放心')}</h2>
     <ul class="v35-guide-assure">${assure}</ul>
     <div class="v35-faq-list">${faq}</div>
-    <div class="v35-guide-cta">${link('#choose?source=photo',tr('Start designing my case','开始设计我的手机壳'),true)}</div>
+    <div class="v35-guide-cta">${link('#choose?source=photo&studio=1',tr('Start designing my case','开始设计我的手机壳'),true)}</div>
    </div>
   </section>
  </article>`;
@@ -173,7 +171,7 @@ export function aboutPage({lang='en-US'}={}){
    <div>
     <h1>${tr('More than a case. A little more you.','不止是手机壳，是你的多一点不同。')}</h1>
     <p>${tr('Memories in your photos. Ideas in your mind. Keep what you love in your everyday style.','照片里的回忆，脑海里的灵感。让喜欢的事物，成为每天随身的风格。')}</p>
-    <div class="v35-guide-options">${link('#choose?source=photo',tr('Start my design','开始我的设计'),true)}${link('#about?section=our-story',tr('Meet POPOMO','认识 POPOMO'))}</div>
+    <div class="v35-guide-options">${link('#choose?source=photo&studio=1',tr('Start my design','开始我的设计'),true)}${link('#about?section=our-story',tr('Meet POPOMO','认识 POPOMO'))}</div>
     <p class="v35-page-note">${tr('One photo · One idea · Your own creation','一张照片 · 一份灵感 · 你的专属创作')}</p>
    </div>
    <div class="v35-about-art">
@@ -198,7 +196,8 @@ export function aboutPage({lang='en-US'}={}){
   <section class="v35-about-contact">
    <h2>${tr('Your next idea starts here.','下一份灵感，来自你。')}</h2>
    <div class="v35-guide-options">
-    <button type="button" class="v35-entry v35-primary" data-shell-info="contact">${tr('Contact us','联系我们')} ↗</button>
+    ${link('#choose?source=photo&studio=1',tr('Start designing','开始设计'),true)}
+    <button type="button" class="v35-entry v35-tertiary" data-shell-info="contact">${tr('Contact us','联系我们')} ↗</button>
     <button type="button" class="v35-entry v35-tertiary" data-shell-info="partners">${tr('Partner with us','合作咨询')} ↗</button>
    </div>
   </section>
@@ -216,15 +215,15 @@ export function locationsPage({lang='en-US',station=null,hasScope=false,error=''
  // Only the current successfully verified response may supply a map destination.
  const verified=station?{...station,coordinates:station.coordinates?.coordinate_type==='WGS84'?station.coordinates:null}:null;
  const availability={ready:tr('In-stock models listed below. Availability is checked again before ordering.','以下为当前有库存机型，下单前仍需核实。'),empty:tr('No available models at this station.','该设备暂无可用机型。'),updating:tr('Inventory is being refreshed. Try again shortly.','库存正在更新，请稍后刷新。')};
- return `<section class="v35-page v35-locations v35-wrap">${title(lang,'Your next stop, your new case.','下一站，你的专属手机壳。','Verify the printer in front of you.','请核实你面前的打印设备。')}${legacy?`<aside class="v35-notice">${tr('This older station preview is read-only. Use My orders on your phone for actual order and print confirmation.','旧设备演示入口已改为只读。请在手机「我的订单」查看实际订单并确认打印。')}</aside>`:''}<div class="v35-location-layout"><aside class="v35-location-guide"><h2>${tr('Find your printer.','找到你的打印设备。')}</h2><p>${tr('Nearby search is not available yet. We do not show estimated locations, distances or online status.','附近搜索暂未开放，当前不展示推测位置、距离或在线状态。')}</p>${stationScanPrompt(lang)}<p class="v35-page-note">${tr('Scanning selects device context only. Existing orders keep their target device.','扫码仅选择设备上下文，已有订单保留原目标设备。')}</p><div class="v35-location-links">${link('#kiosk-upload',tr('Send photo to Kiosk (S1)','扫码传图至机台 (S1)'),true)}${link('#orders',tr('My orders','我的订单'))}</div></aside><section class="v35-station-card" aria-label="${tr('Station details','设备资料')}">${verified?`${stationIdentity(verified,{lang})}<p class="v35-result-count" role="status">${esc(availability[verified.inventory?.availability]||tr('Inventory not verified.','库存待核实。'))}</p><ul class="v35-station-models">${(verified.models||[]).map(model=>`<li>${esc(model.brand)} <strong>${esc(model.name)}</strong></li>`).join('')}</ul><p class="v35-page-note">${tr('Station details do not guarantee online status, stock reservation or print calibration.','设备资料不代表在线承诺、库存预留或打印校准完成。')}</p>`:`<div class="v35-empty"><span class="v35-empty-icon" aria-hidden="true">⌖</span><h2>${tr(hasScope?'Station verification required.':'No printer selected.',hasScope?'设备待核实。':'尚未识别设备。')}</h2><p role="status">${esc(hasScope?deviceInfoErrorMessage(error||'connection',lang):tr('Scan the station QR code on the printer screen to see its actual details.','扫描设备屏上的二维码后查看实际资料。'))}</p></div>`}${hasScope?`<button type="button" class="v35-entry v35-tertiary" data-action="refresh-device-info" aria-busy="${busy}" ${busy?'disabled':''}>${busy?tr('Checking station…','正在核实设备…'):tr('Refresh station details','刷新设备信息')}</button>`:''}</section></div></section>`;
+ return `<section class="v35-page v35-locations v35-wrap">${title(lang,'Your next stop, your new case.','下一站，你的专属手机壳。','Verify the printer in front of you.','请核实你面前的打印设备。')}${legacy?`<aside class="v35-notice">${tr('This older station preview is read-only. Use My orders on your phone for actual order and print confirmation.','旧设备演示入口已改为只读。请在手机「我的订单」查看实际订单并确认打印。')}</aside>`:''}<div class="v35-location-layout"><aside class="v35-location-guide"><h2>${tr('Find your printer.','找到你的打印设备。')}</h2><p>${tr('Nearby search is not available yet. We do not show estimated locations, distances or online status.','附近搜索暂未开放，当前不展示推测位置、距离或在线状态。')}</p>${stationScanPrompt(lang)}<p class="v35-page-note">${tr('Scanning selects device context only. Existing orders keep their target device.','扫码仅选择设备上下文，已有订单保留原目标设备。')}</p><div class="v35-location-links">${link('#orders',tr('My orders','我的订单'),true)}${link('#choose?source=photo&studio=1',tr('Start designing','开始设计'))}</div></aside><section class="v35-station-card" aria-label="${tr('Station details','设备资料')}">${verified?`${stationIdentity(verified,{lang})}<p class="v35-result-count" role="status">${esc(availability[verified.inventory?.availability]||tr('Inventory not verified.','库存待核实。'))}</p><ul class="v35-station-models">${(verified.models||[]).map(model=>`<li>${esc(model.brand)} <strong>${esc(model.name)}</strong></li>`).join('')}</ul><p class="v35-page-note">${tr('Station details do not guarantee online status, stock reservation or print calibration.','设备资料不代表在线承诺、库存预留或打印校准完成。')}</p>`:`<div class="v35-empty"><span class="v35-empty-icon" aria-hidden="true">⌖</span><h2>${tr(hasScope?'Station verification required.':'No printer selected.',hasScope?'设备待核实。':'尚未识别设备。')}</h2><p role="status">${esc(hasScope?deviceInfoErrorMessage(error||'connection',lang):tr('Scan the station QR code on the printer screen to see its actual details.','扫描设备屏上的二维码后查看实际资料。'))}</p></div>`}${hasScope?`<button type="button" class="v35-entry v35-tertiary" data-action="refresh-device-info" aria-busy="${busy}" ${busy?'disabled':''}>${busy?tr('Checking station…','正在核实设备…'):tr('Refresh station details','刷新设备信息')}</button>`:''}</section></div></section>`;
 }
 
 export function kioskUploadPage({lang='en-US',transfer=false,photo='',fileName='',uploaded=false,busy=false,error=''}={}){
  const tr=(en,zh)=>say(lang,en,zh);
  return `<section class="v35-page v35-s1-page v35-wrap">
-  ${title(lang,'POPOMO','POPOMO','Upload a photo to the kiosk','扫码传照片到大屏','Choose a photo for the kiosk in front of you.','选择一张照片，传到面前的设备。')}
+  ${title(lang,'Upload a photo to the kiosk','扫码传照片到大屏','Choose a photo for the kiosk in front of you.','选择一张照片，传到面前的设备。')}
   <div class="v35-s1-card">
-   ${!transfer?`<p role="status">${tr('On the kiosk, tap Upload from phone and scan the QR code.','请在大屏点「手机扫码传图」，再扫描新二维码。')}</p>`:
+   ${!transfer?`<p role="status">${tr('On the kiosk, tap Upload from phone and scan the QR code.','请在大屏点「手机扫码传图」，再扫描新二维码。')}</p><div class="v35-guide-options">${link('#choose?source=photo&studio=1',tr('Start designing on phone','在手机上开始设计'),true)}${link('#locations',tr('Back to print locations','返回打印网点'))}</div>`:
      uploaded?`<div class="v35-s1-status is-success" role="status"><strong>${tr('Photo uploaded','照片已上传')}</strong><p>${tr('Return to the large screen to continue your design.','请回到大屏继续设计。')}</p></div>`:
      `<input type="file" id="kiosk-s1-file" accept="image/jpeg,image/png,image/webp" hidden>
       ${photo?`<div class="v35-s1-preview"><div class="v35-s1-preview-frame"><img src="${esc(photo)}" alt="${tr('Selected photo','已选照片')}"></div><div class="v35-s1-preview-meta"><strong>${esc(fileName)}</strong></div></div>`:''}

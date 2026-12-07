@@ -8,7 +8,7 @@ import {createPersonalPass,readPass} from '../storefront/simple-core.js';
 import {generationProgressState} from '../storefront/ai-wait.js';
 
 const photo='data:image/jpeg;base64,AQID';
-const job=()=>createLiveRender({photo,styleId:'anime',exampleId:'portrait',model:'iPhone 17'});
+const job=()=>createLiveRender({photo,styleId:'star-collage',exampleId:'portrait',model:'iPhone 17'});
 const response=j=>({id:'a3333333-1111-4444-8888-abcdef123456',requestKey:j.id.slice(3),mode:'live',status:'queued',payment:'credit_reserved',allocation:{type:'trial'},createdAt:1000,result:null});
 test('real jobs never advance on a demo timer or substitute reference images',()=>{
  const pending=job();const queued=mergeLiveRender(pending,response(pending));
@@ -121,12 +121,12 @@ test('prototype result sheet uses the actual image and keeps repeat generation s
  const j={...job(),status:'ready',resultPhoto:photo,payment:'credit_reserved'};
  const html=aiPage(j,freshMembership());
  assert.match(html,/<dialog class="studio-render-dialog"/);
- assert.match(html,/data-a3-pane="compare"/);assert.ok(html.includes(j.resultPhoto));
+ assert.match(html,/data-a3-scene-pane="compare"/);assert.ok(html.includes(j.resultPhoto));
  assert.match(html,/data-ai-action="retry"/);assert.match(html,/data-ai-action="apply"/);assert.match(html,/data-ai-action="change-style"/);
- assert.match(html,/data-a3-view="compare"/);assert.match(html,/data-a3-pane="case"/);assert.doesNotMatch(html,/STYLE REFERENCE/);
+ assert.match(html,/data-a3-scene="compare"/);assert.match(html,/data-a3-scene-pane="flip"/);assert.match(html,/data-a3-flip-toggle/);assert.doesNotMatch(html,/STYLE REFERENCE/);
  const busy=aiPage(j,freshMembership(),true,{busyAction:'apply',error:'<bad>'});
  assert.match(busy,/data-ai-action="retry" disabled/);assert.match(busy,/data-ai-action="apply" disabled/);
- assert.match(busy,/&lt;bad&gt;/);assert.match(busy,/Applying…/);
+ assert.match(busy,/&lt;bad&gt;/);assert.match(busy,/Opening editor…/);
  const loading=aiPage({...j,resultPhoto:null},freshMembership());
  assert.match(loading,/data-ai-photo="original"/);assert.match(loading,/Reload my image/);
  assert.doesNotMatch(loading,/data-ai-action="apply"|data-ai-action="retry"/);
@@ -171,7 +171,7 @@ test('AI confirmation opens the shared model picker only before submission',()=>
 });
 
 test('camera-aware renders freeze template and material and preserve the full generated photo',async t=>{
- const draft=createLiveRender({photo,styleId:'anime',exampleId:'portrait',model:'iPhone 17',phoneTemplateId:'iphone-17-a-v1',caseMaterial:'magnetic'});
+ const draft=createLiveRender({photo,styleId:'star-collage',exampleId:'portrait',model:'iPhone 17',phoneTemplateId:'iphone-17-a-v1',caseMaterial:'magnetic'});
  let submitted;
  t.mock.method(globalThis,'fetch',async(url,options)=>{
   if(url.endsWith('csrf/'))return {ok:true,json:async()=>({csrfToken:'fixture'})};
