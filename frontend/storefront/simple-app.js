@@ -27,7 +27,7 @@ import {createOrderSuccessTracker,orderSuccessContent,openOrderSuccess} from './
 import {openAirwallexCheckout} from './airwallex-checkout.js';
 import {t,locale,setLocale,localized,languageControl,localize} from './simple-i18n.js';
 import {imageTag} from './image-view.js';
-import {orderRequest,savedOrder,checkoutBody,singlePrintDraft,singlePrintNotice,checkoutEmailField,getPaymentConfig,stripeCheckoutUrl} from './order-service.js';
+import {orderRequest,savedOrder,checkoutAddress,checkoutBody,singlePrintDraft,singlePrintNotice,checkoutEmailField,getPaymentConfig,stripeCheckoutUrl} from './order-service.js';
 import {stockedPhoneModels as phoneModels,stockCatalogStatus,stockSelection,loadStockCatalog,applyStockCatalog,deviceScope} from './stock-catalog.js';
 import {registerSupplierTemplates,phoneTemplate,selectSupplierTemplate} from './phone-templates.js';
 import {fonts} from './editor-model.js';
@@ -702,7 +702,7 @@ async function createLocalMockOrder(draft,{email='',amount}){
   model_name:draft.pass.model,case_material:draft.pass.caseMaterial||'standard',
   design_source:draft.pass.source,design_id:draft.pass.designId,
   station_id:station?station.device_id:null,station,
-  delivery_address:fulfillmentType==='courier'?(draft.deliveryAddress||{}):{},
+  delivery_address:fulfillmentType==='courier'?checkoutAddress(draft.deliveryAddress):{},
   shipping_quote:fulfillmentType==='courier'?(paymentConfig?.quote||{}):{},
   customer_email:email||membership.customer?.email||'',
   pickupCode:'',
