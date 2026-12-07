@@ -3,6 +3,16 @@
 生产地址：`https://popomoshop.com`，原地址 `https://popomo.chunpat.cc` 保留访问，服务器 `2.25.179.110`，SSH `root:22`。
 服务器为 Debian 12 / Python 3.11 / PostgreSQL 17；数据库、媒体、密钥均独立于 dev。
 
+## 查看生产站流量
+
+后台工作台的「网站流量（Cloudflare）」会打开 [Cloudflare Web Analytics](https://dash.cloudflare.com/?to=/:account/web-analytics)。使用有站点读取权限的 Cloudflare 账号选择 `popomoshop.com`。
+
+- 看顾客访问趋势时，选择时间段，按 Host 筛选 `popomoshop.com`，按 Path 选取顾客页面，排除后台路径。主入口路径为 `/`。Visits 表示从外站或直接打开的访问次数，同一顾客可以有多次访问。可按来源、国家和设备类型细分。[筛选维度](https://developers.cloudflare.com/web-analytics/data-metrics/dimensions/)
+- 看请求总量和带宽时，进入该域名的 Analytics → HTTP Traffic。图片、脚本和 API 都会产生请求。[域名流量指标](https://developers.cloudflare.com/analytics/account-and-zone-analytics/zone-analytics/)
+- 顾客端通过 URL 片段切换设计、结算等步骤。报表中的首页浏览量无法区分这些业务动作；付款转化需以服务端核实到账的订单为准。
+
+2026-12-07 从公网检查，生产首页和 `/admin/` 的 HTML 均含 Cloudflare 统计脚本。Chrome 加载首页时，脚本返回 HTTP 200，向同域 `/cdn-cgi/rum` 上报返回 HTTP 204。站点报表中的聚合数值仍需登录 Cloudflare 核对。
+
 ## popomoshop.com 域名接入（2026-11-10）
 
 生产站已登记在宝塔「网站 → PHP 项目」列表，名称 `popomoshop.com`，备注

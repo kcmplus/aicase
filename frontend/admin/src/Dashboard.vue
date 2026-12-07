@@ -61,6 +61,7 @@ onMounted(refresh);
       </div>
       <div class="dashboard-hero-actions">
         <span class="dashboard-environment">{{environment}}</span>
+        <el-button tag="a" href="https://dash.cloudflare.com/?to=/:account/web-analytics" target="_blank" rel="noopener noreferrer">网站流量（Cloudflare）</el-button>
         <el-button type="primary" :icon="Refresh" :loading="loading" @click="refresh">刷新数据</el-button>
       </div>
     </header>
