@@ -6,6 +6,9 @@ from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+CLOUDFLARE_ACCOUNT_ID = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
+CLOUDFLARE_WEB_ANALYTICS_SITE_TAG = os.environ.get("CLOUDFLARE_WEB_ANALYTICS_SITE_TAG", "").strip()
+CLOUDFLARE_ANALYTICS_TOKEN = os.environ.get("CLOUDFLARE_ANALYTICS_TOKEN", "").strip()
 DIRECT_DEBUG_ENABLED = False  # Enabled only by the separate local settings module.
 DIRECT_DEBUG_DEVICE_ID = 0
 DIRECT_DEBUG_TOKEN = ''

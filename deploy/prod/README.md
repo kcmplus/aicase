@@ -3,6 +3,41 @@
 生产地址：`https://popomoshop.com`，原地址 `https://popomo.chunpat.cc` 保留访问，服务器 `2.25.179.110`，SSH `root:22`。
 服务器为 Debian 12 / Python 3.11 / PostgreSQL 17；数据库、媒体、密钥均独立于 dev。
 
+## 查看生产站流量
+
+后台工作台的「网站流量（Cloudflare）」会打开 [Cloudflare Web Analytics](https://dash.cloudflare.com/?to=/:account/web-analytics)。使用有站点读取权限的 Cloudflare 账号选择 `popomoshop.com`。
+
+- 看顾客访问趋势时，选择时间段，按 Host 筛选 `popomoshop.com`，按 Path 选取顾客页面，排除后台路径。主入口路径为 `/`。Visits 表示从外站或直接打开的访问次数，同一顾客可以有多次访问。可按来源、国家和设备类型细分。[筛选维度](https://developers.cloudflare.com/web-analytics/data-metrics/dimensions/)
+- 看请求总量和带宽时，进入该域名的 Analytics → HTTP Traffic。图片、脚本和 API 都会产生请求。[域名流量指标](https://developers.cloudflare.com/analytics/account-and-zone-analytics/zone-analytics/)
+- 顾客端通过 URL 片段切换设计、结算等步骤。报表中的首页浏览量无法区分这些业务动作；付款转化需以服务端核实到账的订单为准。
+
+2026-12-07 从公网检查，生产首页和 `/admin/` 的 HTML 均含 Cloudflare 统计脚本。Chrome 加载首页时，脚本返回 HTTP 200，向同域 `/cdn-cgi/rum` 上报返回 HTTP 204。站点报表中的聚合数值仍需登录 Cloudflare 核对。
+
+### 工作台读取 Cloudflare API
+
+在 Cloudflare 创建限定到该账号、权限为 `Account → Account Analytics → Read` 的令牌。在服务器的 `/etc/aicase-prod/backend.env` 配置以下三项，发布对应版本并重启 `aicase-prod` 后生效。
+
+| 环境变量 | 取值 |
+| --- | --- |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare Account ID |
+| `CLOUDFLARE_WEB_ANALYTICS_SITE_TAG` | Web Analytics 站点的 `site_tag`，可在已登录的报表 GraphQL 请求变量或 RUM API 的站点列表中核对。Zone ID 和页面脚本里的 site token 用途不同。 |
+| `CLOUDFLARE_ANALYTICS_TOKEN` | 服务端专用只读 API Token |
+
+超级管理员打开工作台后，`GET /api/v1/admin/dashboard/traffic/` 由 Django 调用 Cloudflare GraphQL 的 `rumPageloadEventsAdaptiveGroups`。可切换最近 24 小时、7 天、30 天（查询参数 `period=24h|7d|30d`，默认 24h），主机限定为 `popomoshop.com`；按 `requestPath_neq: "/admin"` 与 `requestPath_notlike: "/admin/%"` 同时过滤，再聚合浏览量和访问次数。该筛选也适用于已采集的历史数据。报表显示总量、每次访问浏览量、UTC 小时或日期趋势，并列出来源（按访问次数）、国家或地区与设备（按浏览量）各前五名。首尾时间桶只含所选时段内的数据。各时段独立缓存 5 分钟；Cloudflare 拒绝查询或返回不完整数据时显示错误。[GraphQL 查询筛选](https://developers.cloudflare.com/analytics/graphql-api/features/filtering/) · [站点标识查询](https://developers.cloudflare.com/api/resources/rum/subresources/site_info/)
+
+### 停止采集后台页面
+
+若要让 Cloudflare 今后只在顾客页面注入统计脚本，在生产域名打开 **Rules → Configuration Rules → Create rule**，使用自定义表达式：
+
+```text
+(http.host eq "popomoshop.com" and
+ (http.request.uri.path eq "/admin" or starts_with(http.request.uri.path, "/admin/")))
+```
+
+选择 **Disable Real User Monitoring (RUM)**，打开该设置并发布。该设置仅影响浏览器统计脚本的自动注入，网络请求和带宽仍计入 HTTP Traffic。若通过 Rulesets API 管理，在 zone 的 `http_config_settings` 阶段添加单条 `set_config` 规则，参数为 `{"disable_rum": true}`；使用限定到生产 zone 的 `Config Settings Write` 运维令牌。[配置规则及优先级](https://developers.cloudflare.com/rules/configuration-rules/settings/#disable-real-user-monitoring-rum) · [规则 API](https://developers.cloudflare.com/rules/configuration-rules/create-api/)
+
+验收时在浏览器分别重新打开首页和 `/admin/login`，查看 Network。首页应加载 `static.cloudflareinsights.com/beacon.min.js` 并发出 RUM 上报，后台页面应无该脚本。前述 2026-12-07 记录为配置规则前的观测。
+
 ## popomoshop.com 域名接入（2026-11-10）
 
 生产站已登记在宝塔「网站 → PHP 项目」列表，名称 `popomoshop.com`，备注

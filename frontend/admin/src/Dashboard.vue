@@ -1,6 +1,7 @@
 <script setup>
 import {computed, onMounted, ref} from 'vue';
 import {ArrowRight, Box, CollectionTag, Connection, DataBoard, Iphone, Picture, Refresh, Tickets, User, Wallet} from '@element-plus/icons-vue';
+import TrafficReport from './TrafficReport.vue';
 import {api, can, session} from './api.js';
 import {displayLabels, resources, viewPermissionsFor} from './resources.js';
 
@@ -36,12 +37,14 @@ const statusItems=computed(()=>[
 
 async function refresh(){
   if(loading.value)return;
+  trafficReport.value?.refresh();
   loading.value=true;
   error.value='';
   try{data.value=await api('admin/dashboard/');}
   catch(failure){error.value=failure.message;}
   finally{loading.value=false;}
 }
+const trafficReport=ref(null);
 function formatDate(value){
   const timestamp=new Date(value).getTime();
   return value&&Number.isFinite(timestamp)?dateFormat.format(timestamp):'—';
@@ -61,10 +64,12 @@ onMounted(refresh);
       </div>
       <div class="dashboard-hero-actions">
         <span class="dashboard-environment">{{environment}}</span>
+        <el-button tag="a" href="https://dash.cloudflare.com/?to=/:account/web-analytics" target="_blank" rel="noopener noreferrer">网站流量（Cloudflare）</el-button>
         <el-button type="primary" :icon="Refresh" :loading="loading" @click="refresh">刷新数据</el-button>
       </div>
     </header>
 
+    <TrafficReport v-if="session.user?.is_superuser" ref="trafficReport"/>
     <el-alert v-if="error" :title="error" type="error" show-icon :closable="false"/>
     <el-skeleton v-if="loading&&!data" :rows="5" animated/>
     <template v-if="data">

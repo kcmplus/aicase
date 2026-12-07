@@ -15,6 +15,7 @@ from management_api.customer_auth import CustomerView, SendCode, VerifyCode, Cus
 from management_api.social_login import SocialSettings, SocialStart, SocialCallback
 from management_api.mail_service import MailSettings, MailTest, RegistrationSettings
 
+from management_api.cloudflare_analytics import storefront_traffic
 from management_api.customers import CustomerViewSet
 from management_api.stripe_payments import StripeSettings, StripeWebhook
 from management_api.payments import PublicPaymentConfig, PaymentCheckout
@@ -91,6 +92,7 @@ urlpatterns = [
     path("api/v1/auth/login/", views.LoginView.as_view()),
     path("api/v1/auth/session/", views.SessionView.as_view()),
     path("api/v1/auth/password/", views.PasswordView.as_view()),
+    path("api/v1/admin/dashboard/traffic/", storefront_traffic),
     path("api/v1/admin/dashboard/", views.DashboardView.as_view()),
     path("api/v1/admin/ai-service/", AIServiceSettingsView.as_view()),
     path("api/v1/admin/ai-service/check/", AIServiceCheckView.as_view()),
