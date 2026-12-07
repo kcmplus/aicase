@@ -3889,3 +3889,131 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
  border-top:1px dashed rgba(124,92,252,.42);
  transform:translateY(-0.5px);
 }
+
+
+/* ==================== PC 端登录页：左侧「大手机壳 + 精致小字」扇形轮转动效 ==================== */
+@keyframes v35FanOrbitA {
+  0%, 28%   { transform: translateX(0) translateY(-8px) rotate(0deg) scale(1.04); z-index: 4; opacity: 1; }
+  33%, 61%  { transform: translateX(92px) translateY(16px) rotate(13deg) scale(0.86); z-index: 2; opacity: 0.92; }
+  66%, 95%  { transform: translateX(-92px) translateY(16px) rotate(-13deg) scale(0.86); z-index: 1; opacity: 0.92; }
+  100%      { transform: translateX(0) translateY(-8px) rotate(0deg) scale(1.04); z-index: 4; opacity: 1; }
+}
+@keyframes v35FanOrbitB {
+  0%, 28%   { transform: translateX(92px) translateY(16px) rotate(13deg) scale(0.86); z-index: 2; opacity: 0.92; }
+  33%, 61%  { transform: translateX(-92px) translateY(16px) rotate(-13deg) scale(0.86); z-index: 1; opacity: 0.92; }
+  66%, 95%  { transform: translateX(0) translateY(-8px) rotate(0deg) scale(1.04); z-index: 4; opacity: 1; }
+  100%      { transform: translateX(92px) translateY(16px) rotate(13deg) scale(0.86); z-index: 2; opacity: 0.92; }
+}
+@keyframes v35FanOrbitC {
+  0%, 28%   { transform: translateX(-92px) translateY(16px) rotate(-13deg) scale(0.86); z-index: 1; opacity: 0.92; }
+  33%, 61%  { transform: translateX(0) translateY(-8px) rotate(0deg) scale(1.04); z-index: 4; opacity: 1; }
+  66%, 95%  { transform: translateX(92px) translateY(16px) rotate(13deg) scale(0.86); z-index: 2; opacity: 0.92; }
+  100%      { transform: translateX(-92px) translateY(16px) rotate(-13deg) scale(0.86); z-index: 1; opacity: 0.92; }
+}
+@media (min-width: 768px) {
+  body[data-v35-route="account"] #main {
+    display: flex !important;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(100dvh - 140px) !important;
+    padding: 32px 28px 44px !important;
+  }
+  .v35-account-login {
+    width: min(1220px, calc(100vw - 56px)) !important;
+    max-width: 1220px !important;
+    min-height: 660px !important;
+    grid-template-columns: 1.16fr 0.84fr !important;
+    border-radius: 28px !important;
+    box-shadow: 0 24px 64px rgba(24, 7, 26, 0.1) !important;
+  }
+  .v35-account-login .v35-account-story {
+    padding: 36px 44px 32px !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    text-align: center;
+  }
+  /* 左侧绝对主角：大号扇形轮转手机壳 */
+  .v35-account-login .v35-account-fan {
+    position: relative !important;
+    width: 100%;
+    height: 346px !important;
+    margin: 10px auto 12px !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .v35-account-login .v35-fan-case {
+    position: absolute !important;
+    width: 172px !important;
+    height: 318px !important;
+    border-radius: 30px !important;
+    box-shadow: 0 22px 44px rgba(24, 7, 26, 0.22) !important;
+    transition: box-shadow 0.3s ease !important;
+    will-change: transform;
+  }
+  .v35-account-login .v35-fan-case.is-center {
+    animation: v35FanOrbitA 10.5s cubic-bezier(0.22, 1, 0.36, 1) infinite !important;
+  }
+  .v35-account-login .v35-fan-case.is-right {
+    animation: v35FanOrbitB 10.5s cubic-bezier(0.22, 1, 0.36, 1) infinite !important;
+  }
+  .v35-account-login .v35-fan-case.is-left {
+    animation: v35FanOrbitC 10.5s cubic-bezier(0.22, 1, 0.36, 1) infinite !important;
+  }
+  .v35-account-login .v35-account-fan:hover .v35-fan-case {
+    animation-play-state: paused !important;
+  }
+  /* 左侧文字克制精致，衬托大手机壳 */
+  .v35-account-login .v35-account-story-copy {
+    margin: 6px 0 12px !important;
+  }
+  .v35-account-login .v35-account-story h2 {
+    font-size: 26px !important;
+    line-height: 1.25 !important;
+    letter-spacing: -0.5px !important;
+    margin: 0 0 6px !important;
+  }
+  .v35-account-login .v35-account-story-copy > p {
+    font-size: 13.5px !important;
+    line-height: 1.5 !important;
+    max-width: 340px !important;
+    margin: 0 auto !important;
+  }
+  .v35-account-login .account-gift {
+    width: 100%;
+    max-width: 380px;
+    padding: 12px 16px !important;
+    margin: 0 auto !important;
+    text-align: left;
+  }
+  .v35-account-login .account-gift strong {
+    font-size: 18px !important;
+    margin: 2px 0 !important;
+  }
+  .v35-account-login .account-gift small,
+  .v35-account-login .account-gift > div > span {
+    font-size: 12px !important;
+  }
+  .v35-account-login .v35-account-form {
+    padding: 48px 52px !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .v35-account-login .v35-account-form > * {
+    width: 100%;
+    max-width: 396px;
+    margin-inline: auto;
+  }
+  .v35-account-login .account-card h1 {
+    font-size: 32px !important;
+    margin: 8px 0 10px !important;
+  }
+  .v35-account-login .account-card input,
+  .v35-account-login .account-card .button {
+    min-height: 50px !important;
+    font-size: 15px !important;
+  }
+}
