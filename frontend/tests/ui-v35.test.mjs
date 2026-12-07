@@ -1293,3 +1293,81 @@ test('scanned draft selects available material on startup and refresh without ov
  data.models[0].styles[0].available=false;
  await session.controller.refresh();assert.equal(session.controller.state.caseMaterial,'');assert.equal(session.controller.state.phoneTemplateId,undefined);
 });
+
+test('editing courier address keeps checkout submit enabled and non-local payment errors never fabricate localMock',async()=>{
+ const source=await readFile(new URL('../storefront/simple-app.js',import.meta.url),'utf8');
+ const payButton={disabled:false};
+ const statusEl={textContent:''};
+ const form={querySelector:s=>s==='.address-status'?statusEl:null};
+ const context={
+  checkoutDraft:{editId:null,deliveryAddressSaved:true,deliveryAddress:null},
+  FormData:function(){return [['recipient','Alice'],['phone','1234567']];},
+  locale:()=>'zh-CN',
+  document:{querySelector:s=>s==='#print-checkout-form button'?payButton:null},
+  kiosk:{active:false},isLocalPreviewHost:false,localMockBackend:false,navigationId:1,
+  paymentConfig:null,paymentError:'',paymentLoading:false,PRINT_PRICE_CENTS:60,
+  getPaymentConfig:async()=>{throw Error('Payment settings could not be loaded.');},
+  syncAIAccount:async()=>({authenticated:false}),
+  render:()=>{},setInterval:()=>{},fetch:()=>{},
+ };
+ vm.createContext(context);
+ vm.runInContext([appFunction(source,'markCourierAddressChanged'),appFunction(source,'loadCheckoutPaymentConfig')].join('\n'),context);
+ context.markCourierAddressChanged(form);
+ assert.equal(context.checkoutDraft.deliveryAddressSaved,false);
+ assert.equal(payButton.disabled,false);
+ assert.match(statusEl.textContent,/自动保存/);
+ await context.loadCheckoutPaymentConfig('courier',1);
+ assert.equal(context.localMockBackend,false);
+ assert.equal(context.paymentConfig,null);
+ assert.match(context.paymentError,/could not be loaded/);
+});
+
+test('persistCourierAddress saves to addressBook for same-browser reuse and syncCheckoutPricingUI keeps address form intact',async()=>{
+ const source=await readFile(new URL('../storefront/simple-app.js',import.meta.url),'utf8');
+ const {createAddressBook,parseCourierAddress,validateAddressForm}=await import('../storefront/address-book.js');
+ const mem=new Map();
+ const workspace={
+  check:()=>{},
+  read:async k=>mem.get(k),
+  update:async(k,fn,fallback)=>{const next=fn(mem.has(k)?mem.get(k):fallback);mem.set(k,next);return next;},
+ };
+ const addressBook=createAddressBook(workspace,{now:()=>100,id:()=>'id-1'});
+ const addrFormData={recipient:'Alice',phone:'13800138000',country:'United States',state:'CA',region:'San Francisco',street:'123 Market St',apt:'',postal:'94105'};
+ const form={
+  querySelector:()=>null,
+ };
+ const writes=[];
+ const quoteEl={innerHTML:'old-quote'},statusEl={innerHTML:'old-status'},summaryEl={innerHTML:'old-summary'},hintEl={textContent:'old-hint'};
+ const nextQuote={innerHTML:'new-quote'},nextStatus={innerHTML:'new-status'},nextSummary={innerHTML:'new-summary'},nextHint={textContent:'new-hint'};
+ const nextRoot={querySelector:s=>({'.v35-checkout-quote-card':nextQuote,'.checkout-heading .checkout-status':nextStatus,'.checkout-summary':nextSummary,'.v35-checkout-tab[data-delivery="courier"] small':nextHint})[s]||null};
+ const liveRoot={querySelector:s=>({'.v35-checkout-quote-card':quoteEl,'.checkout-heading .checkout-status':statusEl,'.checkout-summary':summaryEl,'.v35-checkout-tab[data-delivery="courier"] small':hintEl})[s]||null};
+ const context={
+  checkoutDraft:{editId:null,fulfillmentType:'courier',deliveryAddress:null,deliveryAddressSaved:false},
+  savedAddresses:[],selectedAddressId:'',
+  addressBook,workspace,
+  parseCourierAddress:()=>({address:{...addrFormData,region:'San Francisco, CA, United States'},valid:true}),
+  validateAddressForm:()=>true,
+  privateWrite:async(k,v)=>{writes.push([k,v]);},
+  locale:()=>'en-US',
+  render:()=>{throw Error('render should not replace form');},
+  checkoutPage:()=>'<div></div>',
+  app:{querySelector:s=>s==='.v35-checkout-unified'?liveRoot:null,addEventListener:()=>{}},
+  document:{createElement:()=>({innerHTML:'',content:{querySelector:()=>nextRoot}}),querySelector:()=>({addEventListener:()=>{}}),addEventListener:()=>{}},
+  startVisiblePolling:()=>{},
+  FormData:function(){return Object.entries(addrFormData);},
+ };
+ vm.createContext(context);
+ vm.runInContext([appFunction(source,'persistCourierAddress'),appFunction(source,'syncCheckoutPricingUI')].join('\n'),context);
+ const ok=await context.persistCourierAddress(form,{rerender:false});
+ assert.equal(ok,true);
+ assert.equal(context.savedAddresses.length,1);
+ assert.equal(context.savedAddresses[0].recipient,'Alice');
+ assert.equal(context.selectedAddressId,context.savedAddresses[0].id);
+ assert.equal(context.checkoutDraft.deliveryAddressSaved,true);
+ assert.equal(writes.length,1);
+ context.syncCheckoutPricingUI();
+ assert.equal(quoteEl.innerHTML,'new-quote');
+ assert.equal(statusEl.innerHTML,'new-status');
+ assert.equal(summaryEl.innerHTML,'new-summary');
+ assert.equal(hintEl.textContent,'new-hint');
+});
