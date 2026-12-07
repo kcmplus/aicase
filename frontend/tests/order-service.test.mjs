@@ -16,6 +16,15 @@ test('checkout retries reuse the draft key and contain no trusted status or amou
  assert.deepEqual(body,checkoutBody(draft,{accepted:true,amount:'9.90'}));
  assert.equal(body.expected_amount,'9.90');assert.equal(body.status,undefined);assert.equal(body.amount,undefined);
 });
+test('a selected frame survives checkout and a reloaded order preview',()=>{
+ const draft={requestKey:crypto.randomUUID(),pass:createPersonalPass({...pass(),frame:'film'})};
+ const body=checkoutBody(draft,{accepted:true,amount:'9.90'});
+ assert.equal(body.snapshot.frame,'film');
+ const order=savedOrder({reference:'framed-order',snapshot:body.snapshot,status:'paid',amount:'9.90'});
+ assert.equal(order.pass.frame,'film');
+ assert.match(phone(makePersonalDesign(order.pass),order.pass.model),/class="v35-live-frame" data-frame="film"/);
+ assert.doesNotMatch(phone(makePersonalDesign(pass())),/v35-live-frame/);
+});
 test('server response keeps charged price and retires the previous design code',()=>{
  const original=pass(),next=pass(),data={reference:crypto.randomUUID(),snapshot:original,status:'paid',amount:'9.90',currency:'USD',mode:'demo',revision:1,created_at:new Date().toISOString(),updated_at:new Date().toISOString()};
  const first=savedOrder(data);const revision=savedOrder({...data,snapshot:next,status:'completed',revision:4},first);

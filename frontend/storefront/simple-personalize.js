@@ -1,4 +1,5 @@
 import {phoneTemplate} from './phone-templates.js';
+import {isCaseFrame} from './case-frames.js';
 import {frozenPhoneColor} from './phone-colors.js';
 import {aiStyles} from './ai-core.js';
 import {designFor,stickers,templates} from './catalog.js';
@@ -25,7 +26,10 @@ export function validatePhotoPlacement(value){
 }
 export function validateText(value){
  if(typeof value.text!=='string'||value.text.length>80||!['sans','serif','mono','hand'].includes(value.font)||!/^#[0-9a-f]{6}$/i.test(value.color))throw Error('This text style is invalid.');
- return {text:value.text,font:value.font,color:value.color};
+ const out={text:value.text,font:value.font,color:value.color};
+ if(Number.isFinite(Number(value.letterSpacing))&&Number(value.letterSpacing)!==0)out.letterSpacing=clamp(value.letterSpacing,0,0.6,0);
+ if(value.vertical===true)out.vertical=true;
+ return out;
 }
 export function validateAddedArtwork(value=[]){
  if(!Array.isArray(value)||value.length>20)throw Error('Add up to 20 graphics per design.');
@@ -55,7 +59,7 @@ export function collectionForPhoto(selection,photoArtwork=[]){
  const addedArtwork=validateAddedArtwork([...existing,...validateAddedArtwork(selection.addedArtwork).filter(a=>!ids.has(a.id))]);
  return {collectionLayout,addedArtwork};
 }
-export function makePersonalDesign({source='collection',designId='bloom',photo='',effect='original',intensity=65,zoom=100,x=50,y=50,artworkEdits={},addedArtwork=[],photoPlacement,collectionLayout,phoneTemplateId,phoneColor},original=false) {
+export function makePersonalDesign({source='collection',designId='bloom',photo='',effect='original',intensity=65,zoom=100,x=50,y=50,artworkEdits={},addedArtwork=[],photoPlacement,collectionLayout,phoneTemplateId,phoneColor,frame},original=false) {
   if(!effects.some(e=>e.id===effect))throw Error('Choose an available effect.');
   if(source==='photo'&&!isPhoto(photo))throw Error('Upload a JPG, PNG or WebP photo first.');
   let design=source==='photo'?{art:'solid',image:photo,background:'#fef4e8',style:'original',zoom:clamp(zoom,100,180,100),photoX:clamp(x,0,100,50),photoY:clamp(y,0,100,50),layers:[],caption:'',enhance:false}:designFor(designId);
@@ -72,6 +76,7 @@ export function makePersonalDesign({source='collection',designId='bloom',photo='
   if(effect!=='original'&&!original)design=createBeautyPreview(design,{preset:effect,intensity:clamp(intensity,0,100,65)});
   if(phoneTemplateId)design.phoneTemplateId=phoneTemplateId;
   if(phoneColor)design.phoneColor=frozenPhoneColor(phoneColor);
+  if(isCaseFrame(frame))design.frame=frame;
   return design;
 }
 export function validatePersonalPass(pass) {
@@ -86,6 +91,6 @@ export function validatePersonalPass(pass) {
   if(pass.phoneTemplateId!==undefined)phoneTemplate(pass.model,pass.phoneTemplateId);
   const phoneColor=pass.phoneColor?frozenPhoneColor(pass.phoneColor):null;
   // Store declarative selections, then reconstruct with trusted local renderers.
-  return structuredClone({version:2,...(pass.caseMaterial?{caseMaterial:pass.caseMaterial}:{}),...(phoneColor?{phoneColor}:{}),...(pass.phoneTemplateId?{phoneTemplateId:pass.phoneTemplateId}:{}),code:pass.code,source:pass.source,designId:pass.designId,model:pass.model,photo:pass.source==='photo'?pass.photo:'',effect:pass.effect,intensity:pass.intensity,zoom:pass.zoom,x:pass.x,y:pass.y,...(addedArtwork.length?{addedArtwork}:{}),...(photoPlacement?{photoPlacement}:{}),...(collectionLayout?{collectionLayout}:{}),...(Object.keys(artworkEdits).length?{artworkEdits}:{}),...(pass.source==='photo'&&['demo','live'].includes(pass.ai?.mode)&&/^[a-zA-Z0-9_-]{1,80}$/.test(pass.ai.styleId||'')?{ai:{styleId:pass.ai.styleId,jobId:String(pass.ai.jobId||'').slice(0,50),mode:pass.ai.mode}}:{})});
+  return structuredClone({version:2,...(isCaseFrame(pass.frame)?{frame:pass.frame}:{}),...(pass.caseMaterial?{caseMaterial:pass.caseMaterial}:{}),...(phoneColor?{phoneColor}:{}),...(pass.phoneTemplateId?{phoneTemplateId:pass.phoneTemplateId}:{}),code:pass.code,source:pass.source,designId:pass.designId,model:pass.model,photo:pass.source==='photo'?pass.photo:'',effect:pass.effect,intensity:pass.intensity,zoom:pass.zoom,x:pass.x,y:pass.y,...(addedArtwork.length?{addedArtwork}:{}),...(photoPlacement?{photoPlacement}:{}),...(collectionLayout?{collectionLayout}:{}),...(Object.keys(artworkEdits).length?{artworkEdits}:{}),...(pass.source==='photo'&&['demo','live'].includes(pass.ai?.mode)&&/^[a-zA-Z0-9_-]{1,80}$/.test(pass.ai.styleId||'')?{ai:{styleId:pass.ai.styleId,jobId:String(pass.ai.jobId||'').slice(0,50),mode:pass.ai.mode}}:{})});
 }
 export function personalPassName(pass,designs) {return pass.source==='photo'?'Your photo':designs.find(d=>d.id===pass.designId)?.name||'Your design';}

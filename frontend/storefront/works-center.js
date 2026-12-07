@@ -15,10 +15,10 @@ const officialDesigns={
  citrus:{color:'#F5EDE2',model:'iPhone 16',search:'Keep the good days close. 把好日子带在身边'},
 };
 const samples=[
- {id:'ai-scenic-travel',zh:'山湖漫游',en:'Mountain Lake',category:'travel',model:'iPhone 16',color:'#E9E4E1',image:'./assets/ai-styles/travel-anime.png',aiExample:'travel',aiStyle:'anime'},
- {id:'ai-pet-toy',zh:'3D 元气萌宠',en:'3D Pet Portrait',category:'cute',model:'iPhone 16 Pro',color:'#F9E1DD',image:'./assets/ai-styles/pets-3d.png',aiExample:'pets',aiStyle:'3d'},
- {id:'ai-anime-portrait',zh:'春日动漫人像',en:'Spring Anime Portrait',category:'nature',model:'iPhone 16 Pro',color:'#E8DAF1',image:'./assets/ai-styles/anime.png',aiExample:'portrait',aiStyle:'anime'},
- {id:'ai-pet-pop',zh:'萌宠波普拼贴',en:'Pet Pop Collage',category:'graphic',model:'iPhone 16',color:'#F5EDE2',image:'./assets/ai-style-pack/pet-pop-stickers.png',aiExample:'pets',aiStyle:'anime'},
+ {id:'ai-scenic-travel',zh:'厚涂立体微景观',en:'Painted Miniature',category:'travel',model:'iPhone 16',color:'#E9E4E1',image:'./assets/ai-style-pack/impasto-miniature.png',aiExample:'travel',aiStyle:'impasto-miniature'},
+ {id:'ai-pet-toy',zh:'油画棒宠物肖像',en:'Oil Pastel Pet',category:'cute',model:'iPhone 16 Pro',color:'#F9E1DD',image:'./assets/ai-style-pack/oil-pastel-pet.png',aiExample:'pets',aiStyle:'oil-pastel-pet'},
+ {id:'ai-anime-portrait',zh:'复古星星拼贴',en:'Pop Star Collage',category:'nature',model:'iPhone 16 Pro',color:'#E8DAF1',image:'./assets/ai-style-pack/star-collage.png',aiExample:'portrait',aiStyle:'star-collage'},
+ {id:'ai-pet-pop',zh:'萌宠波普贴纸',en:'Pet Pop Stickers',category:'graphic',model:'iPhone 16',color:'#F5EDE2',image:'./assets/ai-style-pack/pet-pop-stickers.png',aiExample:'pets',aiStyle:'pet-pop-stickers'},
 ].map(sample=>({...sample,source:'ai'}));
 const saveIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 4.8a5.3 5.3 0 0 0-7.5 0L12 5.9l-1.1-1.1a5.3 5.3 0 0 0-7.5 7.5L12 21l8.6-8.7a5.3 5.3 0 0 0-.1-7.5Z"/></svg>';
 const searchIcon='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
@@ -136,7 +136,7 @@ export function worksPage({works=[],preview=()=>'',lang='en-US',params=new URLSe
     <h1>${tr(lang,'Explore ideas.<br>Find a case <em>made yours.</em>','探索灵感，<br>找到<em>专属于你</em>的壳。')}</h1>
     <p>${tr(lang,'Browse soft-toned POPOMO templates and AI sample cases, ready to customize for your phone.','浏览 POPOMO 柔和配色模板与 AI 样片，选好即可为你的手机定制。')}</p>
     <div class="works-center-hero-actions">
-     <a class="works-center-create" href="#choose?source=photo"><span aria-hidden="true">+</span> ${tr(lang,'Create your own','自己设计')}</a>
+     <a class="works-center-create" href="#choose?source=photo&studio=1"><span aria-hidden="true">+</span> ${tr(lang,'Create your own','自己设计')}</a>
      <a class="works-center-library" href="#my-designs">${tr(lang,'My designs','我的设计')} <span aria-hidden="true">→</span></a>
     </div>
    </div>

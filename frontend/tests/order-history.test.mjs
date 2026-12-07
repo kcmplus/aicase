@@ -41,10 +41,10 @@ test('prototype card shows Paid for confirmed free orders and direct pickup butt
  const bound={payment:'free',code:'awaiting_confirmation',device:{device_id:'station-1'}};
  const html=render({progress:bound});
  assert.match(html,/>Paid</);assert.match(html,/\$0\.00/);assert.doesNotMatch(html,/No-charge order confirmed|Zero-payment test|order-card-progress|<details/);
- assert.match(html,/Printer &amp; directions|Printer & directions/);
+ assert.match(html,/Scan to print/);
  assert.match(html,/data-action="view-order" data-order-section="printer" data-id="free-order"/);
  assert.doesNotMatch(html,/data-action="(?:send-device-order|confirm-device-print|pay-provider)"/);
- assert.match(render({}),/Find a nearby printer/);assert.match(render({}),/data-order-section="nearby"/);
+ assert.match(render({}),/Scan to print/);assert.match(render({}),/data-order-section="nearby"/);
  assert.doesNotMatch(render({status:'cancelled'}),/data-order-section=/);
  assert.doesNotMatch(render({refund:{status:'succeeded'}}),/data-order-section=/);
  assert.doesNotMatch(render({status:'pending',progress:{payment:'unpaid',code:'awaiting_payment'}}),/class="order-status-badge">Paid</);
