@@ -3618,6 +3618,32 @@ body[data-v35-route="my-designs"] {
   overflow-wrap: anywhere;
 }
 
+.v35-quote-price {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.v35-quote-orig {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--popomo-ink-muted, #5E4D6B);
+  text-decoration: line-through;
+}
+
+.v35-checkout .print-quote dd.v35-quote-savings,
+.v35-quote-savings {
+  color: #C82D78;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.v35-checkout .print-quote dd.v35-quote-free {
+  color: #15803D;
+  font-weight: 700;
+}
+
 .v35-checkout .quote-total {
   border-top: 1px solid var(--popomo-border, rgba(96, 43, 135, 0.12));
   margin-top: 6px;
@@ -4960,6 +4986,62 @@ body.order-success-open {
   padding: 0;
 }
 
+.v35-order-detail #pickup-station-panel:empty {
+  display: none;
+}
+
+.v35-od-station-switch {
+  margin-top: 14px;
+  border: 1px solid rgba(96, 43, 135, 0.14);
+  border-radius: 14px;
+  background: #FAF8FD;
+}
+
+.v35-od-station-switch > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 14px;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: #602B87;
+  cursor: pointer;
+}
+
+.v35-od-station-switch > summary::-webkit-details-marker {
+  display: none;
+}
+
+.v35-od-switch-chev {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #EFE6FA;
+  color: #602B87;
+  font-size: 13px;
+  transition: transform 0.16s ease;
+}
+
+.v35-od-station-switch[open] .v35-od-switch-chev {
+  transform: rotate(180deg);
+}
+
+.v35-od-station-switch[open] #pickup-station-panel {
+  padding: 0 14px 14px;
+  border-top: 1px solid rgba(96, 43, 135, 0.1);
+}
+
+.v35-od-station-switch .pickup-choice {
+  margin: 0;
+  padding-top: 12px;
+}
+
 .v35-order-detail .device-fulfillment {
   margin: 0;
   padding: 20px;
@@ -5041,13 +5123,18 @@ body.order-success-open {
   .payment-flow.v35-checkout,
   .v35-order-detail {
     width: calc(100% - 28px);
-    padding: 12px 0 56px;
+    padding: 12px 0 calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .payment-flow.v35-checkout-design,
+  .v35-order-detail.v35-checkout-design {
+    padding-bottom: calc(122px + env(safe-area-inset-bottom));
   }
 
   .payment-flow .ai-order-layout.v35-od-grid,
   .v35-order-detail .ai-order-layout.v35-od-grid {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 14px;
   }
 
   .v35-od-side {
@@ -5055,7 +5142,7 @@ body.order-success-open {
   }
 
   .v35-od-card {
-    padding: 18px 16px;
+    padding: 16px 14px;
   }
 
   .v35-od-code-main .station-order-ending strong {
@@ -5719,6 +5806,164 @@ body.order-success-open {
 
   .v35-order-detail {
     width: calc(100% - 32px);
+    padding: 8px 0 calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .payment-flow.v35-checkout {
+    padding: 8px 0 calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .payment-flow.v35-checkout-design,
+  .v35-order-detail.v35-checkout-design {
+    padding-bottom: calc(122px + env(safe-area-inset-bottom));
+  }
+
+  body[data-v35-route="payment"]:has(.v35-dev-sim-dock) {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+
+  .v35-od-header {
+    margin: 0 0 10px;
+    padding-bottom: 10px;
+  }
+
+  .v35-od-header > .back-link {
+    min-height: 36px;
+    margin-bottom: 2px;
+    font-size: 13px;
+  }
+
+  .v35-od-header-row {
+    gap: 6px 8px;
+  }
+
+  .v35-od-header .checkout-title-row {
+    gap: 8px;
+  }
+
+  .v35-od-header h1 {
+    font-size: 20px;
+  }
+
+  .v35-od-header-actions {
+    gap: 6px;
+  }
+
+  .v35-od-meta-strip {
+    margin-top: 6px;
+    gap: 4px 8px;
+    font-size: 12.5px;
+  }
+
+  .v35-od-order-no {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .v35-od-order-no strong {
+    overflow-wrap: anywhere;
+  }
+
+  .v35-od-status-line {
+    margin-top: 4px;
+    font-size: 13px;
+  }
+
+  .v35-od-main,
+  .v35-od-side {
+    gap: 12px;
+  }
+
+  .v35-od-card {
+    padding: 14px;
+    border-radius: 18px;
+  }
+
+  .v35-od-hero-top h2 {
+    font-size: 18px;
+  }
+
+  .v35-od-hero-desc {
+    margin-top: 5px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .v35-od-stepper {
+    margin-top: 12px;
+    padding-top: 12px;
+    gap: 4px;
+  }
+
+  .v35-od-step-dot {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+  }
+
+  .v35-od-stepper li:not(:last-child)::after {
+    top: 11px;
+    left: calc(50% + 14px);
+    right: calc(-50% + 14px);
+  }
+
+  .v35-od-step-label {
+    font-size: 11px;
+  }
+
+  .v35-od-code-ticket {
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+
+  .v35-order-detail .device-fulfillment {
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+  }
+
+  .v35-order-detail .device-fulfillment > * {
+    order: 4;
+  }
+
+  .v35-order-detail .device-fulfillment > h3 {
+    order: 1;
+    margin-bottom: 6px;
+    font-size: 15.5px;
+  }
+
+  .v35-order-detail .device-fulfillment > :is(.station-order-notice, p, .checkout-case) {
+    order: 2;
+  }
+
+  .v35-order-detail .device-fulfillment > button.button.primary {
+    order: 3;
+    margin-top: 8px;
+  }
+
+  .v35-order-detail .device-fulfillment > button.button.primary + small {
+    order: 3;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--popomo-ink-muted, #5E4D6B);
+  }
+
+  .v35-order-detail .device-fulfillment > .station-identity {
+    order: 5;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(96, 43, 135, 0.14);
+  }
+
+  .v35-order-detail .device-fulfillment .station-identity p {
+    margin: 4px 0 6px;
+    font-size: 13px;
+  }
+
+  .v35-order-detail .device-fulfillment .station-navigation {
+    margin-top: 8px;
   }
 }
 
@@ -6526,6 +6771,22 @@ dialog.v35-address-picker .v35-addr-modal-body {
   outline: none;
 }
 
+@media (max-width: 767px) {
+  .v35-checkout .checkout-delivery-options #courier-address-form.checkout-address input,
+  .v35-addr-modal-form input:not([type="checkbox"]),
+  .v35-checkout select,
+  .v35-checkout .checkout-delivery-options #courier-address-form.checkout-address select,
+  .v35-addr-modal-form select,
+  .v35-checkout .v35-promo-input,
+  .v35-checkout .order-email input,
+  .v35-account-login .account-card input,
+  .v35-profile-layout .account-card input,
+  .v35-station-picker .station-picker-search input,
+  .v35-orders .orders-search input {
+    font-size: 16px;
+  }
+}
+
 /* Saved Address Book summary card */
 .v35-address-card {
   display: grid;
@@ -6726,6 +6987,77 @@ dialog.v35-address-picker {
   justify-content: flex-end;
   gap: 10px;
   margin-left: auto;
+}
+
+@media (max-width: 767px) {
+  dialog.v35-address-picker {
+    width: calc(100% - 16px);
+    max-height: min(700px, calc(100dvh - 20px));
+    border-radius: 18px;
+  }
+
+  dialog.v35-address-picker > header {
+    padding: 12px 16px;
+    gap: 10px;
+  }
+
+  dialog.v35-address-picker > header p {
+    margin: 0 0 2px;
+    font-size: 10px;
+  }
+
+  dialog.v35-address-picker > header h2 {
+    font-size: 18px;
+  }
+
+  dialog.v35-address-picker .v35-addr-modal-body {
+    padding: 12px 16px 14px;
+  }
+
+  .v35-addr-modal-form {
+    gap: 8px;
+  }
+
+  .v35-addr-modal-form .address-pair,
+  .v35-addr-modal-form .address-us-row {
+    gap: 8px;
+  }
+
+  .v35-addr-modal-form .address-apt-zip-row {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+    gap: 8px;
+  }
+
+  .v35-addr-modal-form label {
+    gap: 4px;
+    font-size: 12.5px;
+    line-height: 1.3;
+  }
+
+  .v35-addr-modal-form input:not([type="checkbox"]),
+  .v35-addr-modal-form select {
+    min-height: 40px;
+    padding: 8px 11px;
+    border-radius: 10px;
+  }
+
+  .v35-addr-modal-foot {
+    gap: 8px;
+    margin-top: 2px;
+    padding-top: 2px;
+  }
+
+  .v35-addr-modal-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .v35-addr-modal-actions .button {
+    flex: 1 1 0;
+    min-height: 42px;
+    padding: 8px 12px;
+    font-size: 13.5px;
+  }
 }
 
 /* Soft-Luxe destructive confirmation dialog (My Designs delete) */
@@ -7011,6 +7343,33 @@ dialog.v35-confirm-dialog::backdrop {
 
   .v35-checkout-unified .checkout-pay-dock .button.primary {
     width: 100%;
+  }
+}
+
+@media (max-width: 767px) {
+  .v35-checkout .v35-checkout-tabbar > label.v35-checkout-tab {
+    padding: 10px 8px;
+    gap: 7px;
+  }
+
+  .v35-checkout .v35-checkout-tabbar .v35-tab-icon {
+    width: 24px;
+    height: 24px;
+    font-size: 12.5px;
+  }
+
+  .v35-checkout .v35-checkout-tabbar .v35-tab-copy small {
+    font-size: 11px;
+    line-height: 1.3;
+    text-wrap: balance;
+    word-break: keep-all;
+  }
+}
+
+@media (max-width: 420px) {
+  .v35-checkout .v35-checkout-tabbar .v35-tab-copy small {
+    font-size: 10.5px;
+    letter-spacing: -0.01em;
   }
 }
 
@@ -7439,6 +7798,68 @@ html:lang(zh-CN) .v35-private-heading h1 em {
   .v35-orders .order-card-action-group .button {
     flex: 1 1 auto;
   }
+
+  .v35-orders .order-copy-btn {
+    height: auto;
+    min-height: 38px;
+    padding: 6px 13px;
+    font-size: 12px;
+  }
+
+  .v35-od-inline-copy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  .v35-od-copy-btn {
+    min-height: 40px;
+    padding: 8px 16px;
+  }
+
+  .v35-inline-action-btn {
+    min-height: 40px;
+    padding: 7px 14px;
+    font-size: 13px;
+  }
+
+  .v35-avatar-edit-btn {
+    width: 40px;
+    height: 40px;
+    right: -4px;
+    bottom: -4px;
+  }
+
+  .v35-avatar-edit-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .v35-od-head-btn,
+  .v35-order-detail .v35-od-head-btn.payment-refresh {
+    min-height: 40px;
+    padding: 8px 11px;
+    font-size: 12px;
+  }
+
+  .v35-ledger-open-btn,
+  .v35-addr-btn,
+  .v35-step-back {
+    min-height: 40px;
+  }
+
+  .v35-addr-use-btn {
+    min-height: 38px;
+    padding: 6px 14px;
+  }
+
+  .v35-addr-item-ops .text-button {
+    min-height: 38px;
+    padding: 6px 8px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -7446,7 +7867,111 @@ html:lang(zh-CN) .v35-private-heading h1 em {
   .v35-my-designs .v35-private-preview > .phone-case,
   .v35-orders .order-row,
   .v35-orders .order-cover > .phone-case,
-  .v35-orders .order-copy-btn {
+  .v35-orders .order-copy-btn,
+  .v35-od-switch-chev {
     transition: none;
   }
+}
+
+
+/* ==================== 结算页 PC 端一屏紧凑布局（免滚动直达支付按钮） ==================== */
+@media (min-width: 900px) {
+  .v35-checkout {
+    padding-top: 12px !important;
+    padding-bottom: 18px !important;
+  }
+  .v35-checkout .checkout-heading {
+    margin-bottom: 10px !important;
+    gap: 6px !important;
+  }
+  .v35-checkout .checkout-heading h1 {
+    font-size: 24px !important;
+    margin: 0 !important;
+  }
+  .v35-checkout .v35-checkout-grid,
+  .v35-checkout .checkout-layout {
+    gap: 16px !important;
+    align-items: start !important;
+  }
+  .v35-checkout .ai-order-card,
+  .v35-checkout .v35-checkout-panel {
+    padding: 14px 18px !important;
+  }
+  .v35-checkout .delivery-switch,
+  .v35-checkout .v35-fulfillment-tabs {
+    margin-bottom: 10px !important;
+    padding: 6px !important;
+  }
+  .v35-checkout #courier-address-form {
+    padding: 12px 14px !important;
+    gap: 8px !important;
+  }
+  .v35-checkout #courier-address-form > p,
+  .v35-checkout #courier-address-form .address-intro {
+    display: none !important;
+  }
+  .v35-checkout #courier-address-form h2,
+  .v35-checkout #courier-address-form h3 {
+    font-size: 14px !important;
+    margin: 0 0 2px !important;
+  }
+  .v35-checkout #courier-address-form label > span {
+    font-size: 11.5px !important;
+    margin-bottom: 3px !important;
+  }
+  .v35-checkout #courier-address-form input,
+  .v35-checkout #courier-address-form select,
+  .v35-checkout #print-checkout-form input[type="email"] {
+    height: 35px !important;
+    min-height: 35px !important;
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
+    font-size: 13px !important;
+  }
+  .v35-checkout #courier-address-form button[type="submit"] {
+    display: none !important;
+  }
+  .v35-checkout #print-checkout-form {
+    margin-top: 10px !important;
+    gap: 8px !important;
+  }
+  .v35-checkout .checkout-pay-dock {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 14px !important;
+    margin-top: 6px !important;
+    padding-top: 10px !important;
+  }
+  .v35-checkout .checkout-due {
+    flex-shrink: 0 !important;
+    margin: 0 !important;
+  }
+  .v35-checkout .checkout-pay-dock .button.primary {
+    flex: 1 !important;
+    min-height: 44px !important;
+  }
+}
+
+
+/* 订单详情顶栏「刷新状态」与「联系售后」按钮严格等高对齐 */
+.v35-od-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.v35-od-header-actions .v35-od-head-btn {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 14px !important;
+  margin: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px;
+  font-size: 13px !important;
+  line-height: 1 !important;
+  box-sizing: border-box !important;
+  white-space: nowrap;
 }

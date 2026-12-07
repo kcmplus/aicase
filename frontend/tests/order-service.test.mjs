@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {providerOrderRoute,requireDisplayedOrder,orderAccessKey,orderRequest,savedOrder,checkoutBody,checkoutEmailField,getPaymentConfig,stripeCheckoutUrl} from '../storefront/order-service.js';
+import {providerOrderRoute,requireDisplayedOrder,orderAccessKey,orderRequest,savedOrder,checkoutBody,courierDeliveryAddress,checkoutEmailField,getPaymentConfig,stripeCheckoutUrl} from '../storefront/order-service.js';
 import {createPersonalPass} from '../storefront/simple-core.js';
 import {phone} from '../storefront/art.js';
 import {makePersonalDesign} from '../storefront/simple-personalize.js';
@@ -34,6 +34,19 @@ test('order network failures never fabricate a paid result',async()=>{
  await assert.rejects(orderRequest('',{key:'a'.repeat(64),fetcher:async()=>{throw Error('offline')}}),/offline/);
  await assert.rejects(orderRequest('',{key:'a'.repeat(64),fetcher:async()=>({ok:false,status:409,json:async()=>({detail:'Price changed'})})}),/Price changed/);
  await assert.rejects(orderRequest('',{key:'a'.repeat(64),fetcher:async()=>({json:async()=>{throw Error()}})}),/temporarily unavailable/);
+});
+
+test('orderRequest flattens nested DRF error objects and localizes zh-CN messages',async()=>{
+ const {extractOrderError,localizeOrderError}=await import('../storefront/order-service.js');
+ assert.deepEqual(extractOrderError({code:'validation_error',snapshot:{non_field_errors:['This phone model is out of stock or unavailable. Please choose again.']}}),['This phone model is out of stock or unavailable. Please choose again.']);
+ await assert.rejects(
+  orderRequest('',{key:'a'.repeat(64),fetcher:async()=>({ok:false,status:400,json:async()=>({code:'error',snapshot:{non_field_errors:['This phone model is out of stock or unavailable. Please choose again.']}})})}),
+  err=>err.message==='This phone model is out of stock or unavailable. Please choose again.'&&!err.message.includes('{')&&!err.message.includes('non_field_errors'),
+ );
+ assert.equal(localizeOrderError('This phone model is out of stock or unavailable. Please choose again.','zh-CN'),'当前机型暂无库存或暂不可售，请重新选择。');
+ assert.equal(localizeOrderError('Unsupported delivery address fields.','zh-CN'),'收货地址包含不支持的字段。');
+ assert.equal(localizeOrderError('The order price changed to USD 12.00. Please preview your design again.','zh-CN'),'订单金额已变更为 USD 12.00，请重新预览设计。');
+ assert.equal(localizeOrderError('This phone model is out of stock or unavailable. Please choose again.','en-US'),'This phone model is out of stock or unavailable. Please choose again.');
 });
 test('order writes carry customer session and CSRF while retaining browser ownership',async()=>{
  const calls=[];await orderRequest('example/',{key:'b'.repeat(64),method:'PATCH',body:{revision:1},fetcher:async(url,options)=>{calls.push({url,...options});return {ok:true,json:async()=>({csrfToken:'test-csrf'})}}});
@@ -207,6 +220,9 @@ test('courier checkout transmits its saved address and preserves the frozen serv
  const body=checkoutBody(draft,{accepted:true,amount:'14.00',provider:'stripe',mode:'test'});
  assert.deepEqual(body.delivery_address,deliveryAddress);assert.equal(body.expected_amount,'14.00');assert.equal(body.fulfillment_type,'courier');
  assert.equal('delivery_address' in checkoutBody({...draft,fulfillmentType:'pickup'},{accepted:true,amount:'10.00'}),false);
+ const uiAddress={...deliveryAddress,country:'United States',state:'CA',city:'San Francisco',apt:'Apt 2',streetLine:'123 Synthetic Street',id:'addr-1',isDefault:true,updatedAt:12345};
+ assert.deepEqual(courierDeliveryAddress(uiAddress),deliveryAddress);
+ assert.deepEqual(checkoutBody({...draft,deliveryAddress:uiAddress},{accepted:true,amount:'14.00',provider:'stripe',mode:'test'}).delivery_address,deliveryAddress);
  const shippingQuote={version:1,currency:'USD',print_amount:'10.00',shipping_amount:'4.00',total_amount:'14.00'};
  const saved=savedOrder({reference:'courier',snapshot:draft.pass,amount:'14.00',fulfillment_type:'courier',delivery_address:deliveryAddress,shipping_quote:shippingQuote});
  assert.deepEqual(saved.deliveryAddress,deliveryAddress);assert.deepEqual(saved.shippingQuote,shippingQuote);assert.equal(saved.priceCents,1400);

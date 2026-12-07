@@ -42,7 +42,7 @@ export function deliveryOptions(selected='pickup',lang='en-US',{pickupDetails=''
  const zh=lang==='zh-CN';
  if(presentation==='checkout')return `<fieldset class="delivery-options checkout-delivery-options"><legend class="sr-only">${zh?'选择如何拿到手机壳':'Choose how to receive your case'}</legend>
   <div class="v35-checkout-tabbar" role="radiogroup" aria-label="${zh?'取货方式':'Delivery method'}">
-   <label class="v35-checkout-tab ${selected==='pickup'?'is-active':''}" data-delivery="pickup"><input type="radio" name="fulfillment_type" value="pickup" ${selected==='pickup'?'checked':''}><span class="v35-tab-icon" aria-hidden="true">⌖</span><span class="v35-tab-copy"><strong>${zh?'附近设备打印':'Nearby printing'}</strong>${scannedStation?`<span class="v35-kiosk-linked-badge">${zh?'已连接现场机台':'Connected to Kiosk'}</span>`:''}<small>${scannedStation?(zh?'付款后直接机台打印':'Print right after pay'):(zh?'免运费 · 3分钟出壳':'Print at Kiosk · Free')}</small></span></label>
+   <label class="v35-checkout-tab ${selected==='pickup'?'is-active':''}" data-delivery="pickup"><input type="radio" name="fulfillment_type" value="pickup" ${selected==='pickup'?'checked':''}><span class="v35-tab-icon" aria-hidden="true">⌖</span><span class="v35-tab-copy"><strong>${zh?'附近设备打印':'Nearby printing'}</strong>${scannedStation?`<span class="v35-kiosk-linked-badge">${zh?'已连接现场机台':'Connected to Kiosk'}</span>`:''}<small>${scannedStation?(zh?'付款后直接机台打印':'Print right after pay'):(zh?'免运费 · 3分钟现印':'Print at Kiosk · Free')}</small></span></label>
    <label class="v35-checkout-tab ${selected==='courier'?'is-active':''}" data-delivery="courier"><input type="radio" name="fulfillment_type" value="courier" ${selected==='courier'?'checked':''}><span class="v35-tab-icon" aria-hidden="true">▱</span><span class="v35-tab-copy"><strong>${zh?'快递配送到家':'Ship to home'}</strong><small>${shippingHint?esc(shippingHint):(zh?'每单固定运费':'Fixed shipping per order')}</small></span></label>
   </div>
   ${selected==='pickup'?`<div id="pickup-station-panel" class="pickup-option-details">${pickupDetails}</div>`:''}
@@ -53,7 +53,7 @@ export function deliveryOptions(selected='pickup',lang='en-US',{pickupDetails=''
 // Recipient details remain in the private draft until the customer confirms checkout.
 export function courierAddressForm(draft,lang='en-US'){
  const zh=lang==='zh-CN',say=(en,cn)=>zh?cn:en;
- return `<form id="courier-address-form" class="checkout-address" novalidate><h3>${say('Delivery address','收货信息')}</h3><p>${say('Saved automatically on this browser for your next order.','填写后自动保存到本机账号地址簿，下次下单可直接选用。')}</p>
+ return `<form id="courier-address-form" class="checkout-address" novalidate><h3>${say('Delivery address','收货信息')}</h3><p>${say('Enter your recipient and shipping details.','填写收货人及完整配送地址信息。')}</p>
   ${courierAddressFieldsHtml(draft.deliveryAddress||{},lang)}
   <button class="button secondary" type="submit">${say('Save address','保存收货地址')}</button><p class="address-status" role="status">${draft.deliveryAddressSaved?say('Address saved.','收货地址已保存。'):''}</p></form>`;
 }
