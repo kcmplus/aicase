@@ -97,12 +97,12 @@ export function syncA3CasePreview(root,{zoom=100,x=50,y=50}={}){
  const z=Math.max(100,Math.min(180,Number.isFinite(Number(zoom))?Number(zoom):100));
  const px=Math.max(0,Math.min(100,Number.isFinite(Number(x))?Number(x):50));
  const py=Math.max(0,Math.min(100,Number.isFinite(Number(y))?Number(y):50));
- const artEl=root?.querySelector('.studio-case-model .case-art');
- if(artEl){
+ const artEls=root?.querySelectorAll('.studio-case-model .case-art')||[];
+ artEls.forEach(artEl=>{
   artEl.style.transform=`scale(${z/100})`;
   const img=artEl.querySelector('img');
   if(img)img.style.objectPosition=`${px}% ${py}%`;
- }
+ });
  for(const [key,val] of [['zoom',z],['x',px],['y',py]]){
   const input=root?.querySelector(`[data-a3-adjust="${key}"]`);
   if(input&&document.activeElement!==input)input.value=String(Math.round(val));
@@ -125,24 +125,24 @@ function renderResultDialog(job,saved,busy,ui){
  const caseY=Math.max(0,Math.min(100,Number.isFinite(Number(ui.caseY))?Number(ui.caseY):50));
  let caseDesign=null;
  if(hasResult){try{caseDesign=makePersonalDesign({source:'photo',photo:job.resultPhoto,effect:'original',intensity:0,zoom:caseZoom,x:caseX,y:caseY,addedArtwork:[]});}catch{caseDesign=null;}}
+ const casePhoneHtml=caseDesign?phone(caseDesign,job.model).replace(/aria-label="[^"]*"/,`aria-label="${esc(job.model+' · '+t('Phone case preview'))}"`).replace('alt="你上传的设计照片"',`alt="${esc(t('Your AI image'))}"`):imageTag(job.resultPhoto,{alt:'Your AI image',loading:'eager'});
+ const a3Captions=[
+  say('Case × matching lockscreen wallpaper (swipe for more)','壳 × 同款锁屏壁纸（左右滑动看更多效果）'),
+  say('Single case HD detail · Camera cutout check','单壳高清细节 · ✓ 镜头孔位完美避让'),
+  say('Drag slider: Original vs AI result','拖动下方滑块：原图 vs AI 成品对比'),
+ ];
  const leftStage=expired
   ? `<div class="studio-render-expired" role="status"><h2>Image retention period ended</h2><p>The saved image has expired. You can create a new look from your original photo.</p></div>`
   : hasResult
    ? `<div class="v35-a3-stage">
-      <div class="v35-a3-pane" data-a3-pane="case">
-       <div class="v35-a3-scene-tabs" role="group" aria-label="${say('Preview scene','预览场景')}">
-        <button type="button" data-a3-scene="flip" aria-pressed="${viewMode!=='compare'}">${say('✦ 3D Flip','✦ 3D 翻转')}</button>
-        <button type="button" data-a3-scene="cafe" aria-pressed="false">${say('☕ Desk Shot','☕ 桌面实拍')}</button>
-        <button type="button" data-a3-scene="hand" aria-pressed="false">${say('✋ In Hand','✋ 手持效果')}</button>
-        <button type="button" data-a3-scene="compare" aria-pressed="${viewMode==='compare'}">${say('Compare','前后对比')}</button>
-       </div>
-       <div class="v35-a3-scene-panel" data-a3-scene-pane="flip" ${viewMode==='compare'?'hidden':''}>
-        <div class="v35-a3-flip-scene">
-         <div class="v35-a3-flip-card" data-a3-flip-card>
-          <div class="v35-a3-flip-face v35-a3-flip-front">
-           <div class="studio-case-model" title="${say('Drag to adjust · Pinch or scroll to zoom','拖拽调整位置 · 双指或滚轮缩放')}">${caseDesign?phone(caseDesign,job.model).replace(/aria-label="[^"]*"/,`aria-label="${esc(job.model+' · '+t('Phone case preview'))}"`).replace('alt="你上传的设计照片"',`alt="${esc(t('Your AI image'))}"`):imageTag(job.resultPhoto,{alt:'Your AI image',loading:'eager'})}</div>
-          </div>
-          <div class="v35-a3-flip-face v35-a3-flip-back" aria-hidden="true">
+      <div class="v35-carousel-stage" data-carousel-stage>
+       <button type="button" class="v35-carousel-arrow v35-carousel-prev" data-carousel-prev aria-label="${say('Previous preview','上一张预览')}" disabled>‹</button>
+       <button type="button" class="v35-carousel-arrow v35-carousel-next" data-carousel-next aria-label="${say('Next preview','下一张预览')}">›</button>
+       <div class="v35-carousel-track" data-carousel-track>
+        <div class="v35-carousel-slide" data-carousel-slide="0" data-caption="${esc(a3Captions[0])}">
+         <div class="v35-duo-stage">
+          <div class="v35-duo-case">${casePhoneHtml}</div>
+          <div class="v35-duo-wallpaper">
            <div class="v35-a3-lockscreen">
             ${imageTag(job.resultPhoto,{alt:say('Matching lockscreen wallpaper','同款锁屏壁纸'),loading:'eager'})}
             <div class="v35-a3-lockscreen-hud" aria-hidden="true">
@@ -155,35 +155,22 @@ function renderResultDialog(job,saved,busy,ui){
           </div>
          </div>
         </div>
-        <button type="button" class="v35-a3-flip-btn" data-a3-flip-toggle aria-pressed="false" data-label-front="🔄 ${say('Flip to lockscreen wallpaper','翻转看同款锁屏壁纸')}" data-label-back="🔄 ${say('Flip back to phone case','翻转回背面手机壳')}">🔄 ${say('Flip to lockscreen wallpaper','翻转看同款锁屏壁纸')}</button>
-        <button type="button" class="v35-a3-reset-link" data-a3-adjust-reset aria-label="${say('Reset case composition','重置构图')}" ${casePreviewAdjusted(caseZoom,caseX,caseY)?'':'hidden'}>${say('Reset','重置')}</button>
-       </div>
-       <div class="v35-a3-scene-panel" data-a3-scene-pane="cafe" hidden>
-        <div class="v35-a3-scene-card v35-a3-scene-cafe">
-         <span class="v35-a3-window-shadow" aria-hidden="true"></span>
-         <span class="v35-a3-coffee-cup" aria-hidden="true"></span>
-         <div class="v35-a3-cafe-phone">
-          ${imageTag(job.resultPhoto,{alt:say('Desk shot mockup','桌面实拍效果'),loading:'eager'})}
-          <span class="v35-a3-mockup-cam" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div class="v35-carousel-slide" data-carousel-slide="1" data-caption="${esc(a3Captions[1])}">
+         <div class="v35-carousel-single-case">
+          <div class="studio-case-model" title="${say('Drag to adjust · Pinch or scroll to zoom','拖拽调整位置 · 双指或滚轮缩放')}">${casePhoneHtml}</div>
+          <button type="button" class="v35-a3-reset-link" data-a3-adjust-reset aria-label="${say('Reset case composition','重置构图')}" ${casePreviewAdjusted(caseZoom,caseX,caseY)?'':'hidden'}>${say('Reset','重置')}</button>
+         </div>
+        </div>
+        <div class="v35-carousel-slide" data-carousel-slide="2" data-caption="${esc(a3Captions[2])}">
+         <div class="v35-carousel-compare">
+          <div class="studio-compare-image" style="--reveal:${compare}%">${imageTag(job.resultPhoto,{alt:'Your AI result',loading:'eager'})}<div class="studio-compare-original">${imageTag(job.photo,{alt:'Your original photo',loading:'eager'})}</div><span class="studio-compare-divider" aria-hidden="true"><span>↔</span></span><span class="studio-compare-before">${say('Original','原图')}</span><span class="studio-compare-after">${say('AI result','AI 成品')}</span></div>
+          <label class="studio-compare-control" for="ai-compare-range"><span>${say('Drag to compare','拖动对比')}</span><input id="ai-compare-range" type="range" min="0" max="100" value="${compare}" aria-label="Original photo visibility" aria-valuetext="${compare}%" data-ai-compare></label>
          </div>
         </div>
        </div>
-       <div class="v35-a3-scene-panel" data-a3-scene-pane="hand" hidden>
-        <div class="v35-a3-scene-card v35-a3-scene-hand">
-         <div class="v35-a3-hand-wrap">
-          <span class="v35-a3-hand-palm" aria-hidden="true"></span>
-          <span class="v35-a3-hand-fingers" aria-hidden="true"><i></i><i></i><i></i></span>
-          <div class="v35-a3-hand-phone">
-           ${imageTag(job.resultPhoto,{alt:say('In-hand mockup','手持比例效果'),loading:'eager'})}
-           <span class="v35-a3-mockup-cam" aria-hidden="true"><i></i><i></i><i></i></span>
-          </div>
-          <span class="v35-a3-hand-thumb" aria-hidden="true"></span>
-         </div>
-        </div>
-       </div>
-       <div class="v35-a3-scene-panel" data-a3-scene-pane="compare" ${viewMode!=='compare'?'hidden':''}>
-        <div class="studio-compare-image" style="--reveal:${compare}%">${imageTag(job.resultPhoto,{alt:'Your AI result',loading:'eager'})}<div class="studio-compare-original">${imageTag(job.photo,{alt:'Your original photo',loading:'eager'})}</div><span class="studio-compare-divider" aria-hidden="true"><span>↔</span></span><span class="studio-compare-before">${say('Original','原图')}</span><span class="studio-compare-after">${say('AI result','AI 成品')}</span></div>
-        <label class="studio-compare-control" for="ai-compare-range"><span>${say('Drag to compare','拖动对比')}</span><input id="ai-compare-range" type="range" min="0" max="100" value="${compare}" aria-label="Original photo visibility" aria-valuetext="${compare}%" data-ai-compare></label>
+       <div class="v35-carousel-footer">
+        <p class="v35-carousel-caption" data-carousel-caption>${esc(a3Captions[0])}</p>
+        <div class="v35-carousel-dots" role="tablist" aria-label="${say('Preview slides','预览切换')}">${a3Captions.map((cap,i)=>`<button type="button" class="v35-carousel-dot${i===0?' is-active active':''}" data-carousel-dot="${i}" role="tab" aria-selected="${i===0}" aria-label="${esc(cap)}"></button>`).join('')}</div>
        </div>
       </div>
      </div>`
@@ -198,22 +185,27 @@ function renderResultDialog(job,saved,busy,ui){
    <div class="v35-ai-h-left">${leftStage}</div>
    <div class="v35-ai-h-right">
     ${hasResult
-     ? `<div class="v35-a3-status-row"><span class="v35-a3-status-pill">✓ ${say('Generation complete','生成完成')}</span><strong>${say('Your AI creation is ready.','你的 AI 创作结果已生成。')}</strong></div>
+     ? `<div class="v35-a3-status-row"><span class="v35-a3-status-pill">✓ ${say('Generation complete','生成完成')}</span><strong>${say('Your custom design is ready.','你的专属设计已就绪。')}</strong></div>
      <div class="v35-a3-receipt-card">
       <div class="v35-a3-receipt-thumbs">${imageTag(job.photo,{alt:'',sizes:'48px'})}<span aria-hidden="true">→</span>${imageTag(job.resultPhoto,{alt:'',sizes:'48px'})}</div>
-      <div class="v35-a3-receipt-meta"><strong>${esc(localized(saved,'styleName'))}</strong><span>${esc(job.model||'')}</span></div>
+      <div class="v35-a3-receipt-meta"><strong>${esc(localized(saved,'styleName'))}</strong><span>${esc(job.model||'')} · ${esc(job.caseMaterial==='magnetic'?say('Magnetic','磁吸款'):say('Standard','普通款'))} · ${say('1 case','1 个手机壳')}</span></div>
            </div>
      <div class="studio-render-actions v35-a3-actions">
-      <button type="button" class="v35-a3-customize-btn" data-ai-action="apply" ${disabled}>${busy&&ui.busyAction==='apply'?say('Opening editor…','正在进入编辑…'):say('Customize in Editor (Crop · Frame · Stickers · Text)','进入二次编辑（裁剪 / 相框 / 贴纸 / 加字）')}</button>
-      <p class="v35-a3-trust">${say('Final product matches the preview','成品与预览一致')} · 🎁 ${say('Share to unlock matching HD wallpaper','分享解锁同款高清壁纸')}</p>
+      <div class="v35-a3-wallpaper-card">
+       <div class="v35-a3-wallpaper-copy">
+        <strong>🎁 ${say('Matching HD lockscreen wallpaper','同款高清锁屏壁纸')}</strong>
+        <span>${say('Share with friends to save for free','分享给好友即可免费保存')}</span>
+       </div>
+       <button type="button" class="v35-a3-wallpaper-btn" data-ai-action="share-wallpaper" ${disabled}>${say('Share to unlock ›','去分享解锁 ›')}</button>
+      </div>
      </div>
-     <div class="v35-a3-checkout-bar">${launchPriceCluster({caseMaterial:job.caseMaterial,lang:locale()})}<button type="button" class="button primary full studio-render-order" data-ai-action="apply-and-review" ${disabled}>${busy&&ui.busyAction==='apply-and-review'?say('Opening review…','正在打开确认页…'):say('Confirm order','确认下单')} ${icon('arrow',18)}</button></div><div class="v35-a3-text-links"><button type="button" class="text-button" data-ai-action="retry" ${disabled}>${say('Generate again','重新生成')}</button><span aria-hidden="true">·</span><button type="button" class="text-button" data-ai-action="change-style" ${disabled}>${say('Change style','换个风格')}</button><span aria-hidden="true">·</span><button type="button" class="text-button" data-ai-action="replace-photo" ${disabled}>${say('Replace photo','更换原图')}</button></div>`
+     <div class="v35-a3-checkout-bar">${launchPriceCluster({caseMaterial:job.caseMaterial,lang:locale()})}<button type="button" class="button primary full studio-render-order" data-ai-action="apply-and-review" ${disabled}>${busy&&ui.busyAction==='apply-and-review'?say('Opening review…','正在打开确认页…'):say('Confirm order','确认下单')} ${icon('arrow',18)}</button></div><div class="v35-a3-text-links"><button type="button" class="text-button v35-a3-edit-link" data-ai-action="apply" ${disabled}>${busy&&ui.busyAction==='apply'?say('Opening…','正在进入…'):say('Add text or stickers','加点文字 / 贴纸')}</button><span aria-hidden="true">·</span><button type="button" class="text-button" data-ai-action="retry" ${disabled}>${say('Generate again (-1 credit)','重新生成 (扣1次)')}</button><span aria-hidden="true">·</span><button type="button" class="text-button" data-ai-action="change-style" ${disabled}>${say('Change style / photo','换风格 / 换图')}</button></div>`
      : `<p class="v35-kicker">${say('✦ AI STUDIO','✦ AI 创作中')}</p>
      <h1>${title}</h1>
      <p class="studio-render-style">${esc(localized(saved))} / ${esc(localized(saved,'styleName'))}</p>
      ${job.model?`<p class="v35-a3-readonly-model">${say('Model','当前机型')}: <strong>${esc(job.model)}</strong></p>`:''}
      ${!expired?generationProgress(job):''}
-     ${expired?`<button type="button" class="button studio-render-apply" data-ai-action="retry" ${disabled}>Create a new look</button>`:job.status==='queued'?`<button type="button" class="text-button studio-render-cancel" data-ai-action="cancel" ${disabled}>Cancel & return generation</button>`:ready?`<button type="button" class="text-button" data-ai-action="refresh" ${disabled}>Reload my image</button>`:''}`}
+     ${expired?`<button type="button" class="button studio-render-apply" data-ai-action="retry" ${disabled}>Create a new look</button>`:/* job.status==='queued'?`<button type="button" class="text-button studio-render-cancel" data-ai-action="cancel" ${disabled}>Cancel & return generation</button>`: */ready?`<button type="button" class="text-button" data-ai-action="refresh" ${disabled}>Reload my image</button>`:''}`}
     ${ui.error?`<p class="studio-inline-error" role="alert">${esc(ui.error)}</p>`:''}
    </div>
   </div></dialog>${photoDialog(job,saved)}</section>`;

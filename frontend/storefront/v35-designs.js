@@ -97,8 +97,9 @@ export function myDesignsPage({rows=[],photoDrafts=[],lang='en-US',preview=()=>'
  const searchBox=showSearch?`<div class="v35-designs-search">${searchIcon}<input id="v35-my-designs-search" type="search" value="${esc(query)}" placeholder="${tr('Search title or phone model…','搜索标题或手机机型…')}" aria-label="${tr('Search my designs','搜索我的设计')}" autocomplete="off"><button type="button" class="v35-designs-search-clear" data-action="clear-design-search" aria-label="${tr('Clear search','清除搜索')}" ${query?'':'hidden'}>×</button></div>`:'';
  const toolbarActions=(showSearch||(autoCount&&!selectMode))?`<div class="v35-designs-toolbar-actions">${searchBox}${autoCount&&!selectMode?`<button type="button" class="button secondary v35-clear-auto-btn" data-action="clear-auto-drafts">${tr(`Clear auto-drafts (${autoCount})`, `清空自动草稿 (${autoCount})`)}</button>`:''}</div>`:'';
  const toolbar=!busy&&showToolbar?`<div class="v35-designs-toolbar">${`<div class="v35-designs-tabs" role="group" aria-label="${tr('Filter my designs','筛选我的设计')}">${visibleTabs.map(([id,label,count])=>`<button type="button" data-action="design-filter" data-filter="${id}" aria-pressed="${filter===id?'true':'false'}"><span>${esc(label)}</span><small>${count}</small></button>`).join('')}</div>`}${toolbarActions}</div>`:'';
- const bodyHtml=!busy&&totalCount?`<div id="v35-my-designs-body">${myDesignsBodyMarkup({rows,photoDrafts,lang,preview,draftPreview,filter,query,visibleCount,selectMode,selectedIds,autoLimit,softSavedLimit})}</div>`:'';
- return `<section class="v35-page v35-wrap v35-my-designs"><header class="v35-private-heading"><div><div class="v35-private-heading-copy"><p class="v35-page-kicker"><span aria-hidden="true">✦</span> ${tr('Drafts & saved designs','草稿与已存设计')}</p><h1>${tr('My <em>designs</em>','我的<em>设计</em>')}</h1>${busy?`<p class="v35-private-count" role="status">${tr('Loading your designs…','正在读取设计…')}</p>`:totalCount?`<p class="v35-private-count">${countText}</p>`:''}</div><div class="v35-private-head-actions">${!busy&&totalCount>1?`<button type="button" class="button secondary v35-select-mode-btn" data-action="toggle-design-select">${selectMode?tr('Done','完成'):tr('Manage','批量管理')}</button>`:''}<a class="button primary" href="#choose?source=photo&fresh=1&studio=1">＋ ${tr('New design','新建设计')}</a></div></div></header>${error?`<p class="v35-notice" role="alert">${esc(error)}</p><button class="text-button" data-action="refresh-designs">${tr('Try again','重试')}</button>`:''}${toolbar}${bodyHtml}${!busy&&!error&&!totalCount?`<div class="v35-empty"><h2>${tr('A little inspiration is waiting.','灵感，等你开启。')}</h2><p>${tr('Start a design and keep your drafts here.','开始设计，在这里保存你的草稿。')}</p><div class="v35-empty-actions"><a class="button primary" href="#choose?source=photo&fresh=1&studio=1">✦ ${tr('Start creating','开始创作')}</a><a class="button secondary" href="#designs">${tr('Browse gallery','逛逛作品中心')} ↗</a></div></div>`:''}</section>`;
+ const designSkeletons=busy?`<div class="v35-private-grid v35-skeleton-grid" aria-hidden="true">${[0,1,2,3].map(()=>`<article class="v35-private-card is-skeleton"><div class="v35-skel-block v35-skel-preview"></div><div class="v35-private-body"><span class="v35-skel-line is-lg"></span><span class="v35-skel-line is-sm"></span><span class="v35-skel-block v35-skel-pill"></span></div></article>`).join('')}</div>`:'';
+ const bodyHtml=busy?designSkeletons:totalCount?`<div id="v35-my-designs-body">${myDesignsBodyMarkup({rows,photoDrafts,lang,preview,draftPreview,filter,query,visibleCount,selectMode,selectedIds,autoLimit,softSavedLimit})}</div>`:'';
+ return `<section class="v35-page v35-wrap v35-my-designs" aria-busy="${busy}"><header class="v35-private-heading"><div><div class="v35-private-heading-copy"><p class="v35-page-kicker"><span aria-hidden="true">✦</span> ${tr('Drafts & saved designs','草稿与已存设计')}</p><h1>${tr('My <em>designs</em>','我的<em>设计</em>')}</h1>${busy?`<p class="v35-private-count v35-loading-inline" role="status"><span class="v35-spin-dot" aria-hidden="true"></span><span>${tr('Loading your designs…','正在读取设计…')}</span></p>`:totalCount?`<p class="v35-private-count">${countText}</p>`:''}</div><div class="v35-private-head-actions">${!busy&&totalCount>1?`<button type="button" class="button secondary v35-select-mode-btn" data-action="toggle-design-select">${selectMode?tr('Done','完成'):tr('Manage','批量管理')}</button>`:''}<a class="button primary" href="#choose?source=photo&fresh=1&studio=1">＋ ${tr('New design','新建设计')}</a></div></div></header>${error?`<p class="v35-notice" role="alert">${esc(error)}</p><button class="text-button" data-action="refresh-designs">${tr('Try again','重试')}</button>`:''}${toolbar}${bodyHtml}${!busy&&!error&&!totalCount?`<div class="v35-empty"><h2>${tr('A little inspiration is waiting.','灵感，等你开启。')}</h2><p>${tr('Start a design and keep your drafts here.','开始设计，在这里保存你的草稿。')}</p><div class="v35-empty-actions"><a class="button primary" href="#choose?source=photo&fresh=1&studio=1">✦ ${tr('Start creating','开始创作')}</a><a class="button secondary" href="#designs">${tr('Browse gallery','逛逛作品中心')} ↗</a></div></div>`:''}</section>`;
 }
 export function openDesignShareDialog({row,photoDraft=false,lang='en-US',opener=null,check=()=>{},onNotify=()=>{}}={}){
  const value=photoDraft?row?.snapshot:row?.pass;
@@ -122,28 +123,71 @@ export function designReview({pass,preview,lang='en-US',busy=false,saved=false,b
  if(!pass)return '';
  const tr=(en,zh)=>say(lang,en,zh);
  const rows=[[tr('Phone model','手机机型'),pass.model],...(pass.caseMaterial?[[tr('Case style','手机壳款式'),caseMaterialLabel(pass.caseMaterial,lang)]]:[]),...(pass.phoneColor?[[tr('Phone body color','机身颜色'),phoneColorName(pass.phoneColor,lang)]]:[]),[tr('Design method','设计方式'),tr('Custom design','自定义设计')],[tr('Quantity','数量'),tr('1 case','1 个手机壳')]];
+ const caseMarkup=preview(pass);
+ const wallpaperArt=pass.photo?`<img src="${esc(pass.photo)}" alt="${tr('Matching lockscreen wallpaper','同款锁屏壁纸')}" loading="eager">`:caseMarkup;
+ const sceneArt=pass.photo?`<img src="${esc(pass.photo)}" alt="${tr('Custom case preview','自定义手机壳预览')}" loading="eager"><span class="v35-a3-mockup-cam" aria-hidden="true"><i></i><i></i><i></i></span>`:caseMarkup;
+ const slides=[
+  {
+   caption:tr('Case × Matching Lockscreen (Swipe for more)','壳 × 同款锁屏壁纸（左右滑动看更多效果）'),
+   html:`<div class="v35-duo-stage">
+    <div class="v35-duo-case">${caseMarkup}</div>
+    <div class="v35-duo-wallpaper" aria-hidden="true">
+     ${wallpaperArt}
+     <div class="v35-duo-lockscreen-hud">
+      <span class="v35-duo-island"></span>
+      <span class="v35-duo-date">${tr('Mon, Dec 7','12月7日 星期一')}</span>
+      <strong class="v35-duo-time">09:41</strong>
+     </div>
+     <span class="v35-duo-home-bar"></span>
+    </div>
+   </div>`,
+  },
+  {
+   caption:tr('HD Case Detail · Camera Cutout Check','单壳高清细节 · 镜头安全区核对'),
+   html:`<div class="v35-review-phone-stage v35-carousel-single-case">${caseMarkup}<div class="v35-cutout-guide" aria-hidden="true"><span>${tr('Camera zone','镜头安全区')}</span></div></div>`,
+  },
+ ];
  return `<section class="v35-design-review v35-review-studio" aria-labelledby="v35-review-title">
   <header class="v35-review-studio-header"><h2>${tr('Design preview','最终设计预览')}</h2><div class="v35-review-steps-hidden">${designSteps(2,lang)}</div><button type="button" class="v35-review-close" data-action="close-design-review" aria-label="${backToCheckout?tr('Back to checkout','返回结算'):tr('Back to editing','返回编辑')}" ${busy?'disabled':''}>×</button></header>
   <div class="v35-review-layout">
-   <div class="v35-review-case" data-review-mode="case">
-    <div class="v35-a3-view-tabs" role="group" aria-label="${tr('Preview view','预览视图')}"><button type="button" data-review-view="case" aria-pressed="true">${tr('On Case','上壳预览')}</button><button type="button" data-review-view="cutout" aria-pressed="false">${tr('Cutout check','镜头核对')}</button></div>
-    <div class="v35-review-phone-stage">${preview(pass)}<div class="v35-cutout-guide" aria-hidden="true"><span>${tr('Camera zone','镜头安全区')}</span></div></div>
-    <p class="v35-review-model-caption">${esc(pass.model)}${pass.caseMaterial?' · '+esc(caseMaterialLabel(pass.caseMaterial,lang)):''}</p>
-    <p class="v35-a3-case-hint">${tr('Confirm artwork avoids the top-left camera cutout','请确认图案与左上角镜头开孔无遮挡')}</p>
+   <div class="v35-review-case">
+    <div class="v35-carousel-stage" data-carousel-index="0">
+     <button type="button" class="v35-carousel-arrow v35-carousel-prev" data-carousel-prev aria-label="${tr('Previous preview','上一张预览')}" disabled>‹</button>
+     <button type="button" class="v35-carousel-arrow v35-carousel-next" data-carousel-next aria-label="${tr('Next preview','下一张预览')}">›</button>
+     <div class="v35-carousel-track" role="region" aria-label="${tr('Case preview gallery','手机壳多视角预览')}">
+      ${slides.map((slide,i)=>`<div class="v35-carousel-slide" data-carousel-slide="${i}" data-caption="${esc(slide.caption)}">${slide.html}</div>`).join('')}
+     </div>
+     <div class="v35-carousel-footer">
+      <p class="v35-carousel-caption" data-carousel-caption>${esc(slides[0].caption)}</p>
+      <div class="v35-carousel-dots" role="tablist" aria-label="${tr('Preview slides','预览切换')}">
+       ${slides.map((slide,i)=>`<button type="button" class="v35-carousel-dot${i===0?' is-active':''}" data-carousel-dot="${i}" aria-label="${esc(slide.caption)}" aria-pressed="${i===0?'true':'false'}"></button>`).join('')}
+      </div>
+     </div>
+    </div>
    </div>
    <section class="v35-review-summary">
     <div class="v35-a3-status-row"><span class="v35-a3-status-pill">✓ ${tr('Ready to print','设计已就绪')}</span><h1 id="v35-review-title">${tr('Your custom case is ready.','你的专属手机壳已完成。')}</h1></div>
     <div class="v35-a3-receipt-card v35-review-compact-card">
-     <div class="v35-review-mini-thumb" aria-hidden="true">${preview(pass)}</div>
+     <div class="v35-review-mini-thumb" aria-hidden="true">${caseMarkup}</div>
      <dl class="v35-review-compact-dl">${rows.map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
     </div>
-    ${backToCheckout?`<div class="v35-a3-checkout-bar"><a class="button primary" href="#checkout">${tr('Back to checkout','返回结算')} →</a></div>`:`${saved?`<p class="v35-notice" role="status">${tr('Draft saved on this browser.','草稿已保存到此浏览器。')} <a href="#my-designs">${tr('My designs →','我的设计 →')}</a></p>`:''}
-    <button type="button" class="button full v35-review-edit" data-action="close-design-review" ${busy?'disabled':''}>← ${tr('Back & keep editing','返回继续编辑（微调）')}</button>
-    <div class="v35-a3-secondary-row">
-     <button type="button" class="button secondary" data-action="save-local-design" ${busy?'disabled':''}>${tr('Save draft','保存草稿到本地')}</button>
-     <a class="button secondary" href="#my-designs">${tr('My designs','我的设计')}</a>
+    ${backToCheckout?`<div class="v35-a3-checkout-bar"><a class="button primary full" href="#checkout">${tr('Back to checkout','返回结算')} →</a></div>`:`${saved?`<p class="v35-notice" role="status">${tr('Draft saved on this browser.','草稿已保存到此浏览器。')} <a href="#my-designs">${tr('My designs →','我的设计 →')}</a></p>`:''}
+    <div class="v35-a3-actions">
+     <button type="button" class="v35-a3-customize-btn v35-review-edit" data-action="close-design-review" ${busy?'disabled':''}>← ${tr('Back to edit','返回继续编辑')}</button>
+     <div class="v35-a3-wallpaper-card">
+      <div class="v35-a3-wallpaper-copy">
+       <strong>🎁 ${tr('Matching HD lockscreen wallpaper','同款高清锁屏壁纸')}</strong>
+       <span>${tr('Share with friends to unlock free download','分享给好友即可免费保存')}</span>
+      </div>
+      <button type="button" class="v35-a3-wallpaper-btn" data-action="share-review-wallpaper" ${busy?'disabled':''}>${tr('Share to unlock ›','去分享解锁 ›')}</button>
+     </div>
     </div>
-    <div class="v35-a3-checkout-bar">${launchPriceCluster({caseMaterial:pass.caseMaterial,lang})}<button type="button" class="button primary" data-action="continue-design-checkout" ${busy?'disabled':''}>${tr('Confirm order','确认下单')} →</button></div>`}
+    <div class="v35-a3-checkout-bar">${launchPriceCluster({caseMaterial:pass.caseMaterial,lang})}<button type="button" class="button primary full" data-action="continue-design-checkout" ${busy?'disabled':''}>${tr('Confirm order','确认下单')} →</button></div>
+    <div class="v35-a3-text-links">
+     <button type="button" class="text-button" data-action="save-local-design" ${busy?'disabled':''}>${tr('Save draft','保存草稿')}</button>
+     <span aria-hidden="true">·</span>
+     <a class="text-button" href="#my-designs">${tr('My designs','我的设计')}</a>
+    </div>`}
    </section>
   </div>
  </section>`;

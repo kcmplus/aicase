@@ -581,3 +581,65 @@ body.v35-shared-page {
     transition: none;
   }
 }
+
+
+/* 点图放大 Lightbox 与 分享解锁高清同款壁纸 */
+.v35-sharing-preview img { cursor: zoom-in; }
+.v35-sharing-wallpaper {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(96, 43, 135, 0.16);
+  background: linear-gradient(135deg, #F6F0FF 0%, #FBF8FF 100%);
+}
+.v35-sharing-wallpaper h3 { margin: 0 0 4px; font-size: 13.5px; }
+.v35-sharing-wallpaper p { margin: 0 0 10px; font-size: 12px; color: var(--share-muted, #5E4D6B); }
+.v35-sharing-wallpaper-btn {
+  width: 100%;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px dashed rgba(96, 43, 135, 0.28);
+  background: rgba(255, 255, 255, 0.72);
+  color: #6B5B78;
+  font-size: 12.5px;
+  font-weight: 700;
+  pointer-events: none;
+}
+.v35-sharing-wallpaper-btn.is-unlocked {
+  pointer-events: auto;
+  border: 0;
+  background: linear-gradient(180deg, #652A6E 0%, #522059 100%);
+  color: #FFFFFF;
+  box-shadow: 0 8px 18px rgba(92, 38, 98, 0.28);
+}
+.v35-sharing-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(16, 10, 22, 0.86);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  cursor: zoom-out;
+}
+.v35-sharing-lightbox img {
+  max-width: min(92vw, 640px);
+  max-height: 90vh;
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+}
+.v35-sharing-lightbox-close {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  font-size: 22px;
+  cursor: pointer;
+}
