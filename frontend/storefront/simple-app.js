@@ -695,20 +695,12 @@ async function orderAction(order,action,stationId){
  const data=await orderRequest(order.id+'/actions/',{method:'POST',body:{revision:order.revision,action,code:order.pass.code,...(stationId?{station_id:stationId}:{})}});
  return rememberOrder(data);
 }
-function injectLiveFrame(html,frame){
- if(!frame||frame==='none'||!LIVE_FRAMES.some(([id])=>id===frame))return html;
- const badge=`<span class="v35-live-frame" data-frame="${esc(frame)}" aria-hidden="true"></span>`;
- if(html.includes('</div><img class="template-overlay"'))return html.replace('</div><img class="template-overlay"',badge+'</div><img class="template-overlay"');
- if(html.includes('<div class="camera">'))return html.replace('<div class="camera">',badge+'<div class="camera">');
- const end=html.lastIndexOf('</div>');
- return end>=0?html.slice(0,end)+badge+html.slice(end):html;
-}
 function personalizedPreview(selection,model,label,original=false){
  const changed=selection.phoneColor?.resource&&selection.phoneColor.resource.templateId!==phoneTemplate(model,selection.phoneTemplateId)?.id;
  const note=changed?`<p class="field-note" role="status">${locale()==='zh-CN'?'当前设备模板不适用原机身颜色，已显示基础预览；原订单颜色快照保留。':'The original body color does not match this station template. Showing the base preview; the original order color is preserved.'}</p>`:'';
  const frame=selection.frame||(selection.code&&passFrames[selection.code])||'none';
- const html=phone(makePersonalDesign(layoutSelection(selection),original),model).replace(/aria-label="[^"]*"/,`aria-label="${esc(label+' on '+model)}"`).replace('alt="你上传的设计照片"',`alt="Your uploaded photo"`);
- return note+injectLiveFrame(html,frame);
+ const html=phone(makePersonalDesign({...layoutSelection(selection),frame},original),model).replace(/aria-label="[^"]*"/,`aria-label="${esc(label+' on '+model)}"`).replace('alt="你上传的设计照片"',`alt="Your uploaded photo"`);
+ return note+html;
 }
 const passName=p=>p.version===2?personalPassName(p,designs):currentDesign(p.designId).name;
 const passPreview=p=>p.version===2?personalizedPreview(p,p.model,passName(p)):casePreview(p.designId,p.model);
@@ -1195,8 +1187,7 @@ async function prepareDesignReview(submitted){
  if(submitted.phoneTemplateId&&submitted.phoneTemplateId!==available.templateId){state.phoneTemplateId=available.templateId;throw Error('The phone template changed. Please review your design again.');}
  assertCurrentColor(submitted,available);
  const pass=createPersonalPass({...layoutSelection(submitted),phoneTemplateId:available.templateId});
- const frame=submitted.frame&&submitted.frame!=='none'&&typeof LIVE_FRAMES!=='undefined'&&LIVE_FRAMES.some(([id])=>id===submitted.frame)?submitted.frame:'none';
- if(frame!=='none'){pass.frame=frame;if(typeof persistPassFrame==='function')persistPassFrame(pass.code,frame);}
+ if(pass.frame)persistPassFrame(pass.code,pass.frame);
  return pass;
 }
 function closeDesignReview(){reviewPass=null;reviewSaved=false;go('choose');}

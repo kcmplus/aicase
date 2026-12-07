@@ -1,4 +1,5 @@
 import {phoneTemplate} from './phone-templates.js';
+import {caseFrameUrl} from './case-frames.js';
 import {frozenPhoneColor} from './phone-colors.js';
 import {photoEffect} from './beautify-core.js';
 import {fonts} from './editor-model.js';
@@ -71,12 +72,14 @@ export async function renderShareCase(design,model){
  return output;
 }
 function loadImage(src){
- const url=exportImageUrl(src,location.href);
+ // Photos and remote asset paths must pass the existing origin check.
+ return loadImageUrl(exportImageUrl(src,location.href));
+}
+function loadImageUrl(url){
  return new Promise((resolve,reject)=>{
   const image=new Image(),timer=setTimeout(()=>reject(Error('An image could not be loaded. Try again.')),15000);
   image.onload=()=>{clearTimeout(timer);resolve(image);};
   image.onerror=()=>{clearTimeout(timer);reject(Error('An image could not be loaded. Try again.'));};
-  // Only original same-origin assets and validated uploads; never thumbnails.
   image.src=url;
  });
 }
@@ -136,6 +139,8 @@ async function drawArtwork(design,w,h){
   }
   ctx.restore();
  }
+ const frame=caseFrameUrl(design.frame);
+ if(frame)ctx.drawImage(await loadImageUrl(frame),0,0,w,h);
  return {output,effectiveDpi};
 }
 

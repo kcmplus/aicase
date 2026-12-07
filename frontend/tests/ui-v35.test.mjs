@@ -527,10 +527,11 @@ test('actual export uses body assets only for preview and keeps native print dim
   globalThis.location={href:'http://localhost/'};
   globalThis.Image=class{naturalWidth=600;naturalHeight=1200;set src(value){loads.push(value);queueMicrotask(()=>this.onload());}};
   globalThis.document={fonts:{ready:Promise.resolve()},createElement(){const c={width:0,height:0,getContext:()=>({...context}),toBlob:fn=>fn(new Blob([encoded]))};canvases.push(c);return c;}};
-  const design={art:'solid',layers:[],phoneTemplateId:template.id,phoneColor:color};
+  const design={art:'solid',layers:[],phoneTemplateId:template.id,phoneColor:color,frame:'gold'};
   await exportCase(design,template.model,'print');
   assert.ok(loads.some(s=>s.endsWith(template.mask)));assert.ok(loads.every(s=>!s.includes('/phone-colors/')));
   assert.equal(canvases[0].width,template.printWidth);assert.equal(canvases[0].height,template.printHeight);
+  assert.ok(loads.some(s=>s.startsWith('data:image/svg+xml,')&&decodeURIComponent(s).includes('#d4a94e')));
   loads.length=0;await exportCase(design,template.model,'preview');
   assert.ok(loads.some(s=>s.endsWith(color.resource.mask)));assert.ok(loads.some(s=>s.endsWith(color.resource.overlay)));
   loads.length=0;const rgbOnly={...color,previewMode:'rgb',resource:null};

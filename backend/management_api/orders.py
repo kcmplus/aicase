@@ -121,6 +121,10 @@ class Snapshot(Layout):
     collectionLayout = Layout(required=False)
     ai = AIMetadata(required=False)
     phoneColor = ColorSelection(required=False)
+    frame = serializers.ChoiceField(
+        choices=['none', 'polaroid', 'stamp', 'film', 'pop', 'starlight', 'checker', 'gold'],
+        required=False,
+    )
     def validate(self, data):
         # JSON must be finite even for values where a serializer range comparison
         # alone would permit NaN. Clients cannot submit HTML, SVG or remote URLs.

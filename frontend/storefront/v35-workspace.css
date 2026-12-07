@@ -1937,111 +1937,6 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
  box-shadow:inset 0 0 0 3px #FFFFFF,inset 0 0 0 4.5px #D4A94E;
 }
 
-/* Live Pointer-Events-None Frame Overlays Directly Inside .phone-case (persists across #choose, #review, #my-designs, #checkout, #payment) */
-.v35-live-frame{
- position:absolute;
- inset:0;
- z-index:4;
- pointer-events:none;
- border-radius:inherit;
- box-sizing:border-box;
- overflow:hidden;
-}
-.v35-private-preview .v35-live-frame,
-.checkout-case .v35-live-frame,
-.order-card-case .v35-live-frame{
- transform:scale(1);
-}
-.v35-private-preview .v35-live-frame[data-frame="polaroid"],
-.checkout-case .v35-live-frame[data-frame="polaroid"]{border-width:8px;border-bottom-width:24px}
-.v35-private-preview .v35-live-frame[data-frame="polaroid"]::after,
-.checkout-case .v35-live-frame[data-frame="polaroid"]::after{bottom:-18px;font-size:7px}
-.v35-private-preview .v35-live-frame[data-frame="film"],
-.checkout-case .v35-live-frame[data-frame="film"]{border-inline-width:9px;border-block-width:7px}
-.v35-private-preview .v35-live-frame[data-frame="pop"],
-.checkout-case .v35-live-frame[data-frame="pop"],
-.v35-private-preview .v35-live-frame[data-frame="stamp"],
-.checkout-case .v35-live-frame[data-frame="stamp"]{border-width:7px}
-.v35-live-frame[data-frame="polaroid"]{
- border:14px solid #FFFFFF;
- border-bottom-width:44px;
- box-shadow:inset 0 0 0 1px rgba(24,7,26,.12),0 4px 14px rgba(24,7,26,.14);
-}
-.v35-live-frame[data-frame="polaroid"]::after{
- content:'POPOMO';
- position:absolute;
- left:0;
- right:0;
- bottom:-31px;
- text-align:center;
- font-size:10px;
- font-weight:800;
- letter-spacing:.22em;
- color:#7D6A8C;
-}
-.v35-live-frame[data-frame="stamp"]{
- border:11px dashed #FFFFFF;
- box-shadow:inset 0 0 0 3px #F8F7FD,inset 0 0 0 4.5px rgba(24,7,26,.18);
-}
-.v35-live-frame[data-frame="film"]{
- border-inline:16px solid rgba(24,7,26,.92);
- border-block:12px solid rgba(24,7,26,.92);
- box-shadow:inset 0 0 0 1px rgba(252,248,241,.28);
-}
-.v35-live-frame[data-frame="film"]::before,
-.v35-live-frame[data-frame="film"]::after{
- content:'';
- position:absolute;
- top:8px;
- bottom:8px;
- width:7px;
- background:repeating-linear-gradient(180deg,#F8F7FD 0 9px,transparent 9px 18px);
- border-radius:2px;
- opacity:.9;
-}
-.v35-live-frame[data-frame="film"]::before{left:-12px}
-.v35-live-frame[data-frame="film"]::after{right:-12px}
-.v35-live-frame[data-frame="pop"]{
- border:12px solid #5C2662;
- box-shadow:inset 0 0 0 3px #FFFFFF,inset 0 0 0 5px #18071A;
-}
-.v35-live-frame[data-frame="starlight"]{
- border:7px solid rgba(96,43,135,.88);
- box-shadow:inset 0 0 0 3px rgba(255,255,255,.88),inset 0 0 22px rgba(96,43,135,.22);
-}
-.v35-live-frame[data-frame="starlight"]::before{
- content:'✦  ✧';
- position:absolute;
- top:12px;
- right:14px;
- font-size:15px;
- letter-spacing:2px;
- color:#FFFFFF;
- text-shadow:0 1px 6px rgba(82,32,89,.75);
-}
-.v35-live-frame[data-frame="starlight"]::after{
- content:'✧  ✦';
- position:absolute;
- bottom:14px;
- left:14px;
- font-size:15px;
- letter-spacing:2px;
- color:#5C2662;
- text-shadow:0 1px 6px rgba(255,255,255,.9);
-}
-.v35-live-frame[data-frame="checker"]{
- padding:12px;
- background:repeating-conic-gradient(#18071A 0% 25%,#F8F7FD 0% 50%) 0 0 / 16px 16px;
- -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
- -webkit-mask-composite:xor;
- mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
- mask-composite:exclude;
-}
-.v35-live-frame[data-frame="gold"]{
- border:4px solid #D4A94E;
- box-shadow:inset 0 0 0 5px rgba(255,255,255,.78),inset 0 0 0 7px #D4A94E;
-}
-
 /* Right-Edge Docked Layer Drawer on Main Canvas */
 .v35-floating-layers{
  position:absolute;
@@ -2528,13 +2423,7 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
   min-height:42px;
   font-size:13.5px;
  }
- .v35-live-frame[data-frame="polaroid"]{border-width:10px;border-bottom-width:30px}
- .v35-live-frame[data-frame="polaroid"]::after{bottom:-22px;font-size:8px}
- .v35-live-frame[data-frame="film"]{border-inline-width:11px;border-block-width:9px}
- .v35-live-frame[data-frame="film"]::before{left:-8px;width:5px}
- .v35-live-frame[data-frame="film"]::after{right:-8px;width:5px}
- .v35-live-frame[data-frame="pop"]{border-width:8px}
- .v35-live-frame[data-frame="stamp"]{border-width:8px}
+
 }
 
 /* Home Phone Color Swatches Row */
