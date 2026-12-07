@@ -134,9 +134,10 @@ class Snapshot(Layout):
             raise serializers.ValidationError('Invalid design numbers.')
         from .models import Device
         from .store_catalog import available_stocks, resolve_stock_template
+        courier_order = self.context.get('fulfillment_type') == 'courier'
         supplied_template = data.get('phoneTemplateId', '')
         if supplied_template.startswith('supplier-'):
-            stock, template = resolve_stock_template(data['model'], supplied_template)
+            stock, template = resolve_stock_template(data['model'], supplied_template, require_stock=not courier_order)
             if not stock:
                 raise serializers.ValidationError('This phone model is out of stock or unavailable. Please choose again.')
             # Freeze server-owned asset paths for historical orders. The client
@@ -151,7 +152,7 @@ class Snapshot(Layout):
             data['_inventory_item'] = stock.pk
         elif data.get('caseMaterial'):
             raise serializers.ValidationError('Select an available template for this case style before checkout.')
-        elif Device.objects.exists() and not available_stocks().filter(product__phone_model__name=data['model']).exists():
+        elif not courier_order and Device.objects.exists() and not available_stocks().filter(product__phone_model__name=data['model']).exists():
             raise serializers.ValidationError('This phone model is out of stock or unavailable. Please choose again.')
         if not supplied_template.startswith('supplier-') and not PhoneModel.objects.filter(
             Q(legacy_index__isnull=False) | Q(code__in=[t['code'] for t in PHONE_TEMPLATES]),
@@ -383,7 +384,7 @@ class StoreOrders(APIView):
             # Later edits must not make a retry overwrite the order snapshot.
             return Response(order_data(existing))
         payload = {**request.data, 'customer_email': customer.email} if customer else request.data
-        serializer = Checkout(data=payload)
+        serializer = Checkout(data=payload, context={'fulfillment_type': payload.get('fulfillment_type', 'pickup')})
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         courier = data['fulfillment_type'] == PrintOrder.Fulfillment.COURIER
