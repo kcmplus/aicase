@@ -805,19 +805,29 @@ html:lang(zh-CN) .works-center-hero h1 em {
   }
 
   .works-center-search-input {
-    height: 40px;
-    font-size: 14px;
+    height: 44px;
+    min-height: 44px;
+    padding-right: 40px;
+    font-size: 16px;
+  }
+
+  .works-center-search-clear {
+    width: 30px;
+    height: 30px;
+    right: 7px;
   }
 
   .works-center-categories {
     margin-inline: 0;
-    padding: 2px 14px 2px 2px;
+    padding: 4px 28px 4px 2px;
     scroll-snap-type: x proximity;
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
   }
 
   .works-center-categories a {
-    min-height: 38px;
-    padding: 7px 14px;
+    min-height: 40px;
+    padding: 8px 14px;
     font-size: 13px;
     scroll-snap-align: start;
   }

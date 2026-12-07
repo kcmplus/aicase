@@ -326,7 +326,6 @@ body[data-v35-route]:not(.v35-home-page) {
     margin-bottom: 10px;
   }
 }
-}
 .v35-wordmark {
   display: inline-flex;
   align-items: baseline;
@@ -2631,27 +2630,79 @@ html:lang(zh-CN) .v35-company-info [lang="zh-CN"] {
   .v35-teal-subhero {
     padding: 36px 0 28px;
   }
+  .v35-header .v35-wordmark {
+    min-height: 40px;
+    padding: 8px 4px 8px 0;
+  }
   .v35-wordmark { font-size: 24px; letter-spacing: -1.3px; }
   .v35-wordmark sup { font-size: 8px; top: -10px; }
-  .v35-account { height: 34px; padding: 0 14px; font-size: 13px; }
-  .v35-account.is-auth { height: 34px; padding: 0 10px 0 5px; gap: 6px; max-width: 132px; }
-  .v35-account-avatar { width: 24px; height: 24px; }
-  .v35-account-name { max-width: 72px; font-size: 12.5px; }
+  .v35-account { min-height: 40px; height: 40px; padding: 0 14px; font-size: 13px; }
+  .v35-account.is-auth { min-height: 40px; height: 40px; padding: 0 12px 0 6px; gap: 6px; max-width: 136px; }
+  .v35-account-avatar { width: 26px; height: 26px; }
+  .v35-account-name { max-width: 74px; font-size: 12.5px; }
+  .v35-dialog-head button,
+  .v35-menu [data-shell-close],
+  .v35-drawer [data-shell-close] {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    min-height: 42px;
+  }
+  .ai-resume,
+  .ai-resume.wrap {
+    width: 100%;
+    padding: 6px 16px;
+    margin: 0;
+    font-size: 13px;
+    background: rgba(241, 235, 245, 0.94);
+    border-bottom: 1px solid rgba(96, 43, 135, 0.1);
+  }
+  .ai-resume a,
+  .ai-resume.wrap a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid var(--popomo-border);
+    color: var(--popomo-teal-deep);
+    text-decoration: none;
+    line-height: 1.35;
+  }
+  .v35-home-page .ai-resume,
+  .v35-home-page .ai-resume.wrap {
+    margin-top: 56px;
+  }
+  .v35-home-page:has(.ai-resume) .v35-hero.v35-hero-v4 {
+    padding-top: 24px;
+  }
+  .is-editor > .ai-resume.wrap {
+    padding: 4px 12px;
+    margin: 0;
+  }
+  .is-editor > .ai-resume.wrap a {
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+  }
   .v35-home-page #main { margin-top: 0; }
   .v35-home-page:has(.catalog-warning) .v35-header { top: 0; }
   .v35-home-page .catalog-warning { padding: 70px 16px 12px; font-size: 13px; }
   .v35-home-page:has(.catalog-warning) .v35-hero { padding-top: 24px; }
   .v35-wrap { width: calc(100% - 36px); }
-  .v35-home .v35-hero.v35-hero-v4 { padding: 80px 0 0; }
+  .v35-home .v35-hero.v35-hero-v4 { padding: 76px 0 0; }
   .v35-v4-head { margin-bottom: 14px; }
   .v35-v4-kicker { font-size: 10.5px; letter-spacing: 0.11em; margin-bottom: 10px; }
   .v35-home .v35-hero.v35-hero-v4 .v35-v4-head h1 { font-size: clamp(30px, 8.4vw, 40px); }
   .v35-home .v35-hero.v35-hero-v4 .v35-v4-head .v35-intro { font-size: 14.5px; margin-bottom: 18px; }
   .v35-home .v35-entries.v35-v4-actions { width: 100%; gap: 8px; }
   .v35-home .v35-entries.v35-v4-actions .v35-entry { min-height: 42px; padding: 9px 16px; font-size: 13px; }
-  .v35-v4-fan-stage { height: 224px; }
-  .v35-v4-fan { transform: scale(0.7); transform-origin: bottom center; margin-bottom: -26px; }
-  .v35-v4-horizon { height: 48px; }
+  .v35-v4-fan-stage { height: 248px; }
+  .v35-v4-fan { transform: scale(0.74); transform-origin: bottom center; margin-bottom: -12px; }
+  .v35-v4-horizon { height: 36px; margin-top: -10px; }
 
   .v35-studio { display: block; padding: 20px 20px 32px; }
   .v35-studio h2 { font-size: 30px; line-height: 1.18; }
@@ -2663,8 +2714,9 @@ html:lang(zh-CN) .v35-company-info [lang="zh-CN"] {
   .v35-collection, .v35-curated { padding: 48px 20px 56px; }
   .v35-collection-toolbar { display: block; margin: 0 0 20px; }
   .v35-collection-heading h2 { font-size: 26px; line-height: 1.25; margin: 0 0 14px; }
-  .v35-collection-filters { width: 100%; padding-bottom: 4px; }
-  .v35-collection-filters button { padding: 7px 13px; font-size: 13px; }
+  .v35-collection-filters { width: 100%; padding: 4px 2px 6px; scrollbar-width: none; }
+  .v35-collection-filters::-webkit-scrollbar { display: none; }
+  .v35-collection-filters button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 14px; font-size: 13px; }
   .v35-curated-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .v35-curated-art { height: 244px; padding: 16px 12px 12px; border-radius: 18px; }
   .v35-curated-shell { height: 170px; width: 90px; padding: 4px; border-radius: 20px; }
@@ -2684,7 +2736,7 @@ html:lang(zh-CN) .v35-company-info [lang="zh-CN"] {
   .v35-ai-copy { padding: 26px 20px; border-radius: 22px; }
   .v35-ai-copy h2 { font-size: 28px; line-height: 1.2; margin: 10px 0 16px; }
   .v35-ai-tabs { margin: 0 0 18px; gap: 8px; }
-  .v35-ai-tabs button { padding: 7px 13px; font-size: 13px; }
+  .v35-ai-tabs button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 14px; font-size: 13px; }
   .v35-ai-copy .v35-entry { min-width: 0; width: 100%; min-height: 46px; font-size: 14.5px; }
   .v35-ai-visual { height: 340px; width: 100%; max-width: 350px; margin: auto; scale: 1; }
   .v35-ai-source { width: 132px; top: 36px; left: 4px; padding: 7px 7px 10px; }
@@ -2726,11 +2778,11 @@ html:lang(zh-CN) .v35-company-info [lang="zh-CN"] {
 }
 
 @media (max-width: 360px) {
-  .v35-account.is-auth { width: 34px; height: 34px; padding: 0; gap: 0; border-radius: 50%; }
+  .v35-account.is-auth { width: 40px; height: 40px; min-height: 40px; padding: 0; gap: 0; border-radius: 50%; }
   .v35-account-name { display: none; }
   .v35-home .v35-entries .v35-entry { font-size: 12px; padding: 8px 12px; gap: 5px; }
   .v35-home .v35-entries .v35-entry svg { width: 13px; height: 13px; }
-  .v35-v4-fan { transform: scale(0.62); }
+  .v35-v4-fan { transform: scale(0.66); margin-bottom: -10px; }
   .v35-curated-art { height: 214px; padding: 12px 10px 10px; }
   .v35-curated-shell { height: 146px; width: 78px; border-radius: 17px; }
   .v35-curated-shell img { border-radius: 14px; }

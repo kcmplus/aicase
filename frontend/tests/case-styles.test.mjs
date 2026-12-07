@@ -13,6 +13,9 @@ test('styles appear after phone selection, unavailable style is greyed and canno
  assert.equal(caseStylePicker(null,''),'');
  const html=caseStylePicker(record,'standard',{lang:'zh-CN',scoped:true});
  assert.match(html,/普通款/);assert.match(html,/磁吸款/);
+ assert.match(html,/\$12\.99/);assert.match(html,/\$28\.00/);
+ const bothHtml=caseStylePicker({...record,styles:record.styles.map(s=>({...s,available:true}))},'magnetic',{lang:'zh-CN'});
+ assert.match(bothHtml,/\$32\.00/);assert.match(bothHtml,/磁吸限时同价/);
  assert.match(html,/data-case-material="magnetic" aria-pressed="false" disabled/);
  applyStockCatalog({version:1,scope:'device',models:[record],templates:[standard]});
  assert.equal(stockSelection(record.name,'magnetic'),null);

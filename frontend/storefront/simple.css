@@ -64,6 +64,7 @@
   --warning: #D97706;
 }
 
+html { -webkit-text-size-adjust: 100%; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); }
 h1, h2, h3, p { margin: 0; }
@@ -1211,4 +1212,213 @@ input::placeholder, textarea::placeholder { color: #847492; opacity: 1; }
 .station-context-body .station-identity .station-identity-location { font-size: 13px; margin: 4px 0; }
 .station-context-body .device-scan-notice { padding: 0; margin: 8px 0 0; font-size: 12px; background: none; border: 0; }
 .v35-design-editor > .station-context-compact { margin: 6px 12px 4px; z-index: 7; }
+
+/* Soft-Luxe Loading Transitions, Spinners & Shimmer Skeletons */
+@keyframes v35-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@keyframes v35-spin {
+  to { transform: rotate(360deg); }
+}
+/* 路由入场过渡动画暂时注释（避免 transform 影响 #main 内 fixed/sticky 定位）
+@keyframes v35-route-enter {
+  from { opacity: 0.85; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+*/
+@keyframes v35-progress-sweep {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(240%); }
+}
+
+/*
+#main.v35-is-entering {
+  animation: v35-route-enter 160ms cubic-bezier(.22, 1, .36, 1) both;
+}
+*/
+
+.v35-spin-dot {
+  display: inline-block;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid rgba(96, 43, 135, 0.22);
+  border-top-color: #602B87;
+  animation: v35-spin 0.8s linear infinite;
+}
+
+.v35-skel-line,
+.v35-skel-block {
+  position: relative;
+  display: block;
+  border-radius: 10px;
+  background: linear-gradient(100deg, #EFE9FA 24%, #FAF7FF 48%, #EFE9FA 72%);
+  background-size: 220% 100%;
+  animation: v35-shimmer 1.35s ease-in-out infinite;
+}
+.v35-skel-line { height: 13px; border-radius: 999px; }
+.v35-skel-line.is-sm { height: 11px; width: 42%; }
+.v35-skel-line.is-md { width: 68%; }
+.v35-skel-line.is-lg { height: 16px; width: 84%; }
+.v35-skel-pill { height: 38px; border-radius: 999px; }
+
+.v35-loading-inline,
+.v35-order-notice.v35-loading-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+  color: #522059;
+}
+.v35-order-notice.v35-loading-banner {
+  display: flex;
+  padding: 12px 16px;
+  margin: 0 0 16px;
+  font-size: 13.5px;
+}
+.v35-order-notice.v35-loading-banner::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid rgba(96, 43, 135, 0.22);
+  border-top-color: #602B87;
+  animation: v35-spin 0.8s linear infinite;
+}
+.v35-od-loading-sub {
+  margin: 0;
+  color: #5E4D6B;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+/* Skeleton Lists & Grids */
+.v35-skeleton-list {
+  display: grid;
+  gap: 16px;
+}
+.order-row.is-skeleton {
+  pointer-events: none;
+}
+.order-row.is-skeleton .order-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.order-row.is-skeleton .v35-skel-thumb {
+  width: 72px;
+  height: 102px;
+  border-radius: 14px;
+}
+.order-row.is-skeleton .v35-skel-stack {
+  display: grid;
+  gap: 10px;
+  align-content: center;
+}
+.order-row.is-skeleton .order-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.v35-private-grid.v35-skeleton-grid {
+  margin-top: 18px;
+}
+.v35-private-card.is-skeleton {
+  pointer-events: none;
+}
+.v35-private-card.is-skeleton .v35-skel-preview {
+  height: 260px;
+  border-radius: 18px;
+  margin: 14px;
+}
+.v35-private-card.is-skeleton .v35-private-body {
+  display: grid;
+  gap: 10px;
+}
+
+/* Order Details / Account / Checkout Loading States */
+.v35-od-empty-icon.is-loading svg {
+  animation: v35-spin 0.9s linear infinite;
+}
+.v35-od-progress-bar {
+  position: relative;
+  width: min(220px, 78%);
+  height: 5px;
+  border-radius: 999px;
+  background: #EFE9FA;
+  overflow: hidden;
+  margin: 4px auto 2px;
+}
+.v35-od-progress-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7D4AA3, #C82D78);
+  animation: v35-progress-sweep 1.25s cubic-bezier(.4, 0, .2, 1) infinite;
+}
+.v35-od-loading-skel {
+  width: min(320px, 100%);
+  display: grid;
+  gap: 9px;
+  padding: 14px 16px;
+  margin-top: 4px;
+  border-radius: 16px;
+  background: #FAF8FD;
+  border: 1px solid rgba(96, 43, 135, 0.1);
+}
+
+.v35-account-status-card {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  max-width: 360px;
+  width: 100%;
+}
+.v35-account-status-skel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.v35-checkout-quote-skel {
+  display: grid;
+  gap: 12px;
+  padding-top: 6px;
+}
+.v35-checkout-quote-skel > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+.v35-checkout-pay-skel {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #FAF8FD;
+  border: 1px solid rgba(96, 43, 135, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #main.v35-is-entering,
+  .v35-spin-dot,
+  .v35-order-notice.v35-loading-banner::before,
+  .v35-skel-line,
+  .v35-skel-block,
+  .v35-od-empty-icon.is-loading svg,
+  .v35-od-progress-bar::after {
+    animation: none !important;
+  }
+}
 .v35-design-editor > .station-context-compact > .station-context-body { position: absolute; top: 100%; left: -1px; right: -1px; max-height: 45vh; max-height: 45dvh; overflow-y: auto; overscroll-behavior: contain; background: #FAF5FE; border: 1.5px solid rgba(96, 43, 135, 0.35); border-radius: 0 0 12px 12px; box-shadow: 0 10px 24px rgba(24, 7, 26, 0.14); }

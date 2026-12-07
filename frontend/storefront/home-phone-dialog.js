@@ -2,6 +2,7 @@ import {openPhoneModelDialog} from './phone-model-dialog.js';
 import {esc,phone} from './art.js';
 import {phoneBrand} from './phone-catalog.js';
 import {caseStylePicker,defaultCaseMaterial} from './case-styles.js';
+import {caseMaterialPricing} from './simple-pricing.js';
 import {reconcilePhoneColor,phoneColorName} from './phone-colors.js';
 
 // Choices stay local until confirmation. This dialog never creates an order or AI job.
@@ -44,8 +45,11 @@ export function openHomePhoneDialog({root,initial={},catalog,refresh,lang='en-US
   const previewBg=activeColor&&!activeColor.resource?`rgb(${activeColor.rgb.r},${activeColor.rgb.g},${activeColor.rgb.b})`:'#ffffff';
   const previewSvg=typeof phone==='function'&&previewModel?phone({art:'solid',background:previewBg,phoneTemplateId:choice?.templateId,phoneColor:activeColor},previewModel):'';
   const materialText=choice?(draft.caseMaterial==='magnetic'?say('Magnetic','磁吸款'):say('Standard','普通款')):'';
+  const footerPricing=choice&&typeof caseMaterialPricing==='function'?caseMaterialPricing({caseMaterial:draft.caseMaterial}):null;
+  const footerPrice=footerPricing?.available?footerPricing.effectivePrice:'';
   const colorText=activeColor?phoneColorName(activeColor,lang):'';
   const specLine=[draft.model||say('Select a model','请选择机型'),materialText,colorText].filter(Boolean).join(' · ');
+  const footerSummary=!draft.model?say('Choose a model','请选择机型'):!choice?say('Choose case style','请选择款式'):[draft.model,materialText,footerPrice].filter(Boolean).join(' · ');
   const inlineReady=status==='ready'&&brands.length>0;
   dialog.innerHTML=`<header><h2 id="home-phone-title">${say('Choose phone model & finish','选择手机机型与款式')}</h2><button type="button" data-home-close aria-label="${say('Close','关闭')}">×</button></header>
   <div class="v35-home-phone-body v35-home-phone-split">
@@ -61,10 +65,11 @@ export function openHomePhoneDialog({root,initial={},catalog,refresh,lang='en-US
     </div>
     ${status!=='ready'||!models.length?`<p role="status">${say('Available models could not be loaded or none are available.','机型暂不可用或暂无可选机型。')} <button type="button" data-home-retry ${refreshing?'disabled':''}>${say(refreshing?'Loading…':'Try again',refreshing?'正在加载…':'重新加载')}</button></p>`:''}
     ${record?`<div class="v35-home-step"><p class="v35-home-step-label">2. ${say('Case style','选择款式')}</p>${caseStylePicker(record,draft.caseMaterial,{lang,scoped}).replaceAll('data-case-material','data-home-material')}</div>`:''}
-    ${displayColors.length?`<div class="v35-home-step"><p class="v35-home-step-label">3. ${say('Phone body color','机身颜色')}</p><fieldset class="v35-home-colors"><legend class="sr-only">${say('Phone body color','机身颜色')}</legend><div>${displayColors.map(c=>`<button type="button" data-home-color="${esc(c.code)}" aria-label="${esc(phoneColorName(c,lang))}" aria-pressed="${activeColor?.code===c.code}" style="--body-color:rgb(${c.rgb.r},${c.rgb.g},${c.rgb.b})"></button>`).join('')}</div><p aria-live="polite">${esc(phoneColorName(activeColor,lang))}</p></fieldset></div>`:''}
+    ${'' /* 3. 机身颜色暂隐藏，待配齐各机型真机质感素材后再恢复：
+    displayColors.length?`<div class="v35-home-step"><p class="v35-home-step-label">3. ${say('Phone body color','机身颜色')}</p><fieldset class="v35-home-colors"><legend class="sr-only">${say('Phone body color','机身颜色')}</legend><div>${displayColors.map(c=>`<button type="button" data-home-color="${esc(c.code)}" aria-label="${esc(phoneColorName(c,lang))}" aria-pressed="${activeColor?.code===c.code}" style="--body-color:rgb(${c.rgb.r},${c.rgb.g},${c.rgb.b})"></button>`).join('')}</div><p aria-live="polite">${esc(phoneColorName(activeColor,lang))}</p></fieldset></div>`:'' */}
    </div>
   </div>
-  <footer><span>${esc(!draft.model?say('Choose a model','请选择机型'):!choice?say('Choose case style','请选择款式'):draft.model)}</span><button type="button" class="v35-entry v35-primary" data-home-confirm ${ready?'':'disabled'}>${esc(confirmLabel||say('Start designing','开始设计'))} →</button></footer>`;
+  <footer><span>${esc(footerSummary)}</span><button type="button" class="v35-entry v35-primary" data-home-confirm ${ready?'':'disabled'}>${esc(confirmLabel||say('Start designing','开始设计'))} →</button></footer>`;
   const target=(focus&&dialog.querySelector(focus))||dialog.querySelector('.v35-home-inline-models .is-active')||dialog.querySelector('[data-home-quick-model]')||dialog.querySelector('#home-phone-model:not(:disabled)')||dialog.querySelector('[data-home-close]');
   target?.focus({preventScroll:true});
  }
