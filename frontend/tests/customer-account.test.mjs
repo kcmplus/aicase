@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {customerRequest,customerPage,startSocialLogin,socialReturnMessage} from '../storefront/customer-account.js';
+import {DEFAULT_AVATAR,PRESET_AVATARS,customerRequest,customerPage,startSocialLogin,socialReturnMessage} from '../storefront/customer-account.js';
 import {credits} from '../storefront/ai-membership.js';
 import {aiRequest} from '../storefront/ai-service.js';
 
 test('only configured providers can start social sign-in and pending verification keeps email flow',()=>{
  const guest={authenticated:false,signupCredits:8,emailEnabled:true};
  const prototype=customerPage(guest,{});
- assert.match(prototype,/data-oauth-soon="instagram"/);assert.match(prototype,/data-oauth-soon="tiktok"/);
+ assert.match(prototype,/customer-email-form/);
  assert.doesNotMatch(prototype,/data-customer-action="social-/);
  const page=customerPage({...guest,socialProviders:['facebook','google','unknown']},{});
  const providers=Array.from(page.matchAll(/data-customer-action="social-([a-z]+)"/g),match=>match[1]);
@@ -65,12 +65,48 @@ test('expired codes show server feedback and email values remain escaped',async(
 });
 
 test('signed-in profile shows server balances and escapes names without exposing staff fields',()=>{
- const page=customerPage({server:true,authenticated:true,customer:{email:'hello@example.com',displayName:'<script>bad()</script>',joinedAt:'2026-10-29T01:00:00Z'},trialRemaining:7,subscription:{endsAt:Date.now()+3600000,used:2,monthlyLimit:10}},{});
+ const page=customerPage({server:true,authenticated:true,customer:{email:'hello@example.com',displayName:'<script>bad()</script>',joinedAt:'2026-10-29T01:00:00Z',linkedProviders:['google']},trialRemaining:7,subscription:{endsAt:Date.now()+3600000,used:2,monthlyLimit:10}},{});
  assert.match(page,/customer-profile-form/);assert.match(page,/Gift credits remaining/);assert.match(page,/>7<\/strong>/);assert.match(page,/>8<\/strong>/);
- assert.match(page,/Joined/);assert.doesNotMatch(page,/<script>/);assert.doesNotMatch(page,/name="(?:email|active|notes)"/);
+ assert.match(page,/Joined/);assert.match(page,/1 linked/);assert.match(page,/Google/);assert.match(page,/Not linked/);
+ assert.doesNotMatch(page,/<script>/);assert.doesNotMatch(page,/name="(?:email|active|notes)"/);
 });
 
 test('credit activity shows pool, signed changes and balance without rendering private reasons',()=>{
  const page=customerPage({authenticated:true,customer:{email:'test@example.com'},trialRemaining:2},{ledgerOpen:true,ledger:[{id:1,kind:'grant',pool:'gift',amount:3,balanceAfter:4,createdAt:'2026-10-29T08:00:00Z',reason:'PRIVATE STAFF NOTE',actorName:'private-admin',renderId:'<script>bad()</script>'}],ledgerNext:1});
  assert.match(page,/Credit history/);assert.match(page,/Extra credits/);assert.match(page,/>\+3</);assert.match(page,/>Balance<\/span> 4/);assert.match(page,/Load earlier activity/);assert.doesNotMatch(page,/PRIVATE STAFF NOTE|private-admin|<script>/);
+});
+
+test('signed-in profile renders portrait editor, multi-address card, email change, and 6 social providers without forbidden attributes',()=>{
+ assert.equal(DEFAULT_AVATAR,'./assets/v35/avatar-popomo.svg');
+ assert.equal(PRESET_AVATARS.length,8);
+ for(const preset of PRESET_AVATARS){
+  assert.ok(preset.id&&preset.labelEn&&preset.labelZh);
+  assert.match(preset.src,/^(?:\.\/|\/|data:image\/)/);
+ }
+ const account={authenticated:true,customer:{email:'creator@example.com',displayName:'Mina',linkedProviders:['google']},trialRemaining:5};
+ const emptyAddrPage=customerPage(account,{avatar:PRESET_AVATARS[1].src});
+ assert.match(emptyAddrPage,/v35-profile-avatar-wrap/);
+ assert.match(emptyAddrPage,/data-customer-action="edit-portrait"/);
+ assert.ok(emptyAddrPage.includes(PRESET_AVATARS[1].src));
+ assert.match(emptyAddrPage,/v35-profile-addresses/);
+ assert.match(emptyAddrPage,/data-customer-action="add-address"/);
+ assert.match(emptyAddrPage,/data-feature-soon="change-email"/);
+ for(const provider of ['Google','Facebook']){
+  assert.match(emptyAddrPage,new RegExp(`data-feature-label="${provider}"`));
+ }
+ assert.doesNotMatch(emptyAddrPage,/OAuth|data-avatar|data-action="subscribe"/);
+
+ const populatedPage=customerPage(account,{
+  avatar:'javascript:alert(1)',
+  addresses:[
+   {id:'a1',recipient:'Mina',phone:'13800138000',region:'Shanghai',street:'100 Nanjing Rd',isDefault:true},
+   {id:'a2',recipient:'Leo',phone:'13900139000',region:'Beijing',street:'88 Jianguo Rd',isDefault:false},
+   {id:'a3',recipient:'Ava',phone:'13700137000',region:'Shenzhen',street:'18 Keyuan Rd',isDefault:false}
+  ]
+ });
+ assert.ok(populatedPage.includes(`src="${DEFAULT_AVATAR}"`));
+ assert.match(populatedPage,/data-customer-action="manage-addresses"/);
+ assert.match(populatedPage,/Manage \(3\)/);
+ assert.match(populatedPage,/1 more saved/);
+ assert.doesNotMatch(populatedPage,/javascript:|OAuth|data-avatar/);
 });

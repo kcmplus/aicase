@@ -26,7 +26,10 @@ export function validatePhotoPlacement(value){
 }
 export function validateText(value){
  if(typeof value.text!=='string'||value.text.length>80||!['sans','serif','mono','hand'].includes(value.font)||!/^#[0-9a-f]{6}$/i.test(value.color))throw Error('This text style is invalid.');
- return {text:value.text,font:value.font,color:value.color};
+ const out={text:value.text,font:value.font,color:value.color};
+ if(Number.isFinite(Number(value.letterSpacing))&&Number(value.letterSpacing)!==0)out.letterSpacing=clamp(value.letterSpacing,0,0.6,0);
+ if(value.vertical===true)out.vertical=true;
+ return out;
 }
 export function validateAddedArtwork(value=[]){
  if(!Array.isArray(value)||value.length>20)throw Error('Add up to 20 graphics per design.');

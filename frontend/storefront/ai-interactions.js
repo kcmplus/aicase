@@ -51,6 +51,33 @@ export function mountAIStudio(root,job,ui={}){
   dialog.querySelectorAll('[data-ai-photo-pane]').forEach(pane=>{pane.hidden=pane.dataset.aiPhotoPane!==tab;});
  };
  const click=event=>{
+  const sceneBtn=event.target.closest('[data-a3-scene]');
+  if(sceneBtn){
+   const scene=sceneBtn.dataset.a3Scene||'flip';
+   const wasActive=sceneBtn.getAttribute('aria-pressed')==='true';
+   flow.querySelectorAll('[data-a3-scene]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.a3Scene===scene)));
+   flow.querySelectorAll('[data-a3-scene-pane]').forEach(pane=>{pane.hidden=pane.dataset.a3ScenePane!==scene;});
+   if(scene==='flip'&&wasActive){
+    const flipBtn=flow.querySelector('[data-a3-flip-toggle]');
+    if(flipBtn)flipBtn.click();
+   }
+   return;
+  }
+  const flipTrigger=event.target.closest('[data-a3-flip-toggle],[data-a3-flip-card]');
+  if(flipTrigger){
+   const card=flow.querySelector('[data-a3-flip-card]');
+   const flipBtn=flow.querySelector('[data-a3-flip-toggle]');
+   if(card){
+    const flipped=card.classList.toggle('is-flipped');
+    if(flipBtn){
+     flipBtn.setAttribute('aria-pressed',String(flipped));
+     flipBtn.textContent=flipped?(flipBtn.dataset.labelBack||flipBtn.textContent):(flipBtn.dataset.labelFront||flipBtn.textContent);
+    }
+    card.querySelector('.v35-a3-flip-front')?.setAttribute('aria-hidden',String(flipped));
+    card.querySelector('.v35-a3-flip-back')?.setAttribute('aria-hidden',String(!flipped));
+   }
+   return;
+  }
   const trigger=event.target.closest('[data-ai-photo]');
   if(trigger&&dialog){selectPhoto(trigger.dataset.aiPhoto);if(!dialog.open)dialog.showModal();return;}
   const tab=event.target.closest('[data-ai-photo-tab]');

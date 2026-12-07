@@ -1,7 +1,27 @@
 {
   "version": 1,
-  "source": "Visual directions distilled from 手机壳制作skill.zip, reference boards 3, 4, 5, 6, 7, 12, 13 and 14. Prompts are newly written English adaptations, not verbatim extraction.",
+  "source": "All 14 visual directions distilled from 11-AI图片风格Skill与提示词整理.md. Prompts are English adaptations for flat full-bleed phone-case printing.",
   "styles": [
+    {
+      "code": "split-illustration",
+      "name": "Split photo illustration",
+      "name_zh": "分割照片朴素插画",
+      "description": "Real photography on top transitioning into Korean naive flat illustration below.",
+      "description_zh": "上半保留真实摄影，下半转为韩式朴素平面插画对照。",
+      "prompt": "Create a vertical split-composition artwork from the input photo. Keep the upper half as faithful, natural photography preserving the subject, scenery, lighting and perspective. Redraw the lower half of the exact same scene as a Korean naive flat illustration with clean hand-drawn outlines, subtle paper grain, muted pastel color blocks and simple shapes. Align the horizon, shoreline and subject placement seamlessly across the split line without borders or comparison labels.\n\nSubject preservation: Use the input photo as the identity reference. Preserve the subjects' identity, count, age, recognizable features, expression, pose, clothing and important accessories, unless the style explicitly calls for repeated cutouts of the SAME subject. Do not invent another person or substitute an animal breed.\nComposition: Follow the target phone model's actual print template when provided. Keep important subjects outside camera cutouts and trim areas; resize or reposition the whole subject and extend the background naturally. Do not stretch or crop through faces, ears, hands or paws.\nOutput: One continuous flat artwork, full bleed, with no phone or case mockup, camera lenses, cutout holes, rounded device frame, measurement guides, watermark, logo or invented text. Any metallic or raised texture is an illustrated visual effect, not a claim about the printed material.",
+      "image_path": "/assets/ai-style-pack/split-illustration.png",
+      "sort_order": 1
+    },
+    {
+      "code": "minimal-healing",
+      "name": "Minimal white healing",
+      "name_zh": "极简白底治愈海报",
+      "description": "Clean warm-white breathing room with tiny black line-art characters around your subject.",
+      "description_zh": "大面积暖白留白衬托真实主体，点缀微型手绘黑线小人互动。",
+      "prompt": "Create a minimalist warm-white healing poster centered around the main subject from the input photo. Keep the subject in crisp, realistic photographic texture with soft contact shadows on an expansive pure warm-white background with generous breathing room. Add four or five tiny black ink line-art stick-figure characters playfully interacting with the subject at miniature scale, such as climbing, observing or resting. Keep the main subject dominant and the background completely clean and uncluttered.\n\nSubject preservation: Use the input photo as the identity reference. Preserve the subjects' identity, count, age, recognizable features, expression, pose, clothing and important accessories, unless the style explicitly calls for repeated cutouts of the SAME subject. Do not invent another person or substitute an animal breed.\nComposition: Follow the target phone model's actual print template when provided. Keep important subjects outside camera cutouts and trim areas; resize or reposition the whole subject and extend the background naturally. Do not stretch or crop through faces, ears, hands or paws.\nOutput: One continuous flat artwork, full bleed, with no phone or case mockup, camera lenses, cutout holes, rounded device frame, measurement guides, watermark, logo or invented text. Any metallic or raised texture is an illustrated visual effect, not a claim about the printed material.",
+      "image_path": "/assets/ai-style-pack/minimal-healing.png",
+      "sort_order": 2
+    },
     {
       "code": "star-collage",
       "name": "Pop star collage",
@@ -81,6 +101,46 @@
       "prompt": "Rebuild the input photo as a modern geometric cut-paper collage. Use carefully layered angular and curved paper shapes, hand-cut edges, subtle paper grain and small print-registration imperfections. Preserve recognizable silhouettes, expressions, clothing colors and key facial cues through simplified shapes, without turning the subjects into anonymous symbols. Use a restrained palette sampled from the photo with ivory, dark ink and one lively accent; let the background scenery become broad interlocking shapes. Add fine drawn accents only where they clarify form. Keep it a flat editorial artwork, with no typography, poster headings, text fragments or extra subjects.\n\nSubject preservation: Use the input photo as the identity reference. Preserve the subjects' identity, count, age, recognizable features, expression, pose, clothing and important accessories, unless the style explicitly calls for repeated cutouts of the SAME subject. Do not invent another person or substitute an animal breed.\nComposition: Follow the target phone model's actual print template when provided. Keep important subjects outside camera cutouts and trim areas; resize or reposition the whole subject and extend the background naturally. Do not stretch or crop through faces, ears, hands or paws.\nOutput: One continuous flat artwork, full bleed, with no phone or case mockup, camera lenses, cutout holes, rounded device frame, measurement guides, watermark, logo or invented text. Any metallic or raised texture is an illustrated visual effect, not a claim about the printed material.",
       "image_path": "/assets/ai-style-pack/geometric-paper.png",
       "sort_order": 17
+    },
+    {
+      "code": "sticky-note",
+      "name": "Sticky note collage",
+      "name_zh": "便利贴解构海报",
+      "description": "Your photo deconstructed into tactile square paper tiles, tape and soft shadows.",
+      "description_zh": "将照片拆分为轻微错位的便利贴方格拼图，搭配纸胶带与暖白纸底。",
+      "prompt": "Reconstruct the input photo as an editorial sticky-note deconstruction collage. Divide the photograph into a slightly offset, overlapping grid of square photo tiles on warm ivory textured paper. Keep the photographic texture inside each tile, adding real paper thickness, soft drop shadows, gently curled corners and small pieces of translucent beige masking tape. Scatter one or two blank cream memo squares away from the main subject. Keep faces and key landmarks aligned so the whole scene remains clearly recognizable.\n\nSubject preservation: Use the input photo as the identity reference. Preserve the subjects' identity, count, age, recognizable features, expression, pose, clothing and important accessories, unless the style explicitly calls for repeated cutouts of the SAME subject. Do not invent another person or substitute an animal breed.\nComposition: Follow the target phone model's actual print template when provided. Keep important subjects outside camera cutouts and trim areas; resize or reposition the whole subject and extend the background naturally. Do not stretch or crop through faces, ears, hands or paws.\nOutput: One continuous flat artwork, full bleed, with no phone or case mockup, camera lenses, cutout holes, rounded device frame, measurement guides, watermark, logo or invented text. Any metallic or raised texture is an illustrated visual effect, not a claim about the printed material.",
+      "image_path": "/assets/ai-style-pack/sticky-note.png",
+      "sort_order": 18
+    },
+    {
+      "code": "photo-story",
+      "name": "Photo story collage",
+      "name_zh": "照片故事拼贴",
+      "description": "Realistic photo above paired with an enlarged ink silhouette and playful tiny figures below.",
+      "description_zh": "上半保留写实摄影，下半化作简笔剪影与黑线小人的趣味互动。",
+      "prompt": "Create a vertical split photo-story collage poster. In the upper band, keep a faithful realistic photographic view of the subject and its natural textures. In the lower half on warm ivory textured paper, reinterpret the same main subject as an enlarged, bold dark-ink silhouette and simplified line drawing, surrounded by three or four tiny minimalist black-line characters interacting playfully at miniature scale. Keep both halves cohesive and generously spaced.\n\nSubject preservation: Use the input photo as the identity reference. Preserve the subjects' identity, count, age, recognizable features, expression, pose, clothing and important accessories, unless the style explicitly calls for repeated cutouts of the SAME subject. Do not invent another person or substitute an animal breed.\nComposition: Follow the target phone model's actual print template when provided. Keep important subjects outside camera cutouts and trim areas; resize or reposition the whole subject and extend the background naturally. Do not stretch or crop through faces, ears, hands or paws.\nOutput: One continuous flat artwork, full bleed, with no phone or case mockup, camera lenses, cutout holes, rounded device frame, measurement guides, watermark, logo or invented text. Any metallic or raised texture is an illustrated visual effect, not a claim about the printed material.",
+      "image_path": "/assets/ai-style-pack/photo-story.png",
+      "sort_order": 19
+    },
+    {
+      "code": "surreal-print",
+      "name": "Surreal print exhibition",
+      "name_zh": "超现实印刷海报",
+      "description": "Quiet cinematic photography dissolving into archival paper and delicate screen-print ripples.",
+      "description_zh": "保留上方电影感影像，下方衔接米白旧纸、丝网锚点与抽象波纹轨迹。",
+      "prompt": "Transform the input photo into a quiet surreal print exhibition poster. Preserve the main subject cleanly in the upper-middle section with restrained cinematic film grading, faithful facial likeness, pose and mood. Transition softly below into warm archival off-white printmaking paper featuring a small monochrome screen-printed anchor silhouette of the subject surrounded by delicate halftone ripples, fine rhythmic print lines and subtle ink grain.\n\nSubject preservation: Use the input photo as the identity reference. Preserve the subjects' identity, count, age, recognizable features, expression, pose, clothing and important accessories, unless the style explicitly calls for repeated cutouts of the SAME subject. Do not invent another person or substitute an animal breed.\nComposition: Follow the target phone model's actual print template when provided. Keep important subjects outside camera cutouts and trim areas; resize or reposition the whole subject and extend the background naturally. Do not stretch or crop through faces, ears, hands or paws.\nOutput: One continuous flat artwork, full bleed, with no phone or case mockup, camera lenses, cutout holes, rounded device frame, measurement guides, watermark, logo or invented text. Any metallic or raised texture is an illustrated visual effect, not a claim about the printed material.",
+      "image_path": "/assets/ai-style-pack/surreal-print.png",
+      "sort_order": 20
+    },
+    {
+      "code": "photo-poem",
+      "name": "Collage photo poem",
+      "name_zh": "拼贴摄影诗海报",
+      "description": "Torn-paper photographic fragments layered with translucent botanical paper art.",
+      "description_zh": "不规则撕纸照片分层重叠，搭配半透明纸艺轮廓呈现文艺情绪。",
+      "prompt": "Create a literary torn-paper photo collage poster from the input photo. Layer irregular torn-paper photographic fragments with ragged white edges and soft paper shadows over a calm warm ivory and misty muted backdrop. Keep faces and main subjects intact and uncut inside the central torn-paper frame, accented by one or two translucent vellum paper-cut botanical motifs in the lower corners for a quiet poetic atmosphere.\n\nSubject preservation: Use the input photo as the identity reference. Preserve the subjects' identity, count, age, recognizable features, expression, pose, clothing and important accessories, unless the style explicitly calls for repeated cutouts of the SAME subject. Do not invent another person or substitute an animal breed.\nComposition: Follow the target phone model's actual print template when provided. Keep important subjects outside camera cutouts and trim areas; resize or reposition the whole subject and extend the background naturally. Do not stretch or crop through faces, ears, hands or paws.\nOutput: One continuous flat artwork, full bleed, with no phone or case mockup, camera lenses, cutout holes, rounded device frame, measurement guides, watermark, logo or invented text. Any metallic or raised texture is an illustrated visual effect, not a claim about the printed material.",
+      "image_path": "/assets/ai-style-pack/photo-poem.png",
+      "sort_order": 21
     }
   ],
   "cases": [
@@ -170,17 +230,17 @@
     },
     {
       "code": "pets-oil-pastel-pet",
-      "name": "Pastel best friend",
-      "name_zh": "金毛伙伴 · 油画棒",
-      "subject": "A single golden retriever rendered with soft oil-pastel strokes and paper grain.",
-      "subject_zh": "用油画棒颗粒与柔软笔触描绘同一只金毛。",
-      "original_path": "/assets/ai-styles/pets-original.png",
+      "name": "Pastel tabby companion",
+      "name_zh": "橘猫伙伴 · 油画棒",
+      "subject": "An orange-and-white tabby cat on a sunlit window sill rendered in soft oil pastels.",
+      "subject_zh": "用油画棒颗粒与柔软笔触描绘窗台上的橘白小猫。",
+      "original_path": "/assets/ai-styles/cat-original.png",
       "style": "oil-pastel-pet",
       "phone_model_code": "model-3",
       "image_path": "/assets/ai-style-pack/oil-pastel-pet.png",
       "sort_order": 26,
       "source_reference": "13.png",
-      "prompt": "Use case: style-transfer. Image 1 is the edit target and identity reference.\n\nTransform the pet photo into one charming oil-pastel portrait on toothy paper. Build fluffy fur from short broken waxy strokes, layered warm colors, visible paper flecks and a few softly smudged edges. Keep bright expressive eyes and a recognizable muzzle, with accurate coat colors and accessories. Use broad muted pastel shapes for the original setting, warm cream highlights and restrained sage, peach and pale-blue accents. The surface should clearly show wax-crayon pigment and layered color, not watercolor washes, smooth digital airbrush or heavy black cartoon outlines. Render ONE pet, not a nine-panel grid or a collection of different animals.\n\nCase-specific invariants: Preserve one seated golden retriever, golden floppy ears, smiling face, warm brown eyes, both front paws, tail and the red patterned triangular bandana. Simplify the original meadow, evergreen trees and distant lake into soft sage and blue pastel strokes. Do not change the breed, fur markings or number of animals.\n\nCanvas: ONE narrow portrait artwork, width:height 70.6:146.6 (approximately 1:2.08), as an iPhone 15 Pro composition study. Coordinates are percentages from the top-left. Keep the top 36% of the canvas low-detail background only, especially x=0-68%, y=0-35%, for camera clearance. Place all faces, ears, hands, paws, main landmarks and decorative focal points below y=40%, inside x=10-90% and y=40-92%. Shrink and reposition the complete subject as needed, with naturally extended background; never simply center-crop. In the landscape studies, the highest mountain peak must start below y=39%. In the sticker study, every sticker face belongs below y=40%. Preserve continuous artwork to all four edges, with no visible safe-zone boundary. This is an artwork composition preview, not a calibrated manufacturing dieline.\n\nSubject preservation: Use the input photo as the identity reference. Preserve the subjects' identity, count, age, recognizable features, expression, pose, clothing and important accessories, unless the style explicitly calls for repeated cutouts of the SAME subject. Do not invent another person or substitute an animal breed.\nComposition: Follow the target phone model's actual print template when provided. Keep important subjects outside camera cutouts and trim areas; resize or reposition the whole subject and extend the background naturally. Do not stretch or crop through faces, ears, hands or paws.\nOutput: One continuous flat artwork, full bleed, with no phone or case mockup, camera lenses, cutout holes, rounded device frame, measurement guides, watermark, logo or invented text. Any metallic or raised texture is an illustrated visual effect, not a claim about the printed material."
+      "prompt": "Use case: style-transfer. Image 1 is the edit target and identity reference.\n\nTransform the pet photo into one charming oil-pastel portrait on toothy paper. Build fluffy fur from short broken waxy strokes, layered warm colors, visible paper flecks and a few softly smudged edges. Keep bright expressive eyes and a recognizable muzzle, with accurate coat colors. Use broad muted pastel shapes for the sunlit window and garden foliage, warm cream highlights and restrained sage and pale-blue accents. The surface should clearly show wax-crayon pigment and layered color, not watercolor washes, smooth digital airbrush or heavy black cartoon outlines. Render ONE cat, not a nine-panel grid or a collection of different animals.\n\nCase-specific invariants: Preserve one seated orange-and-white tabby cat with white chest ruff, green-amber eyes, upright ears, white front paws and striped tail on the oak window sill. Simplify the outdoor garden leaves into soft sage pastel strokes. Do not change the species, coat markings or number of animals.\n\nCanvas: ONE narrow portrait artwork, width:height 70.6:146.6 (approximately 1:2.08), as an iPhone 15 Pro composition study. Coordinates are percentages from the top-left. Keep the top 36% of the canvas low-detail background only, especially x=0-68%, y=0-35%, for camera clearance. Place all faces, ears, hands, paws, main landmarks and decorative focal points below y=40%, inside x=10-90% and y=40-92%. Shrink and reposition the complete subject as needed, with naturally extended background; never simply center-crop. Preserve continuous artwork to all four edges, with no visible safe-zone boundary. This is an artwork composition preview, not a calibrated manufacturing dieline.\n\nSubject preservation: Use the input photo as the identity reference. Preserve the subjects' identity, count, age, recognizable features, expression, pose, clothing and important accessories, unless the style explicitly calls for repeated cutouts of the SAME subject. Do not invent another person or substitute an animal breed.\nComposition: Follow the target phone model's actual print template when provided. Keep important subjects outside camera cutouts and trim areas; resize or reposition the whole subject and extend the background naturally. Do not stretch or crop through faces, ears, hands or paws.\nOutput: One continuous flat artwork, full bleed, with no phone or case mockup, camera lenses, cutout holes, rounded device frame, measurement guides, watermark, logo or invented text. Any metallic or raised texture is an illustrated visual effect, not a claim about the printed material."
     },
     {
       "code": "couples-geometric-paper",
@@ -195,6 +255,90 @@
       "sort_order": 27,
       "source_reference": "14.png",
       "prompt": "Use case: style-transfer. Image 1 is the edit target and identity reference.\n\nRebuild the input photo as a modern geometric cut-paper collage. Use carefully layered angular and curved paper shapes, hand-cut edges, subtle paper grain and small print-registration imperfections. Preserve recognizable silhouettes, expressions, clothing colors and key facial cues through simplified shapes, without turning the subjects into anonymous symbols. Use a restrained palette sampled from the photo with ivory, dark ink and one lively accent; let the background scenery become broad interlocking shapes. Add fine drawn accents only where they clarify form. Keep it a flat editorial artwork, with no typography, poster headings, text fragments or extra subjects.\n\nCase-specific invariants: Preserve exactly two smiling adults shoulder to shoulder: the woman on the LEFT with a black bob and rust sweater, the man on the RIGHT with short brown hair, subtle facial hair and a sage shirt. Keep their relative heights and coastal context recognizable. Paper seams must not obscure eyes or mouths; do not add a third person or cut either face at the frame edge.\n\nCanvas: ONE narrow portrait artwork, width:height 70.6:146.6 (approximately 1:2.08), as an iPhone 15 Pro composition study. Coordinates are percentages from the top-left. Keep the top 36% of the canvas low-detail background only, especially x=0-68%, y=0-35%, for camera clearance. Place all faces, ears, hands, paws, main landmarks and decorative focal points below y=40%, inside x=10-90% and y=40-92%. Shrink and reposition the complete subject as needed, with naturally extended background; never simply center-crop. In the landscape studies, the highest mountain peak must start below y=39%. In the sticker study, every sticker face belongs below y=40%. Preserve continuous artwork to all four edges, with no visible safe-zone boundary. This is an artwork composition preview, not a calibrated manufacturing dieline.\n\nSubject preservation: Use the input photo as the identity reference. Preserve the subjects' identity, count, age, recognizable features, expression, pose, clothing and important accessories, unless the style explicitly calls for repeated cutouts of the SAME subject. Do not invent another person or substitute an animal breed.\nComposition: Follow the target phone model's actual print template when provided. Keep important subjects outside camera cutouts and trim areas; resize or reposition the whole subject and extend the background naturally. Do not stretch or crop through faces, ears, hands or paws.\nOutput: One continuous flat artwork, full bleed, with no phone or case mockup, camera lenses, cutout holes, rounded device frame, measurement guides, watermark, logo or invented text. Any metallic or raised texture is an illustrated visual effect, not a claim about the printed material."
+    },
+    {
+      "code": "travel-split-illustration",
+      "name": "Mint cafe split illustration",
+      "name_zh": "街角咖啡 · 分割插画",
+      "subject": "Photographic pastel-mint cafe awning above transitioning into Korean naive bicycle street illustration below.",
+      "subject_zh": "上半保留阳光街角咖啡馆实景，下半转为韩式朴素平面插画。",
+      "original_path": "/assets/ai-styles/street-original.png",
+      "style": "split-illustration",
+      "phone_model_code": "model-3",
+      "image_path": "/assets/ai-style-pack/split-illustration.png",
+      "sort_order": 28,
+      "source_reference": "1.png",
+      "prompt": "Use case: style-transfer. Image 1 is the edit target and identity reference.\n\nCreate a vertical split-composition artwork from the input corner cafe street photo. Keep the upper pastel-mint cornice, striped cream awning and upper doorway/window as crisp, natural photography, then transition seamlessly across the middle line into a Korean naive flat illustration for the lower mint facade, potted olive trees, vintage mint bicycle and cobblestone paving.\n\nCase-specific invariants: Preserve the pastel-mint cafe storefront, striped cream awning, two potted olive trees, mint bicycle and cobblestone foreground with continuous alignment across the split.\n\nCanvas: ONE narrow portrait artwork, width:height 70.6:146.6 (approximately 1:2.08), as an iPhone 15 Pro composition study with clear blue sky in the top camera-clearance area and full-bleed edges.\n\nSubject preservation: Use the input photo as the identity reference.\nComposition: Follow the target phone model's actual print template when provided.\nOutput: One continuous flat artwork, full bleed, with no phone mockup, camera lenses, text or watermark."
+    },
+    {
+      "code": "still-life-minimal-healing",
+      "name": "Cafe minimal healing",
+      "name_zh": "日常静物 · 极简白底治愈",
+      "subject": "Iced latte, vintage camera and chamomile vase on warm white paper with tiny line-art characters.",
+      "subject_zh": "冰拿铁、相机与洋甘菊置于暖白底，点缀微型线稿小人互动。",
+      "original_path": "/assets/ai-styles/still-life-original.png",
+      "style": "minimal-healing",
+      "phone_model_code": "model-3",
+      "image_path": "/assets/ai-style-pack/minimal-healing.png",
+      "sort_order": 29,
+      "source_reference": "2.png",
+      "prompt": "Use case: style-transfer. Image 1 is the edit target and identity reference.\n\nCreate a minimalist warm-white healing poster keeping the photorealistic iced latte glass, silver-and-black vintage rangefinder camera and chamomile vase centered in the lower-middle zone on an expansive pure warm-white backdrop. Add four or five tiny black line-art characters playfully climbing, photographing and watering the objects.\n\nCase-specific invariants: Preserve the iced latte in a ribbed glass, vintage rangefinder camera and speckled cream vase with two white chamomile daisies.\n\nCanvas: ONE narrow portrait artwork, width:height 70.6:146.6 (approximately 1:2.08), as an iPhone 15 Pro composition study with clean warm-white camera clearance in the top 38%.\n\nSubject preservation: Use the input photo as the identity reference.\nComposition: Follow the target phone model's actual print template when provided.\nOutput: One continuous flat artwork, full bleed, with no phone mockup, camera lenses, text or watermark."
+    },
+    {
+      "code": "travel-sticky-note",
+      "name": "Bouquet sticky-note grid",
+      "name_zh": "鲜花花束 · 便利贴解构",
+      "subject": "Fresh tulips and chamomile bouquet reconstructed from offset square photo tiles and masking tape.",
+      "subject_zh": "用微错位摄影方格纸片与胶带重新拼出鲜花花束。",
+      "original_path": "/assets/ai-styles/bouquet-original.png",
+      "style": "sticky-note",
+      "phone_model_code": "model-3",
+      "image_path": "/assets/ai-style-pack/sticky-note.png",
+      "sort_order": 30,
+      "source_reference": "8.png",
+      "prompt": "Use case: style-transfer. Image 1 is the edit target and identity reference.\n\nReconstruct the floral bouquet photograph as an editorial sticky-note collage of slightly offset photographic square tiles held with translucent masking tape over warm ivory grid paper, with two blank memo squares at the outer edges.\n\nCase-specific invariants: Preserve the peach tulips, coral ranunculus, yellow buttercups, white chamomile daisies and kraft paper wrapping aligned across the grid.\n\nCanvas: ONE narrow portrait artwork, width:height 70.6:146.6 (approximately 1:2.08), as an iPhone 15 Pro composition study with quiet ivory paper in the top camera-clearance zone.\n\nSubject preservation: Use the input photo as the identity reference.\nComposition: Follow the target phone model's actual print template when provided.\nOutput: One continuous flat artwork, full bleed, with no phone mockup, camera lenses, text or watermark."
+    },
+    {
+      "code": "still-life-photo-story",
+      "name": "Coffee & camera story",
+      "name_zh": "日常静物 · 照片故事拼贴",
+      "subject": "Real cafe tabletop photo above paired with an oversized ink silhouette and tiny characters below.",
+      "subject_zh": "上方保留咖啡相机实景，下方放大成简笔剪影与黑线小人互动。",
+      "original_path": "/assets/ai-styles/still-life-original.png",
+      "style": "photo-story",
+      "phone_model_code": "model-3",
+      "image_path": "/assets/ai-style-pack/photo-story.png",
+      "sort_order": 31,
+      "source_reference": "9.png",
+      "prompt": "Use case: style-transfer. Image 1 is the edit target and identity reference.\n\nCreate a vertical split photo-story collage poster with the crisp cafe still-life photograph in the upper-middle band and a warm ivory lower half featuring an enlarged dark-ink silhouette of the iced latte and vintage camera interacting with tiny black-line characters.\n\nCase-specific invariants: Preserve the iced latte, vintage rangefinder camera and chamomile vase in the photo section, echoed by the iced latte and camera silhouette below.\n\nCanvas: ONE narrow portrait artwork, width:height 70.6:146.6 (approximately 1:2.08), as an iPhone 15 Pro composition study with quiet cream backdrop in the top camera-clearance area.\n\nSubject preservation: Use the input photo as the identity reference.\nComposition: Follow the target phone model's actual print template when provided.\nOutput: One continuous flat artwork, full bleed, with no phone mockup, camera lenses, text or watermark."
+    },
+    {
+      "code": "portrait-surreal-print",
+      "name": "Daisy exhibition print",
+      "name_zh": "雏菊女孩 · 超现实印刷展",
+      "subject": "A quiet film portrait dissolving into off-white print paper with a monochrome screen-print anchor.",
+      "subject_zh": "电影感海边人像向下过渡到丝网剪影与细腻印刷波纹。",
+      "original_path": "/assets/ai-styles/original.png",
+      "style": "surreal-print",
+      "phone_model_code": "model-3",
+      "image_path": "/assets/ai-style-pack/surreal-print.png",
+      "sort_order": 32,
+      "source_reference": "10.png",
+      "prompt": "Use case: style-transfer. Image 1 is the edit target and identity reference.\n\nTransform the seaside portrait into a quiet surreal print exhibition poster with muted film tones in the upper-middle photo and warm archival cream paper below carrying a small monochrome screen-printed silhouette surrounded by fine halftone ripples.\n\nCase-specific invariants: Preserve the same adult woman, brown wavy hair, hoop earrings, teal t-shirt and yellow daisy held in both hands.\n\nCanvas: ONE narrow portrait artwork, width:height 70.6:146.6 (approximately 1:2.08), as an iPhone 15 Pro composition study with muted coastal sky in the top camera-clearance region.\n\nSubject preservation: Use the input photo as the identity reference.\nComposition: Follow the target phone model's actual print template when provided.\nOutput: One continuous flat artwork, full bleed, with no phone mockup, camera lenses, text or watermark."
+    },
+    {
+      "code": "couples-photo-poem",
+      "name": "Coastal torn-paper poem",
+      "name_zh": "海岸合照 · 拼贴摄影诗",
+      "subject": "Layered torn-paper fragments of the couple and sea with translucent vellum botanical cutouts.",
+      "subject_zh": "海岸情侣撕纸照片层叠，点缀半透明纸艺植物轮廓。",
+      "original_path": "/assets/ai-styles/couples-original.png",
+      "style": "photo-poem",
+      "phone_model_code": "model-3",
+      "image_path": "/assets/ai-style-pack/photo-poem.png",
+      "sort_order": 33,
+      "source_reference": "11.png",
+      "prompt": "Use case: style-transfer. Image 1 is the edit target and identity reference.\n\nCreate a literary torn-paper collage poster layering ragged photographic fragments of the couple and coastline over warm ivory and misty coastal blue paper, accented with translucent vellum botanical cutouts in the lower corners.\n\nCase-specific invariants: Preserve both smiling adults intact inside the central torn-paper photo piece without cutting through either face.\n\nCanvas: ONE narrow portrait artwork, width:height 70.6:146.6 (approximately 1:2.08), as an iPhone 15 Pro composition study with quiet warm ivory sky in the top camera-clearance region.\n\nSubject preservation: Use the input photo as the identity reference.\nComposition: Follow the target phone model's actual print template when provided.\nOutput: One continuous flat artwork, full bleed, with no phone mockup, camera lenses, text or watermark."
     }
   ]
 }

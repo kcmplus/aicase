@@ -12,33 +12,113 @@
 </head>
 <body class="v35-shared-page">
  <main class="v35-shared-wrap">
-  <a class="v35-shared-brand" href="./" aria-label="POPOMO home">POPOM<b>O</b></a>
+  <header class="v35-shared-topbar">
+   <a class="v35-shared-brand" id="shared-brand" href="./" aria-label="POPOMO home">POPOM<b>O</b></a>
+   <button type="button" class="v35-shared-lang-btn" id="shared-lang-toggle" aria-label="Switch language">中文</button>
+  </header>
   <article class="v35-shared-card" id="shared-case" hidden>
-   <img alt="A custom POPOMO phone case poster" width="1080" height="1350">
-   <div>
-    <h1>Check out my custom case.</h1>
-    <p>Created with POPOMO</p>
-    <div class="v35-sharing-actions">
-     <button class="button primary" type="button" id="shared-send">Share image</button>
+   <div class="v35-shared-stage">
+    <img alt="A custom POPOMO phone case poster" width="1080" height="1350">
+   </div>
+   <div class="v35-shared-info">
+    <h1 id="shared-heading">Check out my custom case.</h1>
+    <p id="shared-sub">Created with POPOMO · AI &amp; custom phone case studio</p>
+    <a class="button primary v35-shared-primary-cta" id="shared-create" href="./?lang=en-US#choose?source=photo&amp;fresh=1&amp;studio=1">Make a similar one · Claim free AI credits</a>
+    <div class="v35-shared-secondary-actions">
      <a class="button v35-sharing-outline" id="shared-save" download>Save image</a>
+     <button class="button v35-sharing-outline" type="button" id="shared-send">Share image</button>
     </div>
     <p class="v35-sharing-feedback" id="shared-feedback" role="status"></p>
-    <a class="v35-shared-create" href="./?lang=en-US#choose?source=photo&amp;fresh=1">Design your own case</a>
    </div>
   </article>
   <section class="v35-shared-message" id="shared-message">
    <h1 id="shared-status" role="status">Opening your design…</h1>
    <p id="shared-unavailable" hidden>This link may have expired or been revoked. Ask the sender for a new link.</p>
-   <a class="v35-shared-create" id="shared-home" href="./" hidden>Visit POPOMO</a>
+   <a class="button primary v35-shared-sub-cta" id="shared-home" href="./" hidden>Visit POPOMO</a>
   </section>
  </main>
  <script type="module">
   import {posterFilename,sharedPosterUrl,sharePoster} from './design-sharing.js';
+  const params=new URLSearchParams(location.search);
+  const normalizeLang=v=>/^zh\b/i.test(String(v||''))?'zh-CN':'en-US';
+  const detectLang=()=>{
+   const q=params.get('lang');
+   if(q)return normalizeLang(q);
+   try{const saved=localStorage.getItem('popomo-lang');if(saved)return normalizeLang(saved);}catch{}
+   return normalizeLang(navigator.language);
+  };
+  let lang=detectLang();
+  const COPY={
+   'en-US':{
+    title:'Shared design · POPOMO',
+    brandLabel:'POPOMO home',
+    toggle:'中文',
+    toggleLabel:'Switch to Chinese',
+    imgAlt:'A custom POPOMO phone case poster',
+    heading:'Check out my custom case.',
+    sub:'Created with POPOMO · AI & custom phone case studio',
+    cta:'Make a similar one · Claim free AI credits',
+    share:'Share image',
+    save:'Save image',
+    shareFallback:'Save the PNG, then send it from your app.',
+    opening:'Opening your design…',
+    unavailableTitle:'This design is unavailable.',
+    unavailableDesc:'This link may have expired or been revoked. Ask the sender for a new link.',
+    homeCta:'Claim free AI credits & design my case',
+   },
+   'zh-CN':{
+    title:'分享作品 · POPOMO',
+    brandLabel:'返回 POPOMO 首页',
+    toggle:'EN',
+    toggleLabel:'切换到英文',
+    imgAlt:'POPOMO 专属定制手机壳分享海报',
+    heading:'快看我设计的专属手机壳',
+    sub:'由 POPOMO 灵感工作室创作 · AI 与自定义手机壳',
+    cta:'做同款 / 领免费 AI 额度制作我的手机壳',
+    share:'分享图片',
+    save:'保存图片',
+    shareFallback:'当前浏览器可先保存 PNG，再从聊天应用发送。',
+    opening:'正在打开分享作品…',
+    unavailableTitle:'该分享作品暂不可用',
+    unavailableDesc:'链接可能已过期或被作者撤销，请联系分享者获取新链接。',
+    homeCta:'去 POPOMO 领免费 AI 额度制作我的手机壳',
+   },
+  };
   const card=document.querySelector('#shared-case'),message=document.querySelector('#shared-message');
   const image=card.querySelector('img'),save=document.querySelector('#shared-save');
   const feedback=document.querySelector('#shared-feedback');
-  const posterUrl=sharedPosterUrl(new URLSearchParams(location.search).get('design'));
-  let file,url,pending=false;
+  const brand=document.querySelector('#shared-brand'),langBtn=document.querySelector('#shared-lang-toggle');
+  const heading=document.querySelector('#shared-heading'),sub=document.querySelector('#shared-sub');
+  const createCta=document.querySelector('#shared-create'),sendBtn=document.querySelector('#shared-send');
+  const statusEl=document.querySelector('#shared-status'),unavailEl=document.querySelector('#shared-unavailable'),homeEl=document.querySelector('#shared-home');
+  const posterUrl=sharedPosterUrl(params.get('design'));
+  let file,url,pending=false,loadState='opening';
+  function applyLang(){
+   const t=COPY[lang]||COPY['en-US'];
+   document.documentElement.lang=lang;
+   document.title=t.title;
+   brand.href=`./?lang=${encodeURIComponent(lang)}`;
+   brand.setAttribute('aria-label',t.brandLabel);
+   langBtn.textContent=t.toggle;
+   langBtn.setAttribute('aria-label',t.toggleLabel);
+   image.alt=t.imgAlt;
+   heading.textContent=t.heading;
+   sub.textContent=t.sub;
+   createCta.textContent=t.cta;
+   createCta.href=`./?lang=${encodeURIComponent(lang)}#choose?source=photo&fresh=1&studio=1`;
+   sendBtn.textContent=t.share;
+   save.textContent=t.save;
+   statusEl.textContent=loadState==='unavailable'?t.unavailableTitle:t.opening;
+   unavailEl.textContent=t.unavailableDesc;
+   homeEl.textContent=t.homeCta;
+   homeEl.href=`./?lang=${encodeURIComponent(lang)}#choose?source=photo&fresh=1&studio=1`;
+   if(feedback.textContent)feedback.textContent=t.shareFallback;
+  }
+  langBtn.addEventListener('click',()=>{
+   lang=lang==='zh-CN'?'en-US':'zh-CN';
+   try{localStorage.setItem('popomo-lang',lang);}catch{}
+   applyLang();
+  });
   function clearPoster(){
    if(url)URL.revokeObjectURL(url);
    file=url=null;
@@ -58,23 +138,27 @@
     url=URL.createObjectURL(file);
     image.src=save.href=url;
     save.download=posterFilename;
+    loadState='ready';
     message.hidden=true;
     card.hidden=false;
    }catch{
     clearPoster();
-    document.querySelector('#shared-status').textContent='This design is unavailable.';
-    document.querySelector('#shared-unavailable').hidden=false;
-    document.querySelector('#shared-home').hidden=false;
+    loadState='unavailable';
+    const t=COPY[lang]||COPY['en-US'];
+    statusEl.textContent=t.unavailableTitle;
+    unavailEl.hidden=false;
+    homeEl.hidden=false;
     message.hidden=false;
    }finally{pending=false;}
   }
-  document.querySelector('#shared-send').addEventListener('click',async()=>{
+  sendBtn.addEventListener('click',async()=>{
    feedback.textContent='';
-   if(file&&!await sharePoster(file)&&!card.hidden)feedback.textContent='Save the PNG, then send it from your app.';
+   if(file&&!await sharePoster(file)&&!card.hidden)feedback.textContent=(COPY[lang]||COPY['en-US']).shareFallback;
   });
   window.addEventListener('focus',refresh);
   window.addEventListener('pageshow',event=>{if(event.persisted)refresh();});
   window.addEventListener('pagehide',event=>{if(!event.persisted)clearPoster();});
+  applyLang();
   refresh();
  </script>
 </body>

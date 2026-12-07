@@ -4,7 +4,7 @@ import {freshMembership,credits,subscribe,stopRenewal,refreshMembership,addRende
 import {createAIOrder,canApplyAIOrder} from '../storefront/ai-core.js';
 import {freshOrders,commitPrintOrder,currentOrder,beginOrderPrint} from '../storefront/print-orders.js';
 import {createPersonalPass} from '../storefront/simple-core.js';
-const input={photo:'data:image/jpeg;base64,AQID',styleId:'anime',sourceKind:'sample'};
+const input={photo:'data:image/jpeg;base64,AQID',styleId:'star-collage',sourceKind:'sample'};
 const now=Date.UTC(2026,0,31,12);
 function render(a,t=now){const r=addRender(a,input,t);a=startRender(r.account,r.job.id,{accepted:true,now:t});return {a,id:r.job.id};}
 test('free trial is reserved once and retries cannot double-charge',()=>{

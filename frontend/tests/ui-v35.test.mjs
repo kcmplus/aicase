@@ -113,7 +113,7 @@ test('Works center searches existing templates and filters the AI samples',()=>{
  const ai=worksPage({works:designs,preview,params:new URLSearchParams({category:'ai',q:'Pet'})});
  assert.equal((ai.match(/class="works-center-ai"/g)||[]).length,2);
  assert.doesNotMatch(ai,/data-template=/);assert.match(ai,/category=ai&amp;q=Pet" aria-current="true"/);
- assert.match(ai,/3D Pet Portrait/);assert.match(ai,/Pet Pop Collage/);assert.doesNotMatch(ai,/Mountain Lake/);
+ assert.match(ai,/Oil Pastel Pet/);assert.match(ai,/Pet Pop Stickers/);assert.doesNotMatch(ai,/Painted Miniature/);
 });
 test('Work details preserve the search route and link to the editor',()=>{
  const html=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'popomo-bloom',category:'nature',q:'flower'})});
@@ -255,9 +255,9 @@ test('saved design, payment page and order receipt render shared statuses from s
    assert.ok(html.includes(label),`${mode} ${status} ${refund?.status||''}: ${label}`);
    assert.ok(html.includes('SYNTHETIC-ORDER'));
    if(order.progress){
-    assert.match(html,/Station order ending <strong>006330<\/strong>/);
+    assert.match(html,/Pickup ending <strong>006330<\/strong>/);
     const list=orderListPage({rows:[{reference:order.id,progress:order.progress,fulfillment_type:'pickup',status,mode,amount:0,currency:'USD'}],lang:'zh-CN',statusLabel:()=> '已支付'});
-    assert.match(list,/设备订单尾号 <strong>006330<\/strong>/);
+    assert.match(list,/取件尾号 <strong>006330<\/strong>/);
    }else assert.doesNotMatch(html,/station-order-ending/);
    assert.equal(JSON.stringify(order),before,'rendering cannot change server order state');
    if(mode!=='demo'){
@@ -265,8 +265,8 @@ test('saved design, payment page and order receipt render shared statuses from s
     if(paymentState(order).fulfilled){
      assert.match(html,/v35-order-detail/);
      if(order.progress){
-      assert.match(html,/Order status · <strong>Ready for print confirmation<\/strong>/);
-      for(const [code,statusText] of [['cancelled','订单已取消'],['unverified','设备进度待核实'],['printed','已打印，等待出货'],['dispensed','已出货，请取件']]){
+      assert.match(html,/Order status · <strong>Ready to start printing<\/strong>/);
+      for(const [code,statusText] of [['cancelled','订单已取消'],['unverified','正在同步最新进度'],['printed','打印完成，即将出货'],['dispensed','已出货，请取走手机壳']]){
        const localized=vm.runInNewContext(declarations+'\npaymentPage()',{
         ...context,locale:()=> 'zh-CN',paymentOrder:{...order,progress:{...order.progress,code}}
        });
@@ -350,7 +350,7 @@ test('local design pages expose distinct empty/loading/error states and bilingua
   const empty=myDesignsPage({lang});assert.match(empty,lang==='en-US'?/A little inspiration is waiting/:/灵感，等你开启/);assert.doesNotMatch(empty,/data-action="restore-legacy-draft"/);
   const busy=myDesignsPage({lang,busy:true});assert.match(busy,/role="status"/);
   const error=myDesignsPage({lang,error:'<unsafe>'});assert.match(error,/&lt;unsafe&gt;/);assert.match(error,/data-action="refresh-designs"/);
-  const populated=myDesignsPage({lang,guest:true,rows:[{id:'"><script>',pass:{model:'<Synthetic>'},updatedAt:1234}],preview:()=>'<div>SYNTHETIC PREVIEW</div>'});
+  const populated=myDesignsPage({lang,guest:true,rows:[{id:'"><script>',pass:{model:'<Synthetic>'},updatedAt:1234},{id:'d2',pass:{model:'M2'},updatedAt:1233},{id:'d3',pass:{model:'M3'},updatedAt:1232},{id:'d4',pass:{model:'M4'},updatedAt:1231}],preview:()=>'<div>SYNTHETIC PREVIEW</div>'});
   assert.match(populated,/data-action="restore-design"/);assert.match(populated,/data-action="delete-design"/);assert.match(populated,/data-action="design-filter"/);assert.match(populated,/SYNTHETIC PREVIEW/);assert.match(populated,/&lt;Synthetic&gt;/);assert.doesNotMatch(populated,/<script>/);
   const preview=designReview({pass:syntheticPass(),preview:()=>'<div>SYNTHETIC PREVIEW</div>',lang,busy:true});
   assert.match(preview,/<section .*aria-labelledby="v35-review-title"/);assert.doesNotMatch(preview,/<dialog|physical verification|print command/);assert.match(preview,/data-review-view="cutout"/);assert.match(preview,/data-action="save-local-design" disabled/);assert.match(preview,/data-action="continue-design-checkout" disabled/);assert.match(preview,/data-action="close-design-review"/);
@@ -382,7 +382,7 @@ test('actual editor submit opens a validated preview; saving stays local and onl
  const workspace=createDesignWorkspace(customerIdentity(8),storage),library=createDesignLibrary(workspace,{validate:validateLocal});
  let submit,click;const writes=[],routes=[],notices=[];const pass=syntheticPass();
  const context={app:{addEventListener:(name,fn)=>{if(name==='submit')submit=fn;else click=fn;}},sessionCheckBusy:false,photoBusy:false,aiBusy:false,passBusy:false,reviewPass:null,reviewSaved:false,comparing:false,
-  isPhoto,state:{...pass,caseMaterial:'standard',editOrderId:null},phoneModels:[pass.model],refreshStockChoices:async()=>{},stockSelection:()=>({templateId:pass.phoneTemplateId}),createPersonalPass,layoutSelection:value=>value,workspace,library,
+  isPhoto,state:{...pass,modelConfirmed:true,caseMaterial:'standard',editOrderId:null},phoneModels:[pass.model],refreshStockChoices:async()=>{},stockSelection:()=>({templateId:pass.phoneTemplateId}),createPersonalPass,layoutSelection:value=>value,workspace,library,
   phoneTemplate,orderBook:{orders:{}},checkoutDraft:null,PRINT_AVAILABLE:true,privateWrite:async(name,value)=>{writes.push({name,value});await workspace.write(name,value);},crypto,
   location:{hash:'#choose'},render:()=>{},notify:message=>notices.push(message),go:route=>routes.push(route),locale:()=> 'en-US'};
  const submitStart=source.indexOf("app.addEventListener('submit',async event=>{");
@@ -756,7 +756,8 @@ test('orders loading and failure remain distinct from empty, and server text is 
  const render=overrides=>vm.runInNewContext(`${status}\n${page}\nordersPage()`,{...base,...overrides});
  const busy=render({orderLoading:true});assert.match(busy,/aria-busy="true"/);assert.match(busy,/role="status">Loading your orders/);assert.doesNotMatch(busy,/Your first design/);assert.match(busy,/data-action="refresh-orders" disabled/);
  const error=render({orderError:'<script>bad</script>'});assert.match(error,/role="alert"/);assert.match(error,/&lt;script&gt;/);assert.doesNotMatch(error,/Your first design|<script>/);
- assert.match(render({}),/No matching orders/);
+ assert.match(render({}),/No orders yet/);
+ assert.match(render({orderFilter:'paid'}),/No matching orders/);
  const row=Object.freeze({reference:'<img>',model_name:'<script>',status:'paid',mode:'stripe_test',currency:'USD',amount:'30.00',created_at:'2026-11-14T00:00:00Z'});
  const list=render({orderRows:[row]});assert.match(list,/USD 30.00/);assert.match(list,/data-id="&lt;img&gt;"/);assert.match(list,/Order details ↗/);assert.match(list,/data-page="1"/);assert.match(list,/data-page="3"/);assert.doesNotMatch(list,/<script>|pay-provider/);
 });
@@ -1067,7 +1068,7 @@ test('prototype checkout dock preserves consent, loading, fulfillment and availa
  const courierConfig={available:true,provider:'stripe',mode:'test',fulfillment_type:'courier',quote:{print_amount:'12.34',shipping_amount:'4.00',total_amount:'16.34',currency:'USD'}};
  const courier=html({checkoutDraft:courierDraft,paymentConfig:courierConfig,pickupCheckoutReady:()=>false});
  assert.match(courier,/id="courier-address-form"/);assert.match(courier,/\$16.34/);assert.match(courier,/type="submit" class="button primary"\s*>/);
- assert.match(html({checkoutDraft:{...courierDraft,deliveryAddressSaved:false},paymentConfig:courierConfig}),/type="submit" class="button primary"\s+disabled/);
+ assert.match(html({checkoutDraft:{...courierDraft,deliveryAddressSaved:false},paymentConfig:courierConfig}),/id="courier-address-form"/);
  const free=html({paymentConfig:{available:true,provider:'free_test',zero_price_test:true},PRINT_PRICE:'$0.00'});
  assert.match(free,/Confirm free order/);assert.doesNotMatch(free,/Awaiting payment/);
  const freeCourier=html({devicePrinting:{simulated:true},checkoutDraft:courierDraft,paymentConfig:{...courierConfig,provider:'free',mode:'test',zero_price_test:true,quote:{...courierConfig.quote,print_amount:'0.00',shipping_amount:'0.00',total_amount:'0.00'}}});
@@ -1114,8 +1115,15 @@ async function qaStudioEntry(){
  return {context,writes};
 }
 
-test('external AI Studio entry clears the draft photo once, retaining phone choice and render snapshots',async()=>{
+test('AI Studio entry preserves draft photo unless fresh=1, and fresh=1 clears once while retaining phone choice and render snapshots',async()=>{
  const {context,writes}=await qaStudioEntry();
+ // studio=1 without fresh=1 opens AI Studio without discarding an existing photo draft.
+ await context.navigate();
+ assert.equal(context.state.photo,'old-upload');assert.equal(writes.length,0);
+ assert.equal(context.opened,1);assert.equal(context.effectPanelOpen,true);
+ assert.equal(context.location.hash,'#choose?source=photo');
+ // Explicit fresh=1 clears the draft photo once, retaining phone choice and render snapshots.
+ context.location.hash='#choose?source=photo&fresh=1&studio=1';
  await context.navigate();
  assert.equal(context.state.photo,'');assert.equal(context.state.ai,null);
  assert.equal(context.state.photoArtwork.length,0);assert.equal(context.state.photoPlacement,null);
@@ -1123,14 +1131,14 @@ test('external AI Studio entry clears the draft photo once, retaining phone choi
  assert.equal(context.state.phoneColor.rgb,'#535451');assert.equal(context.state.caseMaterial,'standard');
  assert.deepEqual(writes,[['draft-photo','']]);
  assert.equal(context.aiJob.status,'generating');assert.equal(context.aiJob.photo,'render-snapshot');
- assert.equal(context.opened,1);assert.equal(context.effectPanelOpen,true);
+ assert.equal(context.opened,2);assert.equal(context.effectPanelOpen,true);
  assert.equal(context.location.hash,'#choose?source=photo');
  // A subsequent navigation/refresh must not consume the newly uploaded image.
  context.state.photo='new-upload';await context.navigate();
  assert.equal(context.state.photo,'new-upload');assert.equal(writes.length,1);
- // Leaving and deliberately entering Studio again begins another creation.
+ // Leaving and deliberately entering a fresh Studio session again begins another creation.
  context.location.hash='#home';await context.navigate();
- context.location.hash='#choose?source=photo&studio=1';await context.navigate();
+ context.location.hash='#choose?source=photo&fresh=1&studio=1';await context.navigate();
  assert.equal(context.state.photo,'');assert.equal(writes.length,2);
 });
 
@@ -1165,14 +1173,15 @@ test('photo drafts are private, deduplicated editing snapshots without order or 
  guest.lock();await assert.rejects(drafts.save(state),/sign-in needs checking/);
 });
 
-test('a failed photo archive never clears the active photo or consumes the Studio entry',async()=>{
+test('a failed photo archive never clears the active photo or consumes the fresh Studio entry',async()=>{
  const {context,writes}=await qaStudioEntry();
+ context.location.hash='#choose?source=photo&fresh=1&studio=1';
  context.photoDraftLibrary.save=async()=>{throw Error('Storage full');};
  const notices=[];context.notify=message=>notices.push(message);
  await context.navigate();
  assert.equal(context.state.photo,'old-upload');assert.equal(writes.length,0);
  assert.deepEqual(notices,['Storage full']);assert.equal(context.photoBusy,false);
- assert.equal(context.location.hash,'#choose?source=photo&studio=1');assert.equal(context.opened,0);
+ assert.equal(context.location.hash,'#choose?source=photo&fresh=1&studio=1');assert.equal(context.opened,0);
 });
 
 test('My designs combines automatic and saved drafts in one private collection with escaped labels',()=>{

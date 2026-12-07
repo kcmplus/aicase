@@ -53,7 +53,7 @@ export function deliveryOptions(selected='pickup',lang='en-US',{pickupDetails=''
 // Recipient details remain in the private draft until the customer confirms checkout.
 export function courierAddressForm(draft,lang='en-US'){
  const zh=lang==='zh-CN',say=(en,cn)=>zh?cn:en;
- return `<form id="courier-address-form" class="checkout-address"><h3>${say('Delivery address','收货信息')}</h3><p>${say('Saved automatically on this browser for your next order.','填写后自动保存到本机账号地址簿，下次下单可直接选用。')}</p>
+ return `<form id="courier-address-form" class="checkout-address" novalidate><h3>${say('Delivery address','收货信息')}</h3><p>${say('Saved automatically on this browser for your next order.','填写后自动保存到本机账号地址簿，下次下单可直接选用。')}</p>
   ${courierAddressFieldsHtml(draft.deliveryAddress||{},lang)}
   <button class="button secondary" type="submit">${say('Save address','保存收货地址')}</button><p class="address-status" role="status">${draft.deliveryAddressSaved?say('Address saved.','收货地址已保存。'):''}</p></form>`;
 }
@@ -61,8 +61,8 @@ export function deliveryStatusPanel(order,{lang='en-US',busy=false}={}){
  const zh=lang==='zh-CN',say=(en,cn)=>zh?cn:en;
  if(isPickup(order)||['cancelled','completed','collected'].includes(order.status)||(order.refund&&order.refund.status!=='failed'))return '';
  if(order.fulfillmentType==='courier'&&order.shippingQuote?.version===1){
-  const a=order.deliveryAddress||{},q=order.shippingQuote;
-  return `<section class="device-fulfillment"><h3>${say('Ship to home','快递到家')}</h3><p>${say('Delivery is arranged separately. Contact support for delivery updates.','快递将独立安排配送，物流进度请联系客服。')}</p><dl><div><dt>${say('Recipient','收件人')}</dt><dd>${esc(a.recipient)}</dd></div><div><dt>${say('Phone','联系电话')}</dt><dd>${esc(a.phone)}</dd></div><div><dt>${say('Address','收货地址')}</dt><dd>${esc(a.region)}<br>${esc(a.street)} ${esc(a.postal||'')}</dd></div><div><dt>${say('Case price','手机壳价格')}</dt><dd>${esc(q.currency)} ${esc(q.print_amount)}</dd></div><div><dt>${say('Fixed shipping','固定运费')}</dt><dd>${esc(q.currency)} ${esc(q.shipping_amount)}</dd></div></dl></section>`;
+  const a=order.deliveryAddress||{};
+  return `<section class="device-fulfillment v35-od-shipping-box" aria-label="${say('Shipping address','收货信息')}"><h3>${say('Shipping address','收货信息')}</h3><div class="v35-od-shipping-person"><strong>${esc(a.recipient||'—')}</strong><span>${esc(a.phone||'')}</span></div><p class="v35-od-shipping-addr">${esc(a.street||'')}${a.region?`<br>${esc(a.region)}`:''}${a.postal?` · ${esc(a.postal)}`:''}</p><p class="v35-od-shipping-note">${say('Crafted and shipped in 3–5 business days. Contact order support if you need to update your address.','预计 3–5 个工作日制作并寄出。物流发出后同步进度，如需修改地址请联系售后。')}</p></section>`;
  }
  if(['courier','air'].includes(order.fulfillmentType))return `<section class="device-fulfillment"><h3>${deliveryLabel(order.fulfillmentType,lang)}</h3><p>${say('This order follows a separate delivery process. Contact support for its fulfillment status.','此订单走独立配送流程，请联系客服确认履约进度。')}</p></section>`;
  if(!['pending','paid'].includes(order.status))return '';

@@ -76,9 +76,19 @@ def establish_customer_session(request, customer):
 
 
 def public_customer(customer):
+    if not customer:
+        return None
+    from .models import CustomerSocialIdentity
+    linked = list(
+        CustomerSocialIdentity.objects.filter(customer=customer)
+        .order_by('provider')
+        .values_list('provider', flat=True)
+        .distinct()
+    )
     return {'id': str(customer.pk), 'email': customer.email, 'displayName': customer.display_name,
             'joinedAt': customer.created_at.isoformat(),
-            'lastLoginAt': customer.last_login_at.isoformat() if customer.last_login_at else None} if customer else None
+            'lastLoginAt': customer.last_login_at.isoformat() if customer.last_login_at else None,
+            'linkedProviders': linked}
 
 
 def code_digest(email, nonce, code):

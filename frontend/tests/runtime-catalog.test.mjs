@@ -8,8 +8,8 @@ import {freshOrders,commitPrintOrder} from '../storefront/print-orders.js';
 import {createPersonalPass} from '../storefront/simple-core.js';
 import {stylePanel,membershipPage,aiPage} from '../storefront/ai-view.js';
 import {createLiveRender,submitLiveRender} from '../storefront/ai-service.js';
-const fixture=()=>({version:2,plans:[{kind:'print',price:'9.90',currency:'USD',monthly_credits:0,trial_credits:0},{kind:'ai_monthly',price:'5.99',currency:'USD',monthly_credits:15,trial_credits:1}],ai_styles:bundledStyles.map(s=>({code:s.id,name:s.name,image_path:s.image,description:s.description})),ai_examples:bundledExamples.map(e=>({code:e.id,name:e.name,subject:e.subject,original_path:e.original,results:Object.entries(e.results).map(([style_code,image_path])=>({style_code,image_path}))}))});
-const input={photo:'data:image/jpeg;base64,AQID',styleId:'anime',exampleId:'pets',sourceKind:'sample'};
+const fixture=()=>({version:2,plans:[{kind:'print',price:'9.90',currency:'USD',monthly_credits:0,trial_credits:0},{kind:'ai_monthly',price:'5.99',currency:'USD',monthly_credits:15,trial_credits:1}],ai_styles:bundledStyles.map(s=>({code:s.id,category:s.category,name:s.name,name_zh:s.name_zh,image_path:s.image,description:s.description,description_zh:s.description_zh})),ai_examples:bundledExamples.map(e=>({code:e.id,name:e.name,name_zh:e.name_zh,subject:e.subject,subject_zh:e.subject_zh,original_path:e.original,results:Object.entries(e.results).map(([style_code,image_path])=>({style_code,image_path}))}))});
+const input={photo:'data:image/jpeg;base64,AQID',styleId:'pet-pop-stickers',exampleId:'pets',sourceKind:'sample'};
 const now=Date.UTC(2026,0,31,12);
 const pass=()=>createPersonalPass({source:'collection',designId:'bloom',model:'iPhone 16 Pro',effect:'original',intensity:65,zoom:100,x:50,y:50});
 beforeEach(()=>applyCatalog(fixture()));
@@ -55,13 +55,14 @@ test('zero and multiple trial credits work, including legacy usage and idempoten
  for(let n=0;n<2;n++){const t=now+100+n*40000,j=addRender(a,input,t);a=startRender(j.account,j.job.id,{accepted:true,now:t});a=updateRender(a,j.job.id,'refresh',t+30000);}
  assert.equal(credits(a,now+90000).trial,0);
 });
-test('all four examples have three existing effect files and preserve exact render snapshots',async()=>{
- assert.equal(aiExamples.length,4);
- for(const e of aiExamples){assert.equal(Object.keys(e.results).length,3);for(const path of [e.original,...Object.values(e.results)])await access(new URL('../storefront/'+path,import.meta.url));}
+test('all eight examples have existing effect files and preserve exact render snapshots',async()=>{
+ assert.equal(aiExamples.length,8);
+ assert.equal(aiExamples.reduce((sum,e)=>sum+Object.keys(e.results).length,0),14);
+ for(const e of aiExamples){assert.ok(Object.keys(e.results).length>=1);for(const path of [e.original,...Object.values(e.results)])await access(new URL('../storefront/'+path,import.meta.url));}
  const job=payAIOrder(createAIOrder(input,100),{accepted:true,now:1000});
  const changed=fixture();changed.ai_examples=[];changed.ai_styles=[];applyCatalog(changed);
- const done=refreshAIOrder(JSON.parse(JSON.stringify(job)),31000);assert.equal(done.result,'./assets/ai-styles/pets-anime.png');assert.ok(canApplyAIOrder(done));
- assert.match(aiPage(done,freshMembership()),/Anime portrait/);assert.ok(!canApplyAIOrder({...done,result:'javascript:alert(1)'}));
+ const done=refreshAIOrder(JSON.parse(JSON.stringify(job)),31000);assert.equal(done.result,'./assets/ai-style-pack/pet-pop-stickers.png');assert.ok(canApplyAIOrder(done));
+ assert.match(aiPage(done,freshMembership()),/Pet pop stickers/);assert.ok(!canApplyAIOrder({...done,result:'javascript:alert(1)'}));
 });
 test('catalog load fails closed on network, invalid shape, and unsafe asset paths without partial updates',async()=>{
  const bad=fixture();bad.plans[0].price='8.88';bad.ai_examples[0].original_path='javascript:alert(1)';assert.throws(()=>applyCatalog(bad));assert.equal(PRINT_PRICE,'$9.90');
@@ -71,8 +72,8 @@ test('catalog load fails closed on network, invalid shape, and unsafe asset path
  assert.equal(AI_MONTHLY_PRICE,'$5.99');
 });
 test('the editor defers pricing while plan views retain configured prices and all views escape managed text',()=>{
- const data=fixture();data.ai_examples[0].name='<img onerror=alert(1)>';data.ai_styles[0].name='<script>alert(1)</script>';applyCatalog(data);
- const html=stylePanel({aiExample:'portrait',aiStyle:'anime'},null,true,freshMembership());
+ const data=fixture();data.ai_examples[0].name='<img onerror=alert(1)>';data.ai_styles.find(s=>s.code==='star-collage').name='<script>alert(1)</script>';applyCatalog(data);
+ const html=stylePanel({aiExample:'portrait',aiStyle:'star-collage'},null,true,freshMembership());
  assert.doesNotMatch(html,/\$\d/);assert.match(html,/&lt;script&gt;/);assert.ok(!html.includes('<script>alert'));
  const plan=membershipPage(freshMembership());assert.match(plan,/15 AI generations/);assert.match(plan,/\$5\.99/);assert.match(plan,/\$9\.90 per print/);assert.ok(!plan.includes('20 generations'));
  assert.match(aiPage(null,freshMembership()),/\$5\.99\/month · 15 generations/);
@@ -80,7 +81,7 @@ test('the editor defers pricing while plan views retain configured prices and al
  assert.match(stylePanel({},null),/No style examples/);assert.ok(!membershipPage(freshMembership()).includes('id="ai-subscription-form"'));
 });
 test('legacy completed renders and already active subscriptions retain their original metadata',()=>{
- const old={...payAIOrder(createAIOrder({...input,exampleId:'portrait'},100),{accepted:true,now:1000})};delete old.sample;delete old.exampleId;
+ const old={...payAIOrder(createAIOrder({...input,exampleId:'portrait',styleId:'star-collage'},100),{accepted:true,now:1000})};delete old.sample;delete old.exampleId;
  const legacy=subscribe(freshMembership(),{accepted:true,now:Date.now()});delete legacy.subscription.monthlyLimit;delete legacy.subscription.priceCents;
  assert.equal(credits(legacy).monthly,20);
  unavailableCatalog();assert.ok(canApplyAIOrder(refreshAIOrder(old,31000)));assert.match(membershipPage(legacy),/20 AI generations/);

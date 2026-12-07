@@ -1,4 +1,5 @@
 import {createPhotoDraftLibrary,PHOTO_DRAFT_LIMIT} from './photo-drafts.js';
+import {confirmDesignRemoval} from './design-sharing.js';
 import {homeCollection} from './v35-home.js';
 import {mountWorkLikes} from './v35-work-likes.js';
 import {loadOrderHistory,historyGroup} from './order-history.js';
@@ -20,7 +21,7 @@ import {stationScanPrompt,previewStationPanel,openStationScanner} from './statio
 import {stationEntry} from './station-entry.js';
 import {loadDeviceInfo,deviceInfoErrorMessage} from './device-info-service.js';
 import {fulfillmentConfig,prepareDeviceOrder,fulfillmentView,stationOrderNotice,scopeIds,scanScope,stationIdentity,isPickup,deliveryOptions,deliveryLabel,deliveryStatusPanel,courierAddressForm} from './fulfillment-service.js';
-import {createAddressBook,openAddressPicker,parseCourierAddress,addressSummaryLine} from './address-book.js';
+import {createAddressBook,openAddressPicker,parseCourierAddress,addressSummaryLine,syncAddressCountryFields,mountAddressCascader,validateAddressForm} from './address-book.js';
 import {paymentState} from './payment-state.js';
 import {createOrderSuccessTracker,orderSuccessContent,openOrderSuccess} from './order-success.js';
 import {openAirwallexCheckout} from './airwallex-checkout.js';
@@ -48,10 +49,10 @@ import {setAIView,setAIComparison,mountAIStudio} from './ai-interactions.js';
 import {activeLook,lookBrowserContent,inlineAIStudioContent,aiStyleGalleryContent,setLookMode,setLookComparison,updateLookImageState} from './ai-look-browser.js';
 import {aiStyles,refreshAIOrder,canApplyAIOrder} from './ai-core.js';
 import {generatedPhotoPlacement,createLiveRender,getAIAccount,changeAIAccount,submitLiveRender,refreshLiveRender,cancelLiveRender} from './ai-service.js';
-import {importPhoto} from './simple-upload.js';
-import {accountStatusPage,customerPage,sendEmailCode,verifyEmailCode,signOutCustomer,updateCustomerName,getCustomerCredits,startSocialLogin,socialReturnMessage} from './customer-account.js';
+import {importPhoto,importPhotoWithMeta} from './simple-upload.js';
+import {DEFAULT_AVATAR,openAvatarDialog,accountStatusPage,customerPage,sendEmailCode,verifyEmailCode,signOutCustomer,updateCustomerName,getCustomerCredits,startSocialLogin,socialReturnMessage} from './customer-account.js';
 import {createDesignWorkspace,createDesignLibrary,designOwner,SAVED_DESIGN_SOFT_LIMIT} from './design-workspace.js';
-import {myDesignsPage,myDesignsBodyMarkup,normalizeDesigns,filterDesigns,DESIGNS_PAGE_SIZE,designReview,openDesignShareDialog} from './v35-designs.js';
+import {myDesignsPage,myDesignsBodyMarkup,normalizeDesigns,filterDesigns,DESIGNS_PAGE_SIZE,designReview,openDesignShareDialog,confirmDesignDelete} from './v35-designs.js';
 import {showStorageStartupError} from './v35-startup.js';
 import {kioskSession,kioskPaymentAvailable,kioskSteps} from './kiosk-session.js';
 import {openKioskPhotoTransfer,uploadKioskPhoto} from './kiosk-photo.js';
@@ -92,7 +93,7 @@ const MOCK_STOCK_CATALOG={
  ].map(m=>({...m,styles:[{caseMaterial:'standard',available:true},{caseMaterial:'magnetic',available:true}]}))
 };
 const LOCAL_SIGNUP_CREDITS=10;
-const ensureCatalog=ok=>{if(!ok&&!kiosk.active&&typeof isLocalPreviewHost!=='undefined'&&isLocalPreviewHost&&typeof applyCatalog==='function'&&typeof bundledStyles!=='undefined'&&typeof bundledExamples!=='undefined'){localMockBackend=true;try{applyCatalog({version:2,signupCredits:LOCAL_SIGNUP_CREDITS,plans:[{kind:'print',price:'12.99',currency:'USD',monthly_credits:0,trial_credits:0},{kind:'ai_monthly',price:'9.90',currency:'USD',monthly_credits:20,trial_credits:1}],ai_styles:bundledStyles.map(s=>({code:s.id,name:s.name,image_path:s.image,description:s.description})),ai_examples:bundledExamples.map(e=>({code:e.id,name:e.name,subject:e.subject,original_path:e.original,results:Object.entries(e.results).map(([style_code,image_path])=>({style_code,image_path}))}))});}catch{}}return ok;};
+const ensureCatalog=ok=>{if(!ok&&!kiosk.active&&typeof isLocalPreviewHost!=='undefined'&&isLocalPreviewHost&&typeof applyCatalog==='function'&&typeof bundledStyles!=='undefined'&&typeof bundledExamples!=='undefined'){localMockBackend=true;try{applyCatalog({version:2,signupCredits:LOCAL_SIGNUP_CREDITS,plans:[{kind:'print',price:'12.99',currency:'USD',monthly_credits:0,trial_credits:0},{kind:'ai_monthly',price:'9.90',currency:'USD',monthly_credits:20,trial_credits:1}],ai_styles:bundledStyles.map(s=>({code:s.id,category:s.category||'',name:s.name,name_zh:s.name_zh||'',image_path:s.image,description:s.description,description_zh:s.description_zh||''})),ai_examples:bundledExamples.map(e=>({code:e.id,name:e.name,name_zh:e.name_zh||'',subject:e.subject,subject_zh:e.subject_zh||'',original_path:e.original,results:Object.entries(e.results).map(([style_code,image_path])=>({style_code,image_path}))}))});}catch{}}return ok;};
 const ensureStockCatalog=ok=>{if(!ok&&!kiosk.active){localMockBackend=true;try{applyStockCatalog(MOCK_STOCK_CATALOG);}catch{}}return ok;};
 const initialData=await Promise.all([loadCatalog().then(ensureCatalog),loadStockCatalog(undefined,stockScope).then(ensureStockCatalog),fulfillmentConfig(),readScannedStation(),getAIAccount().catch(()=>{localMockBackend=true;return typeof isLocalPreviewHost!=='undefined'&&isLocalPreviewHost&&!kiosk.active?{authenticated:false,server:false,customer:null,signupCredits:LOCAL_SIGNUP_CREDITS,emailEnabled:true,socialProviders:['google','facebook'],localMock:true}:{authenticated:false,server:false,customer:null};})]);
 const devicePrinting=initialData[2];scannedStation=initialData[3];
@@ -113,7 +114,7 @@ let myDesignsUI={filter:'all',query:'',visibleCount:typeof DESIGNS_PAGE_SIZE==='
 let passFrames={};
 try{const storedFrames=await privateRead('pass-frames-v1');if(storedFrames&&typeof storedFrames==='object'&&!Array.isArray(storedFrames))passFrames=storedFrames;}catch{}
 const persistPassFrame=(code,frame)=>{if(!code)return;if(frame&&frame!=='none')passFrames[code]=frame;else delete passFrames[code];if(workspace.active)void privateWrite('pass-frames-v1',passFrames).catch(()=>{});};
-let state = {designId:'bloom',model:'',caseMaterial:'',frame:'none',pass:null,stationId:'DEMO-01',job:null,source:'collection',photo:'',effect:'original',intensity:65,zoom:100,x:50,y:50,aiStyle:'anime',aiExample:'portrait',artworkLayouts:{},photoArtwork:[],keepCollection:false,photoPlacement:null,photoOrigin:'upload',ai:null,aiJobId:null};
+let state = {designId:'bloom',model:'',modelConfirmed:false,caseMaterial:'',frame:'none',pass:null,stationId:'DEMO-01',job:null,source:'collection',photo:'',effect:'original',intensity:65,zoom:100,x:50,y:50,aiStyle:'star-collage',aiExample:'portrait',artworkLayouts:{},photoArtwork:[],keepCollection:false,photoPlacement:null,photoOrigin:'upload',ai:null,aiJobId:null};
 let storageWarning = false;
 let aiJob=null,aiBusy=false;
 const aiUi={demoAllowed:isLocalPreviewHost&&!kiosk.active,mode:'case',compare:50,caseZoom:100,caseX:50,caseY:50,lookMode:'effect',lookCompare:50,accepted:false,error:'',reconnecting:false};
@@ -123,7 +124,8 @@ let cleanupWorkLikes=()=>{};
 let cleanupHomePhone=()=>{};
 let cleanupPhoneModels=()=>{};
 let cleanupInlineDraw=()=>{};
-const customerUI={email:'',codeSent:false,busy:false,loading:accountEntry,unavailable:false,error:'',success:'',ledger:[],ledgerNext:null,ledgerOpen:false,ledgerBusy:false,ledgerError:'',resendAt:0,next:'choose'};
+let cleanupAddressCascader=()=>{};
+const customerUI={email:'',codeSent:false,busy:false,loading:accountEntry,unavailable:false,error:'',success:'',editingName:false,ledger:[],ledgerNext:null,ledgerOpen:false,ledgerBusy:false,ledgerError:'',resendAt:0,next:'choose'};
 let resendTimer;
 let membership={...freshMembership(),server:true,authenticated:false,customer:null,...(initialData[4]||{})};
 const stopForStorage=()=>{
@@ -149,6 +151,17 @@ let userPosition=null,locatingStations=false,stationLocationError='';
 const openStationMaps=new Set(),stationChoices=new Map();
 let stationPicker=null;
 let savedAddresses=[],selectedAddressId='',addressPicker=null,checkoutPaymentCache=new Map(),promoExpanded=false;
+const fallbackAvatar=typeof DEFAULT_AVATAR==='string'?DEFAULT_AVATAR:'./assets/v35/avatar-popomo.svg';
+let profileAvatar=fallbackAvatar,avatarDialog=null;
+async function syncProfileAvatar(currentNavId){
+ if(!workspace.active||!membership.authenticated){profileAvatar=fallbackAvatar;return;}
+ try{
+  const stored=await privateRead('profile-avatar-v1');
+  if(currentNavId!==undefined&&currentNavId!==navigationId)return;
+  profileAvatar=typeof stored==='string'&&/^(?:\.\/|\/(?!\/)|data:image\/)/.test(stored)?stored:fallbackAvatar;
+ }catch{profileAvatar=fallbackAvatar;}
+}
+await syncProfileAvatar();
 const cachedPaymentKey=fType=>`${workspace.owner}:${fType||'pickup'}`;
 function applySavedAddressSelection(){
  if(!savedAddresses.length){selectedAddressId='';return;}
@@ -172,14 +185,25 @@ async function syncSavedAddresses(currentNavId){
   applySavedAddressSelection();
  }catch{}
 }
-function showAddressPicker(initialMode='list'){
- if(addressPicker||!checkoutDraft||checkoutDraft.editId)return;
+function showAddressPicker(initialMode='list',{fromAccount=false}={}){
+ if(addressPicker||(!fromAccount&&(!checkoutDraft||checkoutDraft.editId)))return;
+ const currentDefaultId=(savedAddresses.find(a=>a.isDefault)||savedAddresses[0])?.id||'';
  addressPicker=openAddressPicker({
   addresses:savedAddresses,
-  selectedId:selectedAddressId,
+  selectedId:fromAccount?currentDefaultId:selectedAddressId,
   lang:locale(),
   initialMode,
+  fromAccount,
   onSelect:async picked=>{
+   if(fromAccount){
+    savedAddresses=await addressBook.setDefault(picked.id);
+    if(checkoutDraft&&!checkoutDraft.editId&&selectedAddressId===picked.id){
+     checkoutDraft.deliveryAddress={...picked,isDefault:true};
+     await privateWrite('checkout-draft',checkoutDraft);
+    }
+    render(true);
+    return;
+   }
    selectedAddressId=picked.id;
    checkoutDraft.deliveryAddress={...picked};
    checkoutDraft.deliveryAddressSaved=true;
@@ -215,8 +239,9 @@ function showAddressPicker(initialMode='list'){
   },
   onClose:()=>{
    addressPicker=null;
-   if(location.hash.split('?')[0]==='#checkout')render(true);
-   document.querySelector('[data-action="open-address-picker"], [data-action="add-address"]')?.focus({preventScroll:true});
+   const routeName=location.hash.split('?')[0];
+   if(routeName==='#checkout'||routeName==='#account')render(true);
+   document.querySelector(routeName==='#account'?'[data-customer-action="manage-addresses"], [data-customer-action="add-address"]':'[data-action="open-address-picker"], [data-action="add-address"]')?.focus({preventScroll:true});
   }
  });
 }
@@ -326,7 +351,7 @@ function showStationPicker(){
  void requestStationLocation();
  if(Date.now()-stationFinder.state.loadedAt>60000)void stationFinder.refresh();
 }
-function pickupCheckoutReady(){if(typeof kiosk!=='undefined'&&kiosk.active&&!scannedStation)return false;const c=pickupContext(),v=stationFinder.state;return c&&v.key===c.key&&!v.error&&!v.busy&&Date.now()-v.loadedAt<=60000&&v.rows.some(s=>s.availability==='available'&&(!c.scope||s.device_id===c.scope.device_id&&s.shop_id===c.scope.shop_id));}
+function pickupCheckoutReady({allowStale=false}={}){if(typeof kiosk!=='undefined'&&kiosk.active&&!scannedStation)return false;const c=pickupContext(),v=stationFinder.state;return c&&v.key===c.key&&!v.error&&!v.busy&&(allowStale||Date.now()-v.loadedAt<=60000)&&v.rows.some(s=>s.availability==='available'&&(!c.scope||s.device_id===c.scope.device_id&&s.shop_id===c.scope.shop_id));}
 async function requestStationLocation({force=false}={}){
  if(locatingStations||passBusy||(!force&&userPosition&&Date.now()-userPosition.acquiredAt<300000))return;
  locatingStations=true;stationLocationError='';
@@ -340,16 +365,42 @@ function renderStationFinder(){
  if(panel)panel.innerHTML=pickupStationPanel();
  if(restoreFocus)panel.querySelector('[data-action="open-station-picker"]')?.focus({preventScroll:true});
  stationPicker?.update();
- const button=document.querySelector('#print-checkout-form button[type="submit"]');if(button&&!checkoutDraft?.editId&&(checkoutDraft?.fulfillmentType||'pickup')==='pickup')button.disabled=passBusy||!pickupCheckoutReady();
+ const button=document.querySelector('#print-checkout-form button[type="submit"]');if(button&&!checkoutDraft?.editId&&(checkoutDraft?.fulfillmentType||'pickup')==='pickup')button.disabled=passBusy||!pickupCheckoutReady({allowStale:true});
 }
 
+function detectPreferredModel(models){
+ if(!Array.isArray(models)||!models.length)return '';
+ const ua=typeof navigator==='object'&&navigator.userAgent?navigator.userAgent:'';
+ const sw=typeof window==='object'&&window.screen?Number(window.screen.width)||0:0;
+ const sh=typeof window==='object'&&window.screen?Number(window.screen.height)||0:0;
+ const longEdge=Math.max(sw,sh);
+ const pick=(re,preferRe)=>{
+  const list=models.filter(m=>re.test(String(m)));
+  if(!list.length)return '';
+  if(preferRe){const hit=list.find(m=>preferRe.test(String(m)));if(hit)return hit;}
+  return list[0];
+ };
+ if(/iPhone/i.test(ua))return pick(/iphone/i,longEdge>=920?/pro\s*max/i:/pro/i)||models[0];
+ if(/Samsung|SM-/i.test(ua))return pick(/samsung|galaxy/i,longEdge>=880?/ultra/i:null)||models[0];
+ if(/vivo|V2\d{3}/i.test(ua))return pick(/vivo/i)||models[0];
+ if(/OPPO|CPH/i.test(ua))return pick(/oppo/i)||models[0];
+ if(/Xiaomi|Redmi|Mi\s/i.test(ua))return pick(/xiaomi|redmi/i)||models[0];
+ if(/Huawei|HUAWEI/i.test(ua))return pick(/huawei/i)||models[0];
+ if(/Pixel/i.test(ua))return pick(/pixel/i)||models[0];
+ return models[0];
+}
+
+let restoredUnfinishedDraft=false;
 try {
   const saved = KEY?JSON.parse(localStorage.getItem(KEY)):null;
   if (saved) {
     if (designs.some(d=>d.id===saved.designId)) state.designId=saved.designId;
     // An unreadable/refreshing catalog cannot establish that this saved model
     // disappeared. Keep the draft identity, without adding it to sale choices.
-    if (typeof saved.model==='string'&&saved.model.length<=120&&(phoneModels.includes(saved.model)||stockCatalogStatus!=='ready')) state.model=saved.model;
+    if (typeof saved.model==='string'&&saved.model.length<=120&&(phoneModels.includes(saved.model)||stockCatalogStatus!=='ready')) {
+      state.model=saved.model;
+      state.modelConfirmed=saved.modelConfirmed===true;
+    }
     if (saved.phoneColor)try{state.phoneColor=frozenPhoneColor(saved.phoneColor);}catch{/* Invalid cached previews cannot be restored. */}
     if(['standard','magnetic'].includes(saved.caseMaterial)&&(stockSelection(state.model,saved.caseMaterial)||stockCatalogStatus!=='ready'))state.caseMaterial=saved.caseMaterial;
     if (stations.some(s=>s.id===saved.stationId)) state.stationId=saved.stationId;
@@ -375,9 +426,11 @@ try {
     if (saved.job && ['printing','ready','collected'].includes(saved.job.status) && stations.some(s=>s.id===saved.job.stationId)) {
       try{state.job={...saved.job,pass:await resolvePass(saved.job.pass.code)};}catch{}
     }
+    const hasRestoredLayers=(state.photoArtwork&&state.photoArtwork.length>0)||Object.values(state.artworkLayouts||{}).some(l=>l?.addedArtwork?.length>0);
+    if(Boolean(state.photo)||hasRestoredLayers)restoredUnfinishedDraft=true;
   }
 } catch { /* Missing or invalid local data starts a fresh session. */ }
-if(!state.model&&localMockBackend&&phoneModels.length){state.model=phoneModels[0];state.caseMaterial=defaultCaseMaterial(stockSelection(state.model))||'standard';}
+if(!state.model&&phoneModels.length){state.model=detectPreferredModel(phoneModels)||phoneModels[0];state.caseMaterial=defaultCaseMaterial(stockSelection(state.model))||'standard';}
 if(stockScope&&stockCatalogStatus==='ready'&&!state.editOrderId&&!stockSelection(state.model,state.caseMaterial))state.caseMaterial=defaultCaseMaterial(stockSelection(state.model));
 state.phoneTemplateId=stockSelection(state.model,state.caseMaterial)?.templateId;selectSupplierTemplate(state.model,state.phoneTemplateId);
 if(state.phoneColor||stockSelection(state.model,state.caseMaterial)?.colors?.length)syncDraftColor();
@@ -388,9 +441,11 @@ catch{return stopForStorage();}
 if(aiJob)aiJob=membership.jobs[aiJob.id];
 if(aiJob?.status==='awaiting_confirmation')customerUI.next='ai';
 try{if(!accountEntry&&location.hash.slice(1).split('?')[0]!=='checkout')await syncAIAccount();if(aiJob?.mode==='live')await rememberLiveJob(await refreshLiveRender(aiJob));}catch{/* A saved job can be resumed when the service returns. */}
-let comparing=false,photoBusy=false,passBusy=false;
+let comparing=false,photoBusy=false,passBusy=false,safeGuidePinned=false;
+if(restoredUnfinishedDraft)setTimeout(()=>{notify(locale()==='zh-CN'?'已自动恢复你上次未完成的设计':'Restored your previous unfinished design.');},300);
 const editorHistory=createEditorHistory();
-let editorTool='templates',editorToolsOpen=true,layerDockOpen=false,activeFrame=state.frame||'none';
+let editorTool='base',editorToolsOpen=true,layerDockOpen=false,activeFrame=state.frame||'none';
+let modelPromptedThisSession=false;
 const hiddenLayers=new Set();
 let phoneSettingsOpen=false;
 let effectPanelOpen=false,cropPanelOpen=false,selectedArtwork=null,libraryExpanded=false;
@@ -678,8 +733,22 @@ async function advanceLocalMockOrder(id){
  const nextPrinting=raw.status==='paid';
  const isCourier=raw.fulfillment_type==='courier';
  const updated=nextPrinting
-  ? {...raw,status:'printing',revision:(raw.revision||1)+1,updated_at:nowIso,progress:{...(raw.progress||{}),code:'printing',payment:'paid'},fulfillment:raw.fulfillment?{...raw.fulfillment,state:'printing',print_confirmed:true}:null}
-  : {...raw,status:'completed',revision:(raw.revision||1)+1,updated_at:nowIso,progress:{...(raw.progress||{}),code:isCourier?'printed':'dispensed',payment:'paid'},fulfillment:raw.fulfillment?{...raw.fulfillment,state:'dispensed',print_confirmed:true}:null};
+  ? {...raw,status:'printing',revision:(raw.revision||1)+1,updated_at:nowIso,progress:{...(raw.progress||{}),code:isCourier?'delivery':'printing',payment:'paid'},fulfillment:raw.fulfillment?{...raw.fulfillment,state:'printing',print_confirmed:true}:null}
+  : {...raw,status:'completed',revision:(raw.revision||1)+1,updated_at:nowIso,progress:{...(raw.progress||{}),code:isCourier?'closed':'dispensed',payment:'paid'},fulfillment:raw.fulfillment?{...raw.fulfillment,state:'dispensed',print_confirmed:true}:null};
+ await persistLocalMockOrder(updated);
+ const order=await hydrateLocalMockOrder(updated);
+ orderBook=await updateDesign('print-orders-v1',book=>{book.orders[order.id]=order;return book;},freshOrders());
+ return order;
+}
+async function resetLocalMockOrder(id){
+ const raw=findLocalMockRaw(id);if(!raw)return null;
+ const nowIso=new Date().toISOString();
+ const isCourier=raw.fulfillment_type==='courier';
+ const updated={
+  ...raw,status:'paid',revision:(raw.revision||1)+1,updated_at:nowIso,
+  progress:{...(raw.progress||{}),code:isCourier?'delivery':'awaiting_confirmation',payment:'paid'},
+  fulfillment:raw.fulfillment?{...raw.fulfillment,state:'prepared',print_confirmed:false}:null
+ };
  await persistLocalMockOrder(updated);
  const order=await hydrateLocalMockOrder(updated);
  orderBook=await updateDesign('print-orders-v1',book=>{book.orders[order.id]=order;return book;},freshOrders());
@@ -752,9 +821,16 @@ function fitCanvasEditor(){
  const siblings=[...preview.children].filter(el=>el!==canvas&&getComputedStyle(el).position!=='absolute');
  const reserved=siblings.reduce((sum,el)=>{const cs=getComputedStyle(el);return sum+el.getBoundingClientRect().height+number(cs.marginTop)+number(cs.marginBottom);},0);
  const extra=Math.max(0,canvas.offsetHeight-phone.offsetHeight);
+ const inDesignEditor=!canvasExpanded&&Boolean(preview.closest('.v35-design-editor'));
+ let maxCap=canvasExpanded?430:window.innerWidth<=760?180:225;
+ if(inDesignEditor){
+  canvas.style.removeProperty('width');
+  const cssWidth=number(getComputedStyle(canvas).width);
+  maxCap=cssWidth>0?cssWidth*(610/300)*ratio:430;
+ }
  const width=Math.max(1,Math.min(preview.clientWidth-number(style.paddingLeft)-number(style.paddingRight),
   (preview.clientHeight-number(style.paddingTop)-number(style.paddingBottom)-reserved-extra-8)*ratio,
-  canvasExpanded?430:preview.closest('.v35-design-editor')?430:window.innerWidth<=760?180:225));
+  maxCap));
  canvas.style.width=width+'px';highlightArtwork();
 }
 function observeCanvasPreview(){
@@ -796,7 +872,7 @@ function notify(message) {
 function go(route) {if(location.hash==='#'+route)render();else location.hash=route;}
 function header() {
  const route=normalizeRoute(location.hash.slice(1).split('?')[0]||'home');
- return shellHeader({lang:locale(),authenticated:membership.authenticated,language:languageControl(),route})+`${aiJob&&['queued','generating','ready'].includes(aiJob.status)&&state.ai?.jobId!==aiJob.id?`<div class="ai-resume wrap"><a href="#ai">✦ AI studio · ${aiJob.status==='ready'?'Your AI image is ready':aiJob.status==='queued'?'Waiting in queue':'Rendering'} <span>View render →</span></a></div>`:''}`;
+ return shellHeader({lang:locale(),authenticated:membership.authenticated,language:languageControl(),route,displayName:membership.customer?.displayName||'',avatar:profileAvatar})+`${aiJob&&['queued','generating','ready'].includes(aiJob.status)&&state.ai?.jobId!==aiJob.id?`<div class="ai-resume wrap"><a href="#ai">✦ AI studio · ${aiJob.status==='ready'?'Your AI image is ready':aiJob.status==='queued'?'Waiting in queue':'Rendering'} <span>View render →</span></a></div>`:''}`;
 }
 function footer(home=false) {return shellFooter(locale(),home);}
 function steps(active) {
@@ -807,9 +883,13 @@ function home() {
  return homePresentation({lang:locale(),busy:photoBusy,gallery,station:stockScope?`<div class="v35-wrap">${stationContext()}</div>`:''});
 }
 function phonePicker(){
- const choice=stockSelection(state.model,state.caseMaterial),lang=locale();
+ const choice=stockSelection(state.model,state.caseMaterial),lang=locale(),zh=lang==='zh-CN';
  const summary=[caseMaterialLabel(state.caseMaterial,lang),phoneColorName(state.phoneColor,lang)].filter(Boolean).join(' · ');
- return `<div class="model-first phone-settings"><button type="button" class="model-summary-button phone-settings-summary" data-action="choose-phone" aria-haspopup="dialog" aria-label="${esc([state.model||t('Choose phone'),summary].filter(Boolean).join(' · '))}"><span class="model-summary-label">${state.model?'Your phone':'First, choose your phone'}</span><span class="phone-settings-value"><strong class="model-summary-value">${esc(state.model||t('Choose phone'))}</strong><small>${esc(summary)}</small></span><span class="model-summary-action">${t('Change')}</span><span class="model-summary-chevron" aria-hidden="true">⌄</span></button></div>`;
+ const needsModel=!state.model||!state.modelConfirmed;
+ const labelText=!state.model?(zh?'请先选机型':'Step 1'):!state.modelConfirmed?(zh?'确认机型':'Confirm'):(zh?'机型':'Phone');
+ const valueText=state.model||(zh?'选择手机型号':'Choose phone');
+ const actionText=!state.model?(zh?'去选择':'Select'):(zh?'切换':'Change');
+ return `<div class="model-first phone-settings"><button type="button" class="model-summary-button phone-settings-summary ${needsModel?'is-unset':''}" data-action="choose-phone" aria-haspopup="dialog" aria-label="${esc([valueText,summary].filter(Boolean).join(' · '))}"><span class="model-summary-label">${esc(labelText)}</span><span class="phone-settings-value"><strong class="model-summary-value">${esc(valueText)}</strong><small>${esc(summary)}</small></span><span class="model-summary-action">${esc(actionText)}</span><span class="model-summary-chevron" aria-hidden="true">⌄</span></button></div>`;
 }
 
 function openModelPicker(forAI=false){
@@ -833,17 +913,20 @@ function assertCurrentColor(selection,available){
 }
 function selectPhoneModel(model){
  if(!phoneModels.includes(model))return;
+ state.modelConfirmed=true;modelPromptedThisSession=true;
  if(model!==state.model||!stockSelection(model,state.caseMaterial)){state.model=model;state.caseMaterial=defaultCaseMaterial(stockSelection(model));const choice=stockSelection(model,state.caseMaterial);state.phoneTemplateId=choice?.templateId;selectSupplierTemplate(model,state.phoneTemplateId);syncDraftColor(true);phoneSettingsOpen=Boolean(choice?.colors?.length);reviewPass=null;save();}
+ else save();
  if(location.hash==='#choose?step=model')history.replaceState(null,'','#choose');
  render(true);document.querySelector(phoneSettingsOpen?'[data-action="choose-phone"]':'.phone-settings-summary')?.focus({preventScroll:true});
 }
-function openHomePhone({forEditor=false}={}){
+function openHomePhone({forEditor=false,nextRoute='choose?source=photo&studio=1'}={}){
  cleanupHomePhone();
  const lang=locale();
  cleanupHomePhone=openHomePhoneDialog({root:app,initial:state,lang,scoped:Boolean(stockScope),
   confirmLabel:forEditor?(lang==='zh-CN'?'确认选择':'Confirm selection'):'',
   catalog:()=>({models:phoneModels,status:stockCatalogStatus,selection:stockSelection}),refresh:refreshStockChoices,
   onConfirm:async choice=>{
+   state.modelConfirmed=true;modelPromptedThisSession=true;
    if(forEditor){
     Object.assign(state,choice);selectSupplierTemplate(state.model,state.phoneTemplateId);colorNotice=false;reviewPass=null;save();
     if(location.hash==='#choose?step=model')history.replaceState(null,'','#choose');
@@ -851,7 +934,7 @@ function openHomePhone({forEditor=false}={}){
     return;
    }
    photoBusy=true;
-   try{await clearPhotoDraft();phoneSettingsOpen=false;Object.assign(state,choice);selectSupplierTemplate(state.model,state.phoneTemplateId);colorNotice=false;reviewPass=null;save();go('choose?source=photo&studio=1');}
+   try{await clearPhotoDraft();phoneSettingsOpen=false;Object.assign(state,choice);selectSupplierTemplate(state.model,state.phoneTemplateId);colorNotice=false;reviewPass=null;save();go(nextRoute);}
    catch(error){notify(error.message);}
    finally{photoBusy=false;}
   }});
@@ -903,15 +986,30 @@ function zoomAIStudio(){
  const dialog=document.querySelector('.look-browser');if(!dialog)return;
  const expanded=dialog.classList.toggle('is-zoomed');const button=dialog.querySelector('[data-look-action=zoom]');button.setAttribute('aria-pressed',String(expanded));button.setAttribute('aria-label',t(expanded?'Back to styles':'Enlarge style example'));
 }
+let uploadedPhotoMeta=null;
+const TEXT_LAYOUT_PRESETS={
+ street:{x:50,y:52,scale:115,rotation:-14,font:'sans',letterSpacing:0.14,vertical:false},
+ minimal:{x:50,y:84,scale:72,rotation:0,font:'mono',letterSpacing:0.24,vertical:false},
+ vertical:{x:78,y:52,scale:88,rotation:0,font:'serif',letterSpacing:0.18,vertical:true}
+};
 async function receivePhoto(file,{startFresh=false}={}){
  if(!file||photoBusy||aiBusy)return;
  let imported=false;
+ const hadPhoto=Boolean(state.photo);
+ const hadArtwork=!startFresh&&hadPhoto&&Array.isArray(state.photoArtwork)&&state.photoArtwork.length>0;
  photoBusy=true;render(true);
  try{
-  const photo=await importPhoto(file);
+  const {dataUrl:photo,width,height,isLowRes}=await importPhotoWithMeta(file);
+  uploadedPhotoMeta={width,height,isLowRes};
   await privateWrite('draft-photo',photo);
-  Object.assign(state,{photo,photoOrigin:'upload',ai:null,effect:'original',source:'photo',zoom:100,x:50,y:50,intensity:65});
-  clearPreviousPhotoArtwork();
+  Object.assign(state,{photo,photoOrigin:'upload',ai:null,effect:'original',source:'photo',keepCollection:false,zoom:100,x:50,y:50,intensity:65});
+  if(hadArtwork){
+   // Replacing the base photo keeps existing stickers and text intact.
+   state.photoPlacement=null;artworkDrag=null;selectedArtwork='photo';comparing=false;
+  }else{
+   clearPreviousPhotoArtwork();
+  }
+  if(!effectPanelOpen){editorTool='photo';editorToolsOpen=true;}
   // A homepage upload starts a new design only after the image is safely saved.
   if(startFresh){
    state.artworkLayouts={};state.editOrderId=null;
@@ -920,7 +1018,10 @@ async function receivePhoto(file,{startFresh=false}={}){
    Object.assign(aiUi,{accepted:false,error:''});
    history.replaceState(null,'','#choose');
   }
-  imported=true;save();notify('New photo added. Previous graphics and text cleared.');
+  imported=true;save();
+  notify(hadArtwork
+   ?(locale()==='zh-CN'?'已更换原图，原有贴纸和文字已保留。':'Photo replaced. Your existing stickers and text were kept.')
+   :(locale()==='zh-CN'?'照片已添加。':'New photo added.'));
  }catch(error){notify(error.message||'Your photo could not be saved. Try a smaller image.');}
  finally{photoBusy=false;render(!(startFresh&&imported));}
  return imported;
@@ -990,6 +1091,11 @@ function textPanel(zh){
    <div class="v35-text-presets" role="group" aria-label="${zh?'快捷文案':'Preset words'}">
     ${presets.map(p=>`<button type="button" data-text-preset="${esc(p)}" ${disabled?'disabled':''}>${esc(p)}</button>`).join('')}
    </div>
+   <div class="v35-text-layout-presets" role="group" aria-label="${zh?'签名排版预设':'Signature layouts'}">
+    <button type="button" data-text-layout="street" ${disabled?'disabled':''}>${zh?'斜向潮牌风':'Street diagonal'}</button>
+    <button type="button" data-text-layout="minimal" ${disabled?'disabled':''}>${zh?'底部极简风':'Bottom minimal'}</button>
+    <button type="button" data-text-layout="vertical" ${disabled?'disabled':''}>${zh?'竖排艺术字':'Vertical art'}</button>
+   </div>
   </div>
   <div class="v35-text-subtabs" role="tablist" aria-label="${zh?'文字样式':'Text style'}">
    ${[['font',zh?'字体':'Font'],['color',zh?'颜色':'Color'],['size',zh?'字号':'Size']].map(([id,lbl])=>`<button type="button" role="tab" data-text-subtab="${id}" aria-selected="${textSubTab===id}">${lbl}</button>`).join('')}
@@ -1051,6 +1157,7 @@ function choose() {
    ${effectPanelOpen?'':`<div class="v35-canvas-buttons">
     <button type="button" data-action="undo-design" aria-label="${zh?'撤销':'Undo'}" ${!editorHistory.canUndo||photoBusy?'disabled':''}>↶</button>
     <button type="button" data-action="redo-design" aria-label="${zh?'重做':'Redo'}" ${!editorHistory.canRedo||photoBusy?'disabled':''}>↷</button>
+    <button type="button" class="v35-safe-guide-btn ${safeGuidePinned?'is-active':''}" data-action="toggle-safe-guide" aria-pressed="${safeGuidePinned}" title="${zh?'显示/隐藏安全区与镜头避让参考线':'Toggle safe-area & camera guides'}">📐 ${zh?'安全区':'Safe area'}</button>
     ${''/* <button type="button" data-action="open-canvas" aria-label="${zh?'放大编辑':'Expand to edit'}" ${empty||photoBusy?'disabled':''}>${icon('scan',18)}</button> */}
    </div>`}
   </div>
@@ -1062,8 +1169,9 @@ function choose() {
   ? `<div class="v35-ai-inline-root">${inlineAIStudioContent(state,aiJob,membership,aiUi)}</div>`
   : `<div class="choose-layout">
   <div class="large-preview" ${own?'data-photo-drop':''} aria-busy="${photoBusy}">
-   ${own&&hasPhoto?`<div class="v35-canvas-top"><button type="button" class="v35-crop-launch" data-action="crop-photo" aria-expanded="${cropPanelOpen}" aria-controls="photo-crop-controls">${icon('crop',18)}${zh?'裁剪照片':'Crop photo'}</button></div>`:''}
-   ${empty?`<div class="empty-photo-case" aria-hidden="true">${phone({art:'solid',background:'#e8daf1',phoneTemplateId:state.phoneTemplateId,phoneColor:state.phoneColor},state.model||phoneModels[0])}</div><div class="photo-placeholder photo-start"><p>${zh?'从一张喜欢的照片开始':'Start with a photo you love'}</p><button type="button" class="button primary" data-source="photo" ${photoBusy?'disabled':''}>${icon('image',20)} ${zh?'上传照片':'Upload photo'}</button></div>`:`<div class="large-case artwork-canvas" data-active-frame="${activeFrame}">${personalizedPreview(state,state.model||phoneModels[0],own?'Your photo':d.name,comparing)}${''/* activeTab==='draw'?'<canvas class="v35-inline-draw-canvas" width="720" height="1480"></canvas>':'' */}</div>`}
+   ${own&&hasPhoto?`<div class="v35-canvas-top"><div class="v35-canvas-top-actions"><button type="button" class="v35-crop-launch" data-action="crop-photo" aria-expanded="${cropPanelOpen}" aria-controls="photo-crop-controls">${icon('crop',18)}<span>${zh?'裁剪照片':'Crop photo'}</span></button>${''/* <button type="button" class="v35-replace-launch" data-source="photo" ${photoBusy?'disabled':''}>${icon('image',17)}<span>${zh?'更换图片':'Replace photo'}</span></button> */}</div></div>`:''}
+   ${own&&hasPhoto&&uploadedPhotoMeta?.isLowRes?`<div class="v35-lowres-banner" role="status"><span>${zh?`当前照片分辨率偏低（${uploadedPhotoMeta.width}×${uploadedPhotoMeta.height}），可能影响打印清晰度`:`Low resolution (${uploadedPhotoMeta.width}×${uploadedPhotoMeta.height}) may affect print clarity`}</span><button type="button" class="v35-lowres-ai-btn" data-action="lowres-to-ai">✦ ${zh?'去 AI 工作室高清重绘':'Enhance in AI Studio'}</button></div>`:''}
+   ${empty?`<div class="empty-photo-case" aria-hidden="true">${phone({art:'solid',background:'#e8daf1',phoneTemplateId:state.phoneTemplateId,phoneColor:state.phoneColor},state.model||phoneModels[0])}</div><div class="photo-placeholder photo-start"><p>${zh?'从一张喜欢的照片开始':'Start with a photo you love'}</p><button type="button" class="button primary" data-source="photo" ${photoBusy?'disabled':''}>${icon('image',20)} ${zh?'上传照片':'Upload photo'}</button></div>`:`<div class="large-case artwork-canvas" data-active-frame="${activeFrame}">${personalizedPreview(state,state.model||phoneModels[0],own?'Your photo':d.name,comparing)}<div class="v35-safe-guide-overlay ${safeGuidePinned?'is-visible':''}" aria-hidden="true"><div class="v35-safe-camera-box"><span>${zh?'镜头避让区':'Camera cutout'}</span></div><span class="v35-safe-axis-v"></span><span class="v35-safe-axis-h"></span></div>${''/* activeTab==='draw'?'<canvas class="v35-inline-draw-canvas" width="720" height="1480"></canvas>':'' */}</div>`}
    ${floatingLayersPanel(zh,own,hasPhoto,d)}
   </div>
   <div class="choose-details ${mobileSheetOpen?'is-mobile-open':''}" data-editor-tool-panel="${activeTab}">
@@ -1151,6 +1259,8 @@ async function restorePhotoDraft(snapshot,{navigate=true}={}){
  state.phoneTemplateId=stockSelection(state.model,state.caseMaterial)?.templateId;
  selectSupplierTemplate(state.model,state.phoneTemplateId);syncDraftColor();
  selectedArtwork=null;comparing=false;reviewPass=null;effectPanelOpen=false;cropPanelOpen=false;
+ state.keepCollection=Boolean(snapshot.keepCollection);
+ editorTool='photo';editorToolsOpen=true;
  save();if(navigate)go('choose');
 }
 async function restoreLocalDesign(pass,{navigate=true}={}){
@@ -1166,7 +1276,9 @@ async function restoreLocalDesign(pass,{navigate=true}={}){
  const currentTemplate=stockSelection(state.model,state.caseMaterial)?.templateId;
  const templateChanged=Boolean(currentTemplate&&currentTemplate!==state.phoneTemplateId);
  if(currentTemplate)state.phoneTemplateId=currentTemplate;
- syncDraftColor();aiJob=null;selectedArtwork=null;comparing=false;reviewPass=null;save();if(navigate)go('choose');
+ syncDraftColor();aiJob=null;selectedArtwork=null;comparing=false;reviewPass=null;effectPanelOpen=false;
+ editorTool=p.source==='photo'?'photo':'templates';editorToolsOpen=true;
+ save();if(navigate)go('choose');
  if(templateChanged)notify(locale()==='zh-CN'?'机型模板已变化，请重新确认预览。':'The phone template changed. Please preview your design again.');
  if(!state.model)notify('This phone model is out of stock or unavailable. Please choose again.');
 }
@@ -1251,37 +1363,149 @@ function providerOrderPage(order){
  const provider=providerName(order.mode.split('_')[0]);
  const returned=new URLSearchParams(location.hash.split('?')[1]||'').get('result')==='success';
  const view=paymentState(order,{returned,exhausted:paymentPollCount>=12});
- const oldReceipt=document.querySelector('.payment-receipt');
- const receiptOpen=oldReceipt?.dataset.order===order.id&&oldReceipt.open;
  const lang=locale(),zh=lang==='zh-CN',say=(en,cn)=>zh?cn:en;
  const headline=view.fulfilled?say('Order details','订单详情'):view.canPay&&(isPickup(order)||order.fulfillmentType==='courier'&&order.shippingQuote?.version===1)?say('Review & pay','确认并付款'):order.progress&&!order.refund&&!view.pending?progressPaymentText(order.progress,lang):view.title;
- const detailStatus=order.progress?.code
-  ?progressText(order.progress,lang).label
-  :orderStatus(order.status,order.refund);
+ const isCourier=order.fulfillmentType==='courier';
+ const rawStatusEn=orderStatus(order.status,order.refund);
+ const zhStatusMap={'Awaiting payment':'待付款','Paid':'已付款','Printing':isCourier?'制作中':'正在打印','Ready to collect':isCourier?'已发货':'待取件','Collected':isCourier?'已送达':'已完成','Cancelled':'已取消','Checking refund status.':'核实退款中','Refund processing.':'退款处理中','Payment refunded.':'已退款','Refund could not be completed.':'退款未完成'};
+ const statusBadgeText=zh?(zhStatusMap[rawStatusEn]||rawStatusEn):rawStatusEn;
+ const statusTone=order.refund?.status==='succeeded'||order.status==='cancelled'?'muted':order.refund&&order.refund.status!=='failed'?'warning':['ready','completed','collected'].includes(order.status)?'success':order.status==='pending'?'warning':'brand';
+ const courierDetailTitle=['completed','collected'].includes(order.status)
+  ?say('Delivered','已送达')
+  :order.status==='ready'?say('Shipped','快递已发出')
+  :order.status==='cancelled'?say('Order cancelled','订单已取消')
+  :order.refund?.status==='succeeded'?say('Refunded','已退款')
+  :say('Crafting & preparing shipment','工厂制作配送中');
+ const detailStatus=isCourier&&view.fulfilled
+  ?courierDetailTitle
+  :order.progress?.code
+   ?progressText(order.progress,lang).label
+   :statusBadgeText;
  const statusCaption=say('Order status','订单状态');
- const headingMessage=order.fulfillmentType==='courier'?view.message:order.progress&&!order.refund&&!view.pending?say('Your order is saved. See printing and dispensing progress below.','订单已保存，打印与出货进度见下方。'):view.message;
+ const headingMessage=order.fulfillmentType==='courier'?view.message:order.progress&&!order.refund&&!view.pending?say('Your order is saved. See printing and dispensing status below.','订单已保存，打印与出货状态见下方。'):view.message;
  const canStartNew=['ready','completed','collected','cancelled'].includes(order.status)||order.refund?.status==='succeeded';
- return `<section class="flow wrap review-flow payment-flow v35-checkout ${view.fulfilled?'payment-fulfilled v35-order-detail':''} ${view.canPay&&(isPickup(order)||order.fulfillmentType==='courier'&&order.shippingQuote?.version===1)?'v35-checkout-design':''}" data-active-order="${esc(order.id)}"><div class="ai-heading">${view.pending||view.fulfilled?`<a class="back-link" href="#orders">← ${say('My orders','我的订单')}</a>`:''}<div class="checkout-title-row"><h1>${esc(headline)}</h1>${view.canPay||view.fulfilled?`<span class="checkout-status">${esc(orderStatus(order.status,order.refund))}</span>`:''}</div><p role="status">${view.fulfilled?`${statusCaption} · <strong>${esc(detailStatus)}</strong>`:esc(headingMessage)}</p></div>${view.fulfilled?'':progressPanel(order.progress,{lang})}${!view.pending&&!view.fulfilled?`<div id="pickup-station-panel">${pickupStationPanel()}</div>`:''}
- <div class="ai-order-layout">${checkoutDesignCard(order.pass)}${view.pending?`<div id="pickup-station-panel">${pickupStationPanel()}</div>`:''}
- <div class="ai-order-card" aria-busy="${passBusy}">${view.fulfilled?'':`<h2>${esc(order.currency)} ${money(order.priceCents)}</h2>`}
- ${stationOrderEnding(order.progress,lang)}
- ${!view.canPay?'':order.mode==='free_test'?`<p class="payment-environment">${say('No-charge test order. No payment was collected.','0 元免付联调，不产生实际收款。')}</p>`:order.mode.endsWith('_test')?`<p class="payment-environment">${say(`${provider} test mode · No real charge.`,`${provider} 测试模式 · 不会实际扣款。`)}</p>`:view.pending?`<p class="payment-environment">${say('Live payment · Your payment method will be charged.','正式支付 · 确认后将通过所选方式扣款。')}</p>`:''}
- ${orderActionError||paymentError?`<p class="error" role="alert">${esc(orderActionError||paymentError)}</p>`:''}
- ${passBusy?`<p role="status" aria-live="polite">${say('Processing your request… Please wait.','正在处理，请稍候…')}</p>`:''}
- ${view.canPay&&(isPickup(order)||order.fulfillmentType==='courier'&&order.shippingQuote?.version===1)?checkoutDock({price:`${order.currency} ${money(order.priceCents)}`,label:passBusy?t('Opening secure checkout…'):say('Pay now','继续付款'),disabled:passBusy,orderId:order.id}):''}
- ${order.localMock&&['paid','printing'].includes(order.status)?`<section class="device-fulfillment" aria-label="${say('Local preview print flow','本地模拟打印流程')}"><h3>${say('Local preview · Print progress','本地联调 · 模拟打印进度')}</h3>${order.pickupCode?`<p>${say('Mock pickup / print code','模拟取件 / 打印码')}: <strong translate="no">${esc(order.pickupCode)}</strong></p>`:''}<button type="button" class="button primary full" data-action="mock-advance-order" data-id="${esc(order.id)}" ${passBusy?'disabled':''}>${order.status==='paid'?say('Simulate printing →','模拟开始打印 →'):say('Mark as printed & complete ✓','模拟打印完成 ✓')}</button></section>`:''}
- ${view.fulfilled?`<div id="pickup-station-panel">${pickupStationPanel()}</div>`:''}${deliveryStatusPanel(order,{lang,busy:passBusy})}${order.localMock?'':deviceFulfillmentPanel(order)}
- <div class="v35-order-actions">
- <button class="text-button payment-refresh" data-action="refresh-payment" ${passBusy?'disabled':''}>${say('Refresh order','刷新订单')}</button>
- <button class="v35-order-support-trigger" type="button" data-shell-info="order-support" aria-haspopup="dialog"
-   data-support-order="${esc(order.id)}" data-support-device="${esc(order.fulfillment?.device_id??'')}"
-   data-support-fulfillment="${['courier','air'].includes(order.fulfillmentType)?'delivery':'pickup'}">${say('Order support','联系售后')} <span aria-hidden="true">↗</span></button>
- </div>
+ const createdMs=Date.parse(order.createdAt||order.created_at||'');
+ const createdText=Number.isFinite(createdMs)?new Date(createdMs).toLocaleString(lang,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 
- <details class="payment-receipt" data-order="${esc(order.id)}" ${receiptOpen?'open':''}><summary><span>${say('Order details','订单详情')}</span><span>${view.fulfilled?`${esc(order.currency)} ${money(order.priceCents)}`:''}</span></summary><div class="payment-receipt-body"><dl><div><dt>${say('Order number','订单号')}</dt><dd>${esc(order.id)}</dd></div><div><dt>${say('Delivery method','配送方式')}</dt><dd>${deliveryLabel(order.fulfillmentType,lang)}</dd></div><div><dt>${say('Payment method','支付方式')}</dt><dd>${provider}</dd></div><div><dt>${statusCaption}</dt><dd>${esc(view.fulfilled?detailStatus:orderStatus(order.status,order.refund))}</dd></div></dl><a class="text-button" href="#orders">${say('View all my orders →','查看全部订单 →')}</a><p class="field-note">${say('Keep this browser’s site data to retain access to your order.','请保留本浏览器站点数据，以便随时查看此订单。')}</p></div></details>
- ${canStartNew?`<a class="button secondary full payment-next-design" href="#choose">${say('Create a new design →','开始新设计 →')}</a>`:''}</div></div></section>`;
+ // Build clean visual stepper for fulfilled orders (pickup vs courier) without clashing with legacy progressPanel classes
+ const buildOrderStepper=()=>{
+  if(!view.fulfilled)return '';
+  const isClosed=order.status==='cancelled'||Boolean(order.refund&&order.refund.status!=='failed');
+  const pText=!isCourier&&order.progress?.code?progressText(order.progress,lang):null;
+  const subCopy=pText?.description||(isCourier
+   ?(['completed','collected'].includes(order.status)
+    ?say('Your custom case has been delivered. Enjoy your new case!','你的定制手机壳已送达签收，祝你使用愉快。')
+    :order.status==='ready'?say('Your package is on the way. Tracking updates will appear here.','包裹已发出，正在快递派送途中。')
+    :say('Your custom case is being crafted at our studio and will ship soon (est. 3–5 business days).','你的定制手机壳正在工厂加紧制作并安排寄出，预计 3–5 个工作日送达。'))
+   :order.status==='cancelled'?say('This order has been cancelled.','该订单已取消。')
+   :order.refund?.status==='succeeded'?say('Payment has been refunded to your original method.','款项已原路退回至原支付方式。')
+   :say('Follow the steps below to complete your order.','按下方指引即可顺利完成制作与取件。'));
+  let stepsHtml='';
+  if(!isClosed){
+   if(isCourier){
+    const cSteps=[
+     [say('Paid','已付款')],
+     [say('Crafting','工厂制作')],
+     [say('Shipped','快递发出')],
+     [say('Delivered','已送达')]
+    ];
+    const cIdx=['completed','collected'].includes(order.status)?3:order.status==='ready'?2:1;
+    stepsHtml=`<ol class="v35-od-stepper" aria-label="${say('Delivery steps','配送进度步骤')}">${cSteps.map(([lbl],i)=>`<li class="${i<cIdx?'is-done':i===cIdx?'is-current':'is-todo'}"><span class="v35-od-step-dot" aria-hidden="true">${i<cIdx?'✓':i+1}</span><span class="v35-od-step-label">${esc(lbl)}</span></li>`).join('')}</ol>`;
+   }else{
+    const pSteps=[
+     [say('Paid','已付款')],
+     [say('Connect','连接设备')],
+     [say('Confirm','确认打印')],
+     [say('Print','打印出货')],
+     [say('Collect','取件完成')]
+    ];
+    const code=order.progress?.code||'';
+    let pIdx=1;
+    if(['dispensed'].includes(code)||['completed','collected'].includes(order.status))pIdx=4;
+    else if(['printing','printed','delivering'].includes(code)||order.status==='printing')pIdx=3;
+    else if(['ready'].includes(order.status))pIdx=4;
+    else if(['awaiting_confirmation','waiting_device'].includes(code))pIdx=2;
+    else if(['unbound','awaiting_dispatch','submitting'].includes(code))pIdx=1;
+    stepsHtml=`<ol class="v35-od-stepper" aria-label="${say('Printing steps','打印进度步骤')}">${pSteps.map(([lbl],i)=>`<li class="${i<pIdx?'is-done':i===pIdx?'is-current':'is-todo'}"><span class="v35-od-step-dot" aria-hidden="true">${i<pIdx?'✓':i+1}</span><span class="v35-od-step-label">${esc(lbl)}</span></li>`).join('')}</ol>`;
+   }
+  }
+  const liveBadge=isClosed
+   ?`<span class="v35-od-pill is-${statusTone}">${esc(statusBadgeText)}</span>`
+   :`<span class="v35-od-live"><i aria-hidden="true"></i>${isCourier?say('In progress','制作配送中'):say('Auto refresh','自动同步')}</span>`;
+  return `<section class="v35-od-card v35-od-hero-card tone-${esc(pText?.tone||statusTone)}"><div class="v35-od-hero-top"><div><p class="v35-od-eyebrow">${isCourier?say('DELIVERY TRACKING','配送进度'):say('STATION PRINTING','打印进度')}</p><h2>${esc(detailStatus)}</h2></div>${liveBadge}</div>${subCopy?`<p class="v35-od-hero-desc">${esc(subCopy)}</p>`:''}${stepsHtml}</section>`;
+ };
+
+ const endingHtml=stationOrderEnding(order.progress,lang);
+ const mockPickupHtml=!endingHtml&&!isCourier&&order.localMock&&order.pickupCode&&view.fulfilled
+  ?`<p class="station-order-ending">${say('Pickup code','取件码')} <strong>${esc(order.pickupCode)}</strong></p>`
+  :'';
+ const copyCodeVal=order.progress?.station_order_ending||(!isCourier&&order.localMock?order.pickupCode:'')||'';
+ const pickupCodeCard=(endingHtml||mockPickupHtml)
+  ?`<div class="v35-od-code-ticket"><div class="v35-od-code-main">${endingHtml||mockPickupHtml}</div>${copyCodeVal?`<button type="button" class="button secondary v35-od-copy-btn" data-action="copy-text" data-copy-value="${esc(copyCodeVal)}">${say('Copy','复制')}</button>`:''}</div>`
+  :'';
+
+ const q=order.shippingQuote?.version===1?order.shippingQuote:null;
+ const fmtQuote=(cur,amt)=>`${esc(cur)} ${String(amt).startsWith('$')?esc(amt):`$${esc(amt)}`}`;
+ const casePriceText=q?fmtQuote(q.currency,q.print_amount):`${esc(order.currency)} ${money(order.priceCents)}`;
+ const shipPriceText=q?fmtQuote(q.currency,q.shipping_amount):isCourier?say('Included','已含运费'):say('Free','免费');
+ const totalPriceText=`${esc(order.currency)} ${money(order.priceCents)}`;
+
+ const headerActions=`<div class="v35-od-header-actions"><button class="button secondary v35-od-head-btn payment-refresh" type="button" data-action="refresh-payment" ${passBusy?'disabled':''}>↻ ${say('Refresh','刷新状态')}</button><button class="button secondary v35-od-head-btn v35-order-support-trigger" type="button" data-shell-info="order-support" aria-haspopup="dialog" data-support-order="${esc(order.id)}" data-support-device="${esc(order.fulfillment?.device_id??'')}" data-support-fulfillment="${['courier','air'].includes(order.fulfillmentType)?'delivery':'pickup'}">${say('Order support','联系售后')} <span aria-hidden="true">↗</span></button></div>`;
+
+ const metaStrip=`<div class="v35-od-meta-strip"><span class="v35-od-order-no"><span>${say('Order #','订单号')}</span><strong translate="no">${esc(order.id)}</strong><button type="button" class="v35-od-inline-copy" data-action="copy-text" data-copy-value="${esc(order.id)}">${say('Copy','复制')}</button></span>${createdText?`<span class="v35-od-meta-sep" aria-hidden="true">·</span><span>${esc(createdText)}</span>`:''}<span class="v35-od-meta-sep" aria-hidden="true">·</span><span>${esc(deliveryLabel(order.fulfillmentType,lang))}</span></div>`;
+
+ const summaryCard=`<section class="v35-od-card v35-od-summary-card"><div class="v35-od-summary-head"><h3>${say('Order summary','费用与支付明细')}</h3></div><div class="v35-od-price-rows"><div><span>${say('Custom case','定制手机壳')}</span><strong>${casePriceText}</strong></div><div><span>${isCourier?say('Shipping','快递运费'):say('Station pickup','到店自取')}</span><strong>${shipPriceText}</strong></div><div class="v35-od-price-total"><span>${say('Total','实付总额')}</span><strong>${totalPriceText}</strong></div></div><dl class="v35-od-meta-dl"><div><dt>${say('Order number','订单号')}</dt><dd translate="no">${esc(order.id)}</dd></div><div><dt>${say('Delivery method','配送方式')}</dt><dd>${esc(deliveryLabel(order.fulfillmentType,lang))}</dd></div><div><dt>${say('Payment method','支付方式')}</dt><dd>${esc(provider)}</dd></div><div><dt>${statusCaption}</dt><dd>${esc(view.fulfilled?detailStatus:statusBadgeText)}</dd></div></dl><div class="v35-od-summary-foot"><a class="text-button" href="#orders">${say('View all my orders →','查看全部订单 →')}</a></div></section>`;
+
+ const envNotice=!view.canPay?'':order.mode==='free_test'?`<p class="payment-environment">${say('No-charge test order. No payment was collected.','0 元免付联调，不产生实际收款。')}</p>`:order.mode.endsWith('_test')?`<p class="payment-environment">${say(`${provider} test mode · No real charge.`,`${provider} 测试模式 · 不会实际扣款。`)}</p>`:view.pending?`<p class="payment-environment">${say('Live payment · Your payment method will be charged.','正式支付 · 确认后将通过所选方式扣款。')}</p>`:'';
+
+ const payDock=view.canPay&&(isPickup(order)||order.fulfillmentType==='courier'&&order.shippingQuote?.version===1)?checkoutDock({price:`${order.currency} ${money(order.priceCents)}`,label:passBusy?t('Opening secure checkout…'):say('Pay now','继续付款'),disabled:passBusy,orderId:order.id}):'';
+
+ const simActionBtn=order.status==='pending'
+  ?`<button type="button" class="v35-sim-btn is-primary" data-action="pay-provider" data-id="${esc(order.id)}" ${passBusy?'disabled':''}>${say('Simulate payment ✓','模拟付款成功 ✓')}</button>`
+  :['paid','printing'].includes(order.status)
+   ?`<button type="button" class="v35-sim-btn is-primary" data-action="mock-advance-order" data-id="${esc(order.id)}" ${passBusy?'disabled':''}>${order.status==='paid'?(isCourier?say('Start crafting →','模拟开始制作 →'):say('Start printing →','模拟开始打印 →')):(isCourier?say('Mark delivered ✓','模拟送达完成 ✓'):say('Mark printed ✓','模拟打印完成 ✓'))}</button>`
+   :'';
+ const simResetBtn=['printing','ready','completed','collected'].includes(order.status)
+  ?`<button type="button" class="v35-sim-btn" data-action="mock-reset-order" data-id="${esc(order.id)}" ${passBusy?'disabled':''}>↺ ${say('Reset','重置')}</button>`
+  :'';
+ const devSimDock=order.localMock&&(simActionBtn||simResetBtn)
+  ?`<aside class="v35-dev-sim-dock" aria-label="${say('Local demo controls','本地模拟操作')}"><span class="v35-sim-badge">${say('Demo','模拟')}</span>${simActionBtn}${simResetBtn}</aside>`
+  :'';
+
+ const fulfillContent=[
+  view.fulfilled?'':`<h2 class="v35-od-pending-price">${totalPriceText}</h2>`,
+  pickupCodeCard,
+  envNotice,
+  orderActionError||paymentError?`<p class="error" role="alert">${esc(orderActionError||paymentError)}</p>`:'',
+  passBusy?`<p role="status" aria-live="polite">${say('Processing your request… Please wait.','正在处理，请稍候…')}</p>`:'',
+  payDock,
+  view.fulfilled?`<div id="pickup-station-panel">${pickupStationPanel()}</div>`:'',
+  deliveryStatusPanel(order,{lang,busy:passBusy}),
+  order.localMock?'':deviceFulfillmentPanel(order)
+ ].filter(Boolean).join('');
+
+ return `<section class="flow wrap review-flow payment-flow v35-checkout ${view.fulfilled?'payment-fulfilled v35-order-detail':''} ${view.canPay&&(isPickup(order)||order.fulfillmentType==='courier'&&order.shippingQuote?.version===1)?'v35-checkout-design':''}" data-active-order="${esc(order.id)}"><header class="ai-heading v35-od-header">${view.pending||view.fulfilled?`<a class="back-link" href="#orders">← ${say('My orders','我的订单')}</a>`:''}<div class="v35-od-header-row"><div class="checkout-title-row" data-tone="${statusTone}"><h1>${esc(headline)}</h1>${view.canPay||view.fulfilled?`<span class="checkout-status">${esc(statusBadgeText)}</span>`:''}</div>${headerActions}</div>${metaStrip}<p class="v35-od-status-line" role="status">${view.fulfilled?`${statusCaption} · <strong>${esc(detailStatus)}</strong>`:esc(headingMessage)}</p></header>${view.fulfilled?'':progressPanel(order.progress,{lang})}${!view.pending&&!view.fulfilled?`<div id="pickup-station-panel">${pickupStationPanel()}</div>`:''}
+ <div class="ai-order-layout v35-od-grid">
+  <div class="v35-od-main">
+   ${buildOrderStepper()}
+   ${view.pending?`<div id="pickup-station-panel">${pickupStationPanel()}</div>`:''}
+   <div class="ai-order-card v35-od-card v35-od-fulfill-card" aria-busy="${passBusy}">${fulfillContent}</div>
+  </div>
+  <aside class="v35-od-side">
+   ${checkoutDesignCard(order.pass)}
+   ${summaryCard}
+   ${canStartNew?`<a class="button secondary full payment-next-design" href="#choose">${say('Create a new design →','开始新设计 →')}</a>`:''}
+  </aside>
+ </div>${devSimDock}</section>`;
 }
-function paymentPage(){const zh=locale()==='zh-CN',say=(en,cn)=>zh?cn:en;return paymentOrder?providerOrderPage(paymentOrder):`<section class="empty wrap v35-checkout" aria-busy="${!paymentError}"><h1>${say('Payment status','订单与支付状态')}</h1><p class="${paymentError?'error':'v35-order-notice'}" role="${paymentError?'alert':'status'}">${esc(paymentError||say('Loading your order…','正在加载订单信息…'))}</p><button class="text-button" data-action="refresh-payment">${say('Refresh payment status','刷新订单状态')}</button><a class="text-button" href="#orders">${say('View all my orders →','查看全部订单 →')}</a></section>`;}
+function paymentPage(){
+ const zh=locale()==='zh-CN',say=(en,cn)=>zh?cn:en;
+ if(paymentOrder)return providerOrderPage(paymentOrder);
+ const iconSvg=paymentError
+  ?'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+  :'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
+ return `<section class="empty wrap v35-checkout v35-od-empty-wrap" aria-busy="${!paymentError}"><div class="v35-od-empty-card"><div class="v35-od-empty-icon ${paymentError?'is-error':''}" aria-hidden="true">${iconSvg}</div><h1>${say('Order details','订单详情')}</h1><p class="${paymentError?'error':'v35-order-notice'}" role="${paymentError?'alert':'status'}">${esc(paymentError||say('Loading your order…','正在加载订单信息…'))}</p><div class="v35-od-empty-actions"><button type="button" class="button secondary" data-action="refresh-payment">${say('Refresh status','刷新订单状态')}</button><a class="button primary" href="#orders">${say('View all my orders →','查看全部订单 →')}</a></div></div></section>`;
+}
 function confirmOrderSuccess(order,{returned=false}={}){
  if(!workspace.active||!order)return;
  const [route,query='']=location.hash.slice(1).split('?');
@@ -1365,7 +1589,7 @@ function checkoutPage(){
   :paidCheckout?(paymentConfig.mode==='test'?say(`${provider} test mode. No real charge.`,`${provider} 测试模式，不会实际扣款。`):say(`Pay securely with ${provider}. Your payment method will be charged.`,`通过 ${provider} 安全付款，确认后将实际扣款。`))
   :paymentConfig?.zero_price_test?(courier?say('Create a no-charge delivery test order.','创建免付快递测试订单。'):devicePrinting.simulated?say('Payment and printing are simulated.','付款与打印均为模拟。'):say('No charge. Confirm at the station to start printing.','本单免付，到网点确认后开始打印。'))
   :devicePrinting.simulated?say('Payment and printing are simulated.','付款与打印均为模拟。'):say('Demo order. No real charge.','演示订单，不会实际扣款。');
- const confirmation=`${!supported?`<p class="delivery-notice" role="status">${say('This delivery method is not available for new orders. Choose nearby printing or courier delivery.','此配送方式不再用于新订单，请选择附近打印或快递到家。')}</p>`:paymentLoading?`<p role="status" aria-live="polite">${say('Loading checkout… If the service is busy, we will retry up to 3 times.','正在加载结算信息…')}</p>`:!editId&&(!paymentConfig?.available||paymentError)?`<p class="error" role="alert">${esc(paymentError||say('Payment is unavailable. Please try again later.','支付暂不可用，请稍后重试。'))}</p><button class="text-button" data-action="refresh-payment">${say('Reload checkout','重新加载结算')}</button>`:!PRINT_AVAILABLE&&!editId?`<p class="error">${say('Printing is unavailable. Please reload and try again.','打印暂不可用，请刷新重试。')}</p>`:locked?`<p class="error">${say('This order has started printing. Return to My design to create a new order.','此订单已开始打印，请返回“我的设计”新建订单。')}</p>`:`<form id="print-checkout-form">${!editId?checkoutEmailField(membership,locale()):''}<label class="ai-consent"><input name="accepted" type="checkbox" required><span>${consentCopy}</span></label><p class="checkout-payment-note">${esc(paymentNote)}</p>${checkoutDock({price:displayPrice,amountLabel,label:actionLabel,disabled:passBusy||!editId&&(pickup?!pickupCheckoutReady():!checkoutDraft.deliveryAddressSaved),submit:true,backHref:editId?'#orders':'#choose',backLabel:editId?say('My orders','我的订单'):say('Back to design','返回设计')})}</form>`}`;
+ const confirmation=`${!supported?`<p class="delivery-notice" role="status">${say('This delivery method is not available for new orders. Choose nearby printing or courier delivery.','此配送方式不再用于新订单，请选择附近打印或快递到家。')}</p>`:paymentLoading?`<p role="status" aria-live="polite">${say('Loading checkout… If the service is busy, we will retry up to 3 times.','正在加载结算信息…')}</p>`:!editId&&(!paymentConfig?.available||paymentError)?`<p class="error" role="alert">${esc(paymentError||say('Payment is unavailable. Please try again later.','支付暂不可用，请稍后重试。'))}</p><button class="text-button" data-action="refresh-payment">${say('Reload checkout','重新加载结算')}</button>`:!PRINT_AVAILABLE&&!editId?`<p class="error">${say('Printing is unavailable. Please reload and try again.','打印暂不可用，请刷新重试。')}</p>`:locked?`<p class="error">${say('This order has started printing. Return to My design to create a new order.','此订单已开始打印，请返回“我的设计”新建订单。')}</p>`:`<form id="print-checkout-form">${!editId?checkoutEmailField(membership,locale()):''}<label class="ai-consent"><input name="accepted" type="checkbox" required><span>${consentCopy}</span></label><p class="checkout-payment-note">${esc(paymentNote)}</p>${checkoutDock({price:displayPrice,amountLabel,label:actionLabel,disabled:passBusy||(!editId&&pickup&&!pickupCheckoutReady({allowStale:true})),submit:true,backHref:editId?'#orders':'#choose',backLabel:editId?say('My orders','我的订单'):say('Back to design','返回设计')})}</form>`}`;
  const rightDeliveryHtml=kioskMode
   ?`<h2>${say('Print at this station','在当前设备打印')}</h2><div id="pickup-station-panel">${pickupStationPanel()}</div>`
   :editId
@@ -1397,6 +1621,8 @@ function render(preserveScroll=false) {
   cleanupPhoneModels();
   cleanupInlineDraw();
   cleanupInlineDraw=()=>{};
+  cleanupAddressCascader();
+  cleanupAddressCascader=()=>{};
   const oldY=window.scrollY;
   const [rawRoute='home',query='']=location.hash.slice(1).split('?');
   const route=rawRoute==='design'?'choose':rawRoute;
@@ -1406,25 +1632,37 @@ function render(preserveScroll=false) {
   if(route!=='choose')effectPanelOpen=false;
   if(route!=='choose')mobileSheetOpen=false;
   document.body.classList.toggle('canvas-editor-open',canvasExpanded);
-  const pages={review:()=>designReview({pass:query==='from=checkout'?checkoutDraft?.pass:reviewPass,preview:passPreview,lang:locale(),busy:passBusy,saved:reviewSaved,backToCheckout:query==='from=checkout'}),account:()=>customerPage(kiosk.active?{...membership,socialProviders:[]}:membership,customerUI),'my-designs':()=>myDesignsPage(myDesignsViewOptions()),choose,pass:passPage,kiosk:()=>publicStationPage(true),'kiosk-upload':()=>kioskUploadPage({lang:locale(),...kioskS1,transfer:Boolean(new URLSearchParams(query).get('transfer'))}),designs:()=>worksPage({works:designs,preview:casePreview,lang:locale(),params:new URLSearchParams(query)}),work:()=>workDetailPage({works:designs,preview:casePreview,lang:locale(),params:new URLSearchParams(query)}),'how-it-works':()=>tutorialPage({lang:locale()}),about:()=>aboutPage({lang:locale()}),locations:publicStationPage,printers:publicStationPage,ai:()=>aiPage(aiJob,membership,aiBusy,{...aiUi,phoneModels,stockCatalogStatus}),membership:()=>membershipInfoPage({account:membership,lang:locale()}),checkout:checkoutPage,orders:ordersPage,payment:paymentPage};
+  const pages={review:()=>designReview({pass:query==='from=checkout'?checkoutDraft?.pass:reviewPass,preview:passPreview,lang:locale(),busy:passBusy,saved:reviewSaved,backToCheckout:query==='from=checkout'}),account:()=>customerPage(kiosk.active?{...membership,socialProviders:[]}:membership,{...customerUI,addresses:savedAddresses,avatar:profileAvatar}),'my-designs':()=>myDesignsPage(myDesignsViewOptions()),choose,pass:passPage,kiosk:()=>publicStationPage(true),'kiosk-upload':()=>kioskUploadPage({lang:locale(),...kioskS1,transfer:Boolean(new URLSearchParams(query).get('transfer'))}),designs:()=>worksPage({works:designs,preview:casePreview,lang:locale(),params:new URLSearchParams(query)}),work:()=>workDetailPage({works:designs,preview:casePreview,lang:locale(),params:new URLSearchParams(query)}),'how-it-works':()=>tutorialPage({lang:locale()}),about:()=>aboutPage({lang:locale()}),locations:publicStationPage,printers:publicStationPage,ai:()=>aiPage(aiJob,membership,aiBusy,{...aiUi,phoneModels,stockCatalogStatus}),membership:()=>membershipInfoPage({account:membership,lang:locale()}),checkout:checkoutPage,orders:ordersPage,payment:paymentPage};
   app.classList.toggle('is-ai-studio',route==='ai'&&(aiJob?.mode==='live'||aiJob?.mode==='preview'));
   app.classList.toggle('is-editor',route==='choose');
   document.body.classList.toggle('v35-home-page',!Object.hasOwn(pages,route));
   const privateRoute=['choose','review','pass','ai','membership','my-designs','checkout','orders','payment'].includes(route);
   document.body.dataset.v35Route=route;
-  app.innerHTML=header()+`<main id="main" tabindex="-1">${kiosk.active?kioskSteps(route,locale()):''}${catalogStatus==='unavailable'?'<div class="catalog-warning" role="status">Prices and AI previews could not be loaded. Your saved designs are still available. <button class="text-button" data-action="reload-catalog">Try again</button></div>':''}${invalidKiosk?`<p class="v35-wrap" role="alert">${locale()==='zh-CN'?'无法识别当前设备。请从终端首页重新进入。':'The kiosk could not be identified. Start again from the station display.'}</p>`:!workspace.active&&privateRoute?privateWorkspaceNotice():(Object.hasOwn(pages,route)?pages[route]:home)()}</main>`+footer(!Object.hasOwn(pages,route));
+  const chromeless=route==='kiosk-upload';
+  app.innerHTML=(chromeless?'':header())+`<main id="main" tabindex="-1">${kiosk.active?kioskSteps(route,locale()):''}${catalogStatus==='unavailable'?'<div class="catalog-warning" role="status">Prices and AI previews could not be loaded. Your saved designs are still available. <button class="text-button" data-action="reload-catalog">Try again</button></div>':''}${invalidKiosk?`<p class="v35-wrap" role="alert">${locale()==='zh-CN'?'无法识别当前设备。请从终端首页重新进入。':'The kiosk could not be identified. Start again from the station display.'}</p>`:!workspace.active&&privateRoute?privateWorkspaceNotice():(Object.hasOwn(pages,route)?pages[route]:home)()}</main>`+(chromeless?'':footer(!Object.hasOwn(pages,route)));
   if(aiBusy)document.querySelectorAll('[data-ai-action],#ai-credit-form button,#ai-subscription-form button').forEach(el=>el.disabled=true);
   const title=({review:locale()==='zh-CN'?'预览确认':'Review & confirm',account:'My account','my-designs':'My designs',choose:'Choose your case',pass:'Your design pass',kiosk:'Print locations','kiosk-upload':'Send photo to Kiosk',designs:'Works center',work:'Design details','how-it-works':'How to use',about:'About POPOMO',locations:'Print locations',printers:'Print locations',ai:'Your AI render',membership:'AI membership',checkout:'Review print order',orders:'My orders',payment:'Payment status'})[route];
   document.title=title?`${t(title)} · POPOMO`:t('POPOMO — A little more you.');
   localize(app);document.querySelector('.skip-link').textContent=t('Skip to content');
   cleanupAIStudio=mountAIStudio(app,aiJob,aiUi);
   cleanupShell=mountShell(app,{lang:locale(),onLanguage:(value,returnFocus='[data-shell-menu]')=>{const select=document.querySelector('#language');if(!select)return;select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector(returnFocus)?.focus({preventScroll:true});}});
-  document.querySelector('#language').disabled=aiBusy||photoBusy||passBusy;
+  const langSelect=document.querySelector('#language');if(langSelect)langSelect.disabled=aiBusy||photoBusy||passBusy;
   document.querySelectorAll('[data-editor-panel]').forEach(bindEditorPanel);
   document.querySelector('.phone-settings')?.addEventListener('toggle',event=>{if(!event.target.isConnected)return;phoneSettingsOpen=event.target.open;event.target.querySelector('.model-summary-action').textContent=locale()==='zh-CN'?(phoneSettingsOpen?'收起':'更改'):(phoneSettingsOpen?'Done':'Change');});
   document.querySelector('.canvas-editor')?.addEventListener('cancel',event=>{event.preventDefault();closeCanvasEditor();});
   document.querySelector('.look-browser')?.addEventListener('cancel',event=>{event.preventDefault();closeAIStudio();});
   if(route==='orders'&&workspace.active)cleanupOrderPreviews=mountOrderPreviews(app,{load:async id=>refreshOrder(id),preview:passPreview,active:()=>workspace.active,lang:locale()});
+  if(route==='checkout'){
+   const courierForm=app.querySelector('#courier-address-form');
+   if(courierForm)cleanupAddressCascader=mountAddressCascader(courierForm,{lang:locale(),onChange:()=>{
+    if(checkoutDraft&&!checkoutDraft.editId){
+     checkoutDraft.deliveryAddress=Object.fromEntries(new FormData(courierForm));
+     checkoutDraft.deliveryAddressSaved=false;
+     const pay=document.querySelector('#print-checkout-form button');if(pay)pay.disabled=true;
+     const st=courierForm.querySelector('.address-status');if(st)st.textContent=locale()==='zh-CN'?'地址有变更，请保存。':'Address changed. Save your details.';
+    }
+   }});
+  }
   if(route==='designs')cleanupWorkLikes=mountWorkLikes(app,{read:()=>privateRead('liked-templates-v1'),update:fn=>privateUpdate('liked-templates-v1',fn,[]),active:()=>workspace.active,onError:()=>notify(locale()==='zh-CN'?'喜欢状态未能保存，请重试。':'Your like could not be saved. Please try again.')});
   observeCanvasPreview();
   if(canvasExpanded)openCanvasEditor();
@@ -1472,6 +1710,7 @@ document.addEventListener('keydown',event=>{
   if(document.querySelector('.studio-photo-dialog[open]'))return;
   event.preventDefault();go('choose');return;
  }
+ if(event.key==='Escape'&&customerUI.ledgerOpen){event.preventDefault();customerUI.ledgerOpen=false;render(true);document.querySelector('[data-customer-action="credits-toggle"]')?.focus({preventScroll:true});return;}
  if(event.key==='Escape'&&effectPanelOpen){event.preventDefault();if(document.querySelector('.look-browser.is-zoomed'))zoomAIStudio();else closeAIStudio();return;}
  if(['Delete','Backspace'].includes(event.key)&&!event.isComposing&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!event.target.closest('input,textarea,select,[contenteditable],[role="textbox"]')){
   if(deleteSelectedArtwork())event.preventDefault();
@@ -1514,7 +1753,10 @@ function finishArtworkDrag(event,cancelled=false){
  if(!cancelled&&!drag.moved&&drag.mode==='move'&&selectedText()){
   const tap={id:selectedArtwork,time:event.timeStamp,x:drag.startX,y:drag.startY};
   if(lastArtworkTap?.id===tap.id&&tap.time-lastArtworkTap.time<450&&Math.hypot(tap.x-lastArtworkTap.x,tap.y-lastArtworkTap.y)<12){lastArtworkTap=null;beginInlineText();}
-  else lastArtworkTap=tap;
+  else{
+   lastArtworkTap=tap;
+   if(!canvasExpanded&&editorTool!=='text'&&drag.canvas.closest('.v35-design-editor')){editorTool='text';editorToolsOpen=true;render(true);}
+  }
  }else lastArtworkTap=null;
 }
 app.addEventListener('pointerup',event=>finishArtworkDrag(event));
@@ -1532,6 +1774,13 @@ app.addEventListener('compositionend',event=>{
 app.addEventListener('keydown',event=>{
  if(event.target.closest('[data-inline-text]')){
   if((event.ctrlKey||event.metaKey)&&event.key==='Enter'&&!event.isComposing){event.preventDefault();finishInlineText();}
+  return;
+ }
+ const aiRoleBtn=event.target.closest('[role="button"][data-ai-action]');
+ if(aiRoleBtn&&['Enter',' '].includes(event.key)){
+  if(photoBusy||passBusy||aiBusy||sessionCheckBusy)return;
+  event.preventDefault();
+  void handleAI(aiRoleBtn.dataset.aiAction);
   return;
  }
  const canvas=event.target.closest('.artwork-canvas'),layer=event.target.closest('[data-layer-id],[data-photo-layer]'),handle=event.target.closest('[data-transform]'),delta={ArrowLeft:['x',-1],ArrowRight:['x',1],ArrowUp:['y',-1],ArrowDown:['y',1]}[event.key];
@@ -1578,10 +1827,7 @@ app.addEventListener('change',async event=>{
  }
   if(event.target.matches('#ai-credit-form [name=accepted]'))aiUi.accepted=event.target.checked;
   if(event.target.matches('#courier-address-form select[name="country"]')){
-    const form=event.target.form,isUS=event.target.value==='United States';
-    const usWrap=form?.querySelector('[data-us-state-wrap]'),otherWrap=form?.querySelector('[data-other-state-wrap]');
-    if(usWrap)usWrap.hidden=!isUS;
-    if(otherWrap)otherWrap.hidden=isUS;
+    syncAddressCountryFields(event.target.form,locale());
     if(checkoutDraft&&!checkoutDraft.editId){
       checkoutDraft.deliveryAddressSaved=false;
       const pay=document.querySelector('#print-checkout-form button');if(pay)pay.disabled=true;
@@ -1678,9 +1924,8 @@ app.addEventListener('input',event=>{
 async function persistCourierAddress(form,{rerender=true}={}){
  const status=form.querySelector('.address-status'),button=form.querySelector('button[type="submit"]');
  const {address,valid}=parseCourierAddress(form);
- if(!valid){
-  if(status)status.textContent=locale()==='zh-CN'?'请填写完整收货信息（收件人、至少 6 位联系电话、街道与城市）。':'Complete recipient, phone (6+ digits), city, and street address.';
-  form.reportValidity?.();
+ if(!validateAddressForm(form,locale())||!valid){
+  if(status)status.textContent=locale()==='zh-CN'?'请先完善标红的必填项。':'Please fix the highlighted fields above.';
   return false;
  }
  if(button)button.disabled=true;
@@ -1725,8 +1970,20 @@ app.addEventListener('submit',async event=>{
         throw Error(locale()==='zh-CN'?'当前设备或支付渠道暂时不可用，请重新核对后再试。':'Station payment is unavailable. Verify the station and try again.');
       }
       if(!existing&&!['pickup','courier'].includes(checkoutDraft.fulfillmentType||'pickup'))throw Error('Choose nearby printing or courier delivery.');
-      if(!existing&&checkoutDraft.fulfillmentType==='courier'&&(!checkoutDraft.deliveryAddressSaved||paymentConfig?.fulfillment_type!=='courier'))throw Error('Save your delivery address and reload courier pricing before payment.');
-      if(!existing&&checkoutDraft.fulfillmentType!=='courier'&&!pickupCheckoutReady())throw Error(locale()==='zh-CN'?'请先刷新并确认有该机型库存的网点。':'Refresh station stock and confirm availability before checkout.');
+      if(!existing&&checkoutDraft.fulfillmentType==='courier'){
+        if(!checkoutDraft.deliveryAddressSaved){
+          const addrForm=document.querySelector('#courier-address-form');
+          if(addrForm){
+            const saved=await persistCourierAddress(addrForm,{rerender:false});
+            if(!saved)throw Error(locale()==='zh-CN'?'请先完善收货地址必填项后再支付。':'Please complete the required delivery address fields before payment.');
+          }
+        }
+        if(!checkoutDraft.deliveryAddressSaved||paymentConfig?.fulfillment_type!=='courier')throw Error('Save your delivery address and reload courier pricing before payment.');
+      }
+      if(!existing&&checkoutDraft.fulfillmentType!=='courier'){
+        if(!pickupCheckoutReady()&&pickupCheckoutReady({allowStale:true}))await stationFinder.refresh();
+        if(!pickupCheckoutReady())throw Error(locale()==='zh-CN'?'请先刷新并确认有该机型库存的网点。':'Refresh station stock and confirm availability before checkout.');
+      }
       if(!existing&&!paymentConfig?.available)throw Error('Payment is unavailable. Please reload and try again.');
       if(checkoutDraft.editId&&!existing)throw Error('This order could not be loaded. Open it from My orders and retry.');
       if(existing&&!existing.server){let result;orderBook=await updateDesign('print-orders-v1',b=>{result=commitPrintOrder(b,checkoutDraft.pass,{accepted,editId:existing.id});return result.book;},freshOrders());order=result.order;}
@@ -1758,19 +2015,38 @@ app.addEventListener('submit',async event=>{
   }
   if(event.target.id==='design-form'){
     event.preventDefault();if(passBusy||photoBusy)return;
-    if(!phoneModels.includes(state.model)){openModelPicker();notify('Choose your phone model first.');return;}
-    const submitted={...state},submittedHash=location.hash;passBusy=true;render(true);
-    try{
-      const pass=await prepareDesignReview(submitted);
-      if(location.hash!==submittedHash)return;
-      reviewPass=pass;reviewSaved=false;comparing=false;go('review');
-    }catch(error){notify(error.message||'The design could not be saved. Please try again.');}
-    finally{passBusy=false;if(location.hash.startsWith('#choose')||location.hash.startsWith('#design'))render(true);}
+    const proceedToReview=async()=>{
+      if(!phoneModels.includes(state.model)){openModelPicker();notify('Choose your phone model first.');return;}
+      const submitted={...state},submittedHash=location.hash;passBusy=true;render(true);
+      try{
+        const pass=await prepareDesignReview(submitted);
+        if(location.hash!==submittedHash)return;
+        reviewPass=pass;reviewSaved=false;comparing=false;go('review');
+      }catch(error){notify(error.message||'The design could not be saved. Please try again.');}
+      finally{passBusy=false;if(location.hash.startsWith('#choose')||location.hash.startsWith('#design'))render(true);}
+    };
+    const isKiosk=typeof kiosk!=='undefined'&&kiosk.active;
+    if(!isKiosk&&(!state.model||!state.modelConfirmed)){
+      cleanupPhoneModels();
+      const lang=locale();
+      cleanupPhoneModels=openPhoneModelDialog({
+        root:app,
+        selected:state.model||phoneModels[0]||'',
+        lang,
+        title:lang==='zh-CN'?'下单前最后确认你的手机机型':'Confirm your phone model before checkout',
+        catalog:()=>({models:phoneModels,status:stockCatalogStatus,selection:stockSelection}),
+        refresh:refreshStockChoices,
+        onSelect:model=>{selectPhoneModel(model);void proceedToReview();}
+      });
+      return;
+    }
+    await proceedToReview();
   }
   if(event.target.id==='v35-work-search'){event.preventDefault();const fields=new FormData(event.target),params=new URLSearchParams({category:String(fields.get('category')||'all'),q:String(fields.get('q')||'').slice(0,100)});go('designs?'+params);}
 });
 app.addEventListener('click',async event=>{
-  const el=event.target.closest('[data-photo-fit],[data-photo-turn],[data-editor-tool],[data-sticker-cat],[data-live-frame],[data-layer-select],[data-layer-remove],[data-layer-hide],[data-layer-up],[data-text-preset],[data-text-subtab],[data-panel-font],[data-panel-color],[data-a3-adjust-reset],[data-review-view],[data-case-material],[data-phone-color],[data-action],[data-design],[data-start-design],[data-source],[data-effect],[data-ai-action],[data-ai-look-example],[data-ai-look-step],[data-look-action],[data-look-mode],[data-ai-group],[data-ai-view],[data-a3-view],[data-artwork-item],[data-add-graphic],[data-quick-font],[data-quick-color]');if(!el||el.disabled||photoBusy||passBusy||aiBusy||sessionCheckBusy)return;
+  const el=event.target.closest('[data-photo-fit],[data-photo-turn],[data-editor-tool],[data-sticker-cat],[data-live-frame],[data-layer-select],[data-layer-remove],[data-layer-hide],[data-layer-up],[data-text-preset],[data-text-layout],[data-text-subtab],[data-panel-font],[data-panel-color],[data-a3-adjust-reset],[data-review-view],[data-case-material],[data-phone-color],[data-action],[data-design],[data-start-design],[data-source],[data-effect],[data-ai-action],[data-ai-look-example],[data-ai-look-step],[data-look-action],[data-look-mode],[data-ai-group],[data-ai-view],[data-a3-view],[data-artwork-item],[data-add-graphic],[data-quick-font],[data-quick-color]');if(!el||el.disabled||photoBusy||passBusy||aiBusy||sessionCheckBusy)return;
+  if(el.dataset.action==='lowres-to-ai'){openAIStudio();return;}
   if(el.dataset.photoFit||el.dataset.photoTurn||['crop-photo','reset-photo-fit'].includes(el.dataset.action)){
    if(state.source!=='photo'||!state.photo)return;
    finishInlineText();const p=photoTarget();selectedArtwork=null;editorTool='photo';editorToolsOpen=true;
@@ -1796,6 +2072,7 @@ app.addEventListener('click',async event=>{
    if(!['templates','photo','frames','stickers','text','base'/* ,'draw' */].includes(tool))return;
    finishInlineText();
    if(tool==='templates'&&state.source==='photo'&&!state.photo&&!state.keepCollection){state.source='collection';save();}
+   else if(tool==='photo'&&state.photo&&state.source!=='photo'){state.source='photo';state.keepCollection=false;selectedArtwork='photo';save();}
    editorTool=tool;editorToolsOpen=true;mobileSheetOpen=true;render(true);
    document.querySelector(`[data-editor-tool="${tool}"]`)?.focus({preventScroll:true});return;
   }
@@ -1817,6 +2094,24 @@ app.addEventListener('click',async event=>{
     Object.assign(artworkTarget(),{text:val,font:current.font,color:current.color});
    }
    const input=app.querySelector('[data-panel-text-input]');if(input)input.value=val;
+   save();updatePreview();return;
+  }
+  if(el.dataset.textLayout){
+   if(state.source==='photo'&&!state.photo&&!state.keepCollection)return;
+   const preset=TEXT_LAYOUT_PRESETS[el.dataset.textLayout];if(!preset)return;
+   finishInlineText();
+   const current=selectedText();
+   const input=app.querySelector('[data-panel-text-input]');
+   const val=(current?.text||input?.value?.trim()||'POPOMO').slice(0,80);
+   if(!current){
+    if(extraArtwork().length>=20){notify('You can add up to 20 graphics and text elements.');return;}
+    const item={id:'extra-'+crypto.randomUUID(),type:'text',...textDraft,text:val,...preset};
+    extraArtwork().push(item);selectedArtwork=item.id;
+   }else{
+    Object.assign(artworkTarget(),{text:val,color:current.color,...preset});
+   }
+   textDraft.font=preset.font;
+   if(input)input.value=val;
    save();updatePreview();return;
   }
   if(el.dataset.action==='add-text-line'){
@@ -1878,9 +2173,11 @@ app.addEventListener('click',async event=>{
   }
   if(el.dataset.layerSelect){
    const id=el.dataset.layerSelect;
-   if(id==='frame'){editorTool='frames';render(true);return;}
+   if(id==='frame'){editorTool='frames';editorToolsOpen=true;render(true);return;}
    finishInlineText();
    selectedArtwork=id==='base-template'?'all':id;
+   const nextTool=id==='photo'?'photo':selectedText()?'text':null;
+   if(nextTool&&editorTool!==nextTool){editorTool=nextTool;editorToolsOpen=true;render(true);return;}
    highlightArtwork();syncLayerDock();return;
   }
   if(el.dataset.layerRemove){
@@ -1893,14 +2190,31 @@ app.addEventListener('click',async event=>{
    lastArtworkTap=null;save();updatePreview();return;
   }
   if(el.dataset.action==='toggle-editor-tools'){editorToolsOpen=!editorToolsOpen;render(true);document.querySelector('[data-action="toggle-editor-tools"]')?.focus({preventScroll:true});return;}
+  if(el.dataset.action==='toggle-safe-guide'){
+   safeGuidePinned=!safeGuidePinned;
+   el.classList.toggle('is-active',safeGuidePinned);
+   el.setAttribute('aria-pressed',String(safeGuidePinned));
+   document.querySelectorAll('.v35-safe-guide-overlay').forEach(node=>node.classList.toggle('is-visible',safeGuidePinned));
+   return;
+  }
   if(['undo-design','redo-design'].includes(el.dataset.action)){
    finishInlineText();const changed=editorHistory[el.dataset.action==='undo-design'?'undo':'redo'](state,workspace.owner);
    if(changed){activeFrame=LIVE_FRAMES.some(([id])=>id===state.frame)?state.frame:'none';selectedArtwork=null;reviewPass=null;save();updatePreview();syncEditorHistoryButtons();}return;
   }
   if(el.dataset.action==='choose-phone'){openModelPicker();return;}
   if(el.dataset.action==='ai-choose-phone'){openModelPicker(true);return;}
-  if(el.dataset.action==='home-photo'){event.preventDefault();go('choose?source=photo');return;}
-  if(el.dataset.action==='home-ai'){event.preventDefault();openHomePhone();return;}
+  if(el.dataset.action==='home-photo'){
+   event.preventDefault();
+   if(typeof kiosk!=='undefined'&&kiosk.active){if(!state.model||!state.modelConfirmed)openHomePhone({nextRoute:'choose?source=photo'});else go('choose?source=photo');return;}
+   if(!state.model&&phoneModels.length){const m=phoneModels[0];state.model=m;state.caseMaterial=defaultCaseMaterial(stockSelection(m));const c=stockSelection(m,state.caseMaterial);state.phoneTemplateId=c?.templateId;selectSupplierTemplate(m,state.phoneTemplateId);save();}
+   go('choose?source=photo');return;
+  }
+  if(el.dataset.action==='home-ai'){
+   event.preventDefault();
+   if(typeof kiosk!=='undefined'&&kiosk.active){openHomePhone({nextRoute:'choose?source=photo&studio=1'});return;}
+   if(!state.model&&phoneModels.length){const m=phoneModels[0];state.model=m;state.caseMaterial=defaultCaseMaterial(stockSelection(m));const c=stockSelection(m,state.caseMaterial);state.phoneTemplateId=c?.templateId;selectSupplierTemplate(m,state.phoneTemplateId);save();}
+   go('choose?source=photo&studio=1');return;
+  }
   if(['reload-private-workspace','reload-account'].includes(el.dataset.action)){location.reload();return;}
   if(el.dataset.action==='close-design-review'){
   if(location.hash==='#review?from=checkout')go('checkout');
@@ -1927,6 +2241,21 @@ app.addEventListener('click',async event=>{
     }
    }
    checkoutDraft.step='pay';await privateWrite('checkout-draft',checkoutDraft);go('checkout?step=pay');return;
+  }
+  if(el.dataset.action==='copy-text'){
+   event.preventDefault();
+   const val=el.dataset.copyValue||'';
+   if(!val)return;
+   const zh=locale()==='zh-CN';
+   try{
+    if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(val);
+    else{const ta=document.createElement('textarea');ta.value=val;ta.style.position='fixed';ta.style.opacity='0';document.body.append(ta);ta.select();document.execCommand('copy');ta.remove();}
+    const prev=el.textContent;
+    el.textContent=zh?'已复制 ✓':'Copied ✓';
+    setTimeout(()=>{if(el.isConnected)el.textContent=prev;},1600);
+    notify(zh?`已复制：${val}`:`Copied: ${val}`);
+   }catch{notify(zh?'复制失败，请手动长按复制。':'Could not copy automatically.');}
+   return;
   }
   if(el.dataset.action==='clear-works-search'){
    event.preventDefault();
@@ -2000,14 +2329,78 @@ app.addEventListener('click',async event=>{
    openDesignShareDialog({row,photoDraft,previewHtml,lang:locale(),onNotify:notify});
    return;
   }
-  if(['save-local-design','continue-design-checkout','restore-design','delete-design','refresh-designs','restore-legacy-draft','restore-photo-draft','delete-photo-draft','clear-auto-drafts','delete-selected-designs','print-design','print-photo-draft'].includes(el.dataset.action)){
+  if(['delete-design','delete-photo-draft','clear-auto-drafts','delete-selected-designs'].includes(el.dataset.action)){
+   event.preventDefault();
+   const zh=locale()==='zh-CN';
+   let ok=false;
+   if(el.dataset.action==='delete-design'){
+    const row=localDesigns.find(r=>r.id===el.dataset.id);
+    const name=row?.pass?.title||row?.pass?.designName||row?.pass?.model||'';
+    ok=await confirmDesignDelete({
+     lang:locale(),
+     title:zh?'确认删除这个设计？':'Delete this design?',
+     message:name
+      ?(zh?`「${name}」删除后将无法恢复，已创建的订单不受影响。`:`"${name}" will be permanently removed. Existing orders are not affected.`)
+      :(zh?'删除后将无法恢复，已创建的订单不受影响。':'This design will be permanently removed. Existing orders are not affected.')
+    });
+   }else if(el.dataset.action==='delete-photo-draft'){
+    ok=await confirmDesignDelete({
+     lang:locale(),
+     title:zh?'确认删除这条草稿？':'Delete this draft?',
+     message:zh?'删除后将无法恢复，已创建的订单不受影响。':'This auto-saved draft will be permanently removed. Existing orders are not affected.'
+    });
+   }else if(el.dataset.action==='clear-auto-drafts'){
+    const count=localPhotoDrafts.length;
+    if(!count)return;
+    ok=await confirmDesignDelete({
+     lang:locale(),
+     title:zh?`确认清空全部 ${count} 条自动草稿？`:`Clear all ${count} auto-drafts?`,
+     message:zh?'清空后自动草稿将无法恢复，手动保存的作品会完整保留。':'Auto-drafts will be permanently removed. Manually saved designs remain untouched.'
+    });
+   }else if(el.dataset.action==='delete-selected-designs'){
+    const count=myDesignsUI.selectedKeys.size;
+    if(!count)return;
+    ok=await confirmDesignDelete({
+     lang:locale(),
+     title:zh?`确认删除所选的 ${count} 个设计？`:`Delete ${count} selected ${count===1?'design':'designs'}?`,
+     message:zh?'删除后将无法恢复，已创建的订单不受影响。':'These designs will be permanently removed. Existing orders are not affected.'
+    });
+   }
+   if(!ok)return;
+   passBusy=true;
+   try{
+    workspace.check();
+    if(el.dataset.action==='delete-design'){
+     await library.remove(el.dataset.id);await loadLocalDesigns();
+     notify(zh?'设计已删除。':'Design deleted.');
+    }else if(el.dataset.action==='delete-photo-draft'){
+     await photoDraftLibrary.remove(el.dataset.id);await loadLocalDesigns();
+     notify(zh?'草稿已删除。':'Draft deleted.');
+    }else if(el.dataset.action==='clear-auto-drafts'){
+     const removed=localPhotoDrafts.length;
+     await photoDraftLibrary.clear();await loadLocalDesigns();
+     notify(zh?`已清空 ${removed} 条自动草稿，手动保存的作品已完整保留。`:`Cleared ${removed} auto-drafts. Manually saved designs remain untouched.`);
+    }else if(el.dataset.action==='delete-selected-designs'){
+     const keys=[...myDesignsUI.selectedKeys];
+     const designIds=keys.filter(k=>k.startsWith('design:')).map(k=>k.slice(7));
+     const draftIds=keys.filter(k=>k.startsWith('photo-draft:')).map(k=>k.slice(12));
+     await Promise.all([designIds.length?library.removeMany(designIds):Promise.resolve(),draftIds.length?photoDraftLibrary.removeMany(draftIds):Promise.resolve()]);
+     myDesignsUI.selectedKeys.clear();myDesignsUI.selectMode=false;
+     await loadLocalDesigns();
+     notify(zh?`已删除所选 ${keys.length} 个设计。`:`Deleted ${keys.length} selected ${keys.length===1?'design':'designs'}.`);
+    }
+   }catch(error){notify(error.message);}
+   finally{passBusy=false;render(true);}
+   return;
+  }
+  if(['save-local-design','continue-design-checkout','restore-design','refresh-designs','restore-legacy-draft','restore-photo-draft','print-design','print-photo-draft'].includes(el.dataset.action)){
    event.preventDefault();passBusy=true;
    try{
     workspace.check();
     if(el.dataset.action==='save-local-design'){
      if(!reviewPass)throw Error('Preview your design again before saving.');
      await library.save(reviewPass,phoneTemplate(reviewPass.model,reviewPass.phoneTemplateId));reviewSaved=true;
-     notify(locale()==='zh-CN'?'设计已保存到当前身份的本机空间。':'Design saved on this browser for your current account.');
+     notify(locale()==='zh-CN'?'设计已保存到「我的设计」。':'Design saved to My designs.');
     }else if(el.dataset.action==='continue-design-checkout'){
      if(!reviewPass)throw Error('Preview your design again before ordering.');
      if(!PRINT_AVAILABLE&&!state.editOrderId)throw Error('Printing is unavailable. Your local design can still be saved.');
@@ -2018,29 +2411,13 @@ app.addEventListener('click',async event=>{
      checkoutDraft={quantity:1,pass,step:(typeof kiosk!=='undefined'&&kiosk.active)||state.editOrderId?'pay':'delivery',fulfillmentType:(typeof kiosk!=='undefined'&&kiosk.active)?'pickup':orderBook.orders[state.editOrderId]?.fulfillmentType||checkoutDraft?.fulfillmentType||'pickup',phoneTemplate:phoneTemplate(pass.model,pass.phoneTemplateId),editId:state.editOrderId||null,requestKey:crypto.randomUUID(),revision:orderBook.orders[state.editOrderId]?.revision};
      await privateWrite('checkout-draft',checkoutDraft);reviewPass=null;go(checkoutDraft.step==='pay'?'checkout?step=pay':'checkout');
     }else if(el.dataset.action==='refresh-designs')await loadLocalDesigns();
-    else if(el.dataset.action==='delete-design'){
-     await library.remove(el.dataset.id);await loadLocalDesigns();
-    }else if(el.dataset.action==='restore-design'){
+    else if(el.dataset.action==='restore-design'){
      const row=localDesigns.find(row=>row.id===el.dataset.id);if(!row)throw Error('This saved design could not be found.');
      await restoreLocalDesign(row.pass);
     }else if(['print-design','print-photo-draft'].includes(el.dataset.action)){
      const photoDraft=el.dataset.action==='print-photo-draft';
      const row=(photoDraft?localPhotoDrafts:localDesigns).find(row=>row.id===el.dataset.id);if(!row)throw Error('This saved design could not be found.');
      await reviewSavedDesign(row,photoDraft);
-    }else if(el.dataset.action==='delete-photo-draft'){
-     await photoDraftLibrary.remove(el.dataset.id);await loadLocalDesigns();
-    }else if(el.dataset.action==='clear-auto-drafts'){
-     const removed=localPhotoDrafts.length;
-     await photoDraftLibrary.clear();await loadLocalDesigns();
-     notify(locale()==='zh-CN'?`已清空 ${removed} 条自动草稿，手动保存的作品已完整保留。`:`Cleared ${removed} auto-drafts. Manually saved designs remain untouched.`);
-    }else if(el.dataset.action==='delete-selected-designs'){
-     const keys=[...myDesignsUI.selectedKeys];
-     const designIds=keys.filter(k=>k.startsWith('design:')).map(k=>k.slice(7));
-     const draftIds=keys.filter(k=>k.startsWith('photo-draft:')).map(k=>k.slice(12));
-     await Promise.all([designIds.length?library.removeMany(designIds):Promise.resolve(),draftIds.length?photoDraftLibrary.removeMany(draftIds):Promise.resolve()]);
-     myDesignsUI.selectedKeys.clear();myDesignsUI.selectMode=false;
-     await loadLocalDesigns();
-     notify(locale()==='zh-CN'?`已删除所选 ${keys.length} 个设计。`:`Deleted ${keys.length} selected ${keys.length===1?'design':'designs'}.`);
     }else if(el.dataset.action==='restore-photo-draft'){
      const row=localPhotoDrafts.find(row=>row.id===el.dataset.id);if(!row)throw Error('This photo draft could not be found.');
      await restorePhotoDraft(row.snapshot);
@@ -2123,11 +2500,13 @@ app.addEventListener('click',async event=>{
    selectedArtwork=null;state.source=el.dataset.source;editorPanels.collection=true;editorTool='base';editorToolsOpen=true;comparing=false;history.replaceState(null,'','#choose');save();render(true);return;
   }
   if(el.dataset.design||el.dataset.startDesign){
-   event.preventDefault();const startFresh=Boolean(el.dataset.startDesign);photoBusy=true;
+   event.preventDefault();const startFresh=Boolean(el.dataset.startDesign);
+   const hadPhoto=!startFresh&&state.source==='photo'&&Boolean(state.photo);
+   photoBusy=true;
    try{await selectCollectionDesign(el.dataset.design||el.dataset.startDesign,{startFresh});}
    catch(error){notify(error.message||'Your design could not be saved. Please try again.');return;}
    finally{photoBusy=false;}
-   editorPanels.collection=false;editorTool='templates';history.replaceState(null,'',`#choose?design=${state.designId}`);render(!startFresh);(document.querySelector('[data-editor-panel=collection]>summary')||document.querySelector(`[data-design="${CSS.escape(state.designId)}"]`))?.focus({preventScroll:true});if(startFresh)notify('New design started. Previous edits cleared.');
+   editorPanels.collection=false;editorTool='templates';history.replaceState(null,'',`#choose?design=${state.designId}`);render(!startFresh);(document.querySelector('[data-editor-panel=collection]>summary')||document.querySelector(`[data-design="${CSS.escape(state.designId)}"]`))?.focus({preventScroll:true});if(startFresh)notify('New design started. Previous edits cleared.');else if(hadPhoto)notify(locale()==='zh-CN'?'已切换为主题，点「照片」可随时切回原图。':'Switched to theme. Tap Photo anytime to restore your image.');
    return;
   }
   if(el.dataset.effect){state.effect=el.dataset.effect;comparing=false;effectPanelOpen=true;save();render(true);document.querySelector(`[data-effect="${state.effect}"]`)?.focus({preventScroll:true});return;}
@@ -2198,7 +2577,7 @@ if(selectedArtwork==='all'){const layout=artworkLayout();layout.zoom=100;layout.
       if(stockCatalogStatus==='ready'&&!stockSelection(state.model,state.caseMaterial))state.caseMaterial='';
       state.phoneTemplateId=stockSelection(state.model,state.caseMaterial)?.templateId;selectSupplierTemplate(state.model,state.phoneTemplateId);syncDraftColor();
       if(p.source==='photo'&&p.collectionLayout)state.artworkLayouts[p.designId]={...structuredClone(p.collectionLayout),addedArtwork:structuredClone(p.addedArtwork||[])};
-      comparing=false;save();go('choose');
+      comparing=false;effectPanelOpen=false;editorTool=state.source==='photo'?'photo':'templates';editorToolsOpen=true;save();go('choose');
     }
     if(el.dataset.action==='copy-code'){
       try{await navigator.clipboard.writeText(state.pass.code);notify('Design code copied.');}
@@ -2210,7 +2589,8 @@ if(selectedArtwork==='all'){const layout=artworkLayout();layout.zoom=100;layout.
     if(el.dataset.action==='orders-page'){orderPage=Number(el.dataset.page);await navigate();}
     if(el.dataset.action==='refresh-orders'||el.dataset.action==='refresh-payment')await navigate();
     if(el.dataset.action==='pay-provider'){if(passBusy)return;passBusy=true;paymentError='';render(true);try{await openPaymentCheckout(el.dataset.id);}catch(e){paymentError=e.message;}finally{passBusy=false;render(true);}}
-    if(el.dataset.action==='mock-advance-order'){if(passBusy)return;passBusy=true;paymentError='';render(true);try{const next=await advanceLocalMockOrder(el.dataset.id);if(next){paymentOrder=next;state.pass=next.pass;save();notify(next.status==='printing'?(locale()==='zh-CN'?'已开始模拟打印。':'Simulated printing started.'):(locale()==='zh-CN'?'订单已标记为打印完成！':'Order marked as printed & complete!'));}}catch(e){paymentError=e.message;}finally{passBusy=false;render(true);}}
+    if(el.dataset.action==='mock-advance-order'){if(passBusy)return;passBusy=true;paymentError='';render(true);try{const next=await advanceLocalMockOrder(el.dataset.id);if(next){paymentOrder=next;state.pass=next.pass;save();const isC=next.fulfillmentType==='courier';notify(next.status==='printing'?(locale()==='zh-CN'?(isC?'已切换为工厂制作中。':'已开始模拟打印。'):(isC?'Order moved to crafting.':'Simulated printing started.')):(locale()==='zh-CN'?(isC?'订单已标记为送达完成！':'订单已标记为打印完成！'):(isC?'Order marked as delivered!':'Order marked as printed & complete!')));}}catch(e){paymentError=e.message;}finally{passBusy=false;render(true);}}
+    if(el.dataset.action==='mock-reset-order'){if(passBusy)return;passBusy=true;paymentError='';render(true);try{const next=await resetLocalMockOrder(el.dataset.id);if(next){paymentOrder=next;state.pass=next.pass;save();notify(locale()==='zh-CN'?'已重置为已付款状态。':'Reset order to paid status.');}}catch(e){paymentError=e.message;}finally{passBusy=false;render(true);}}
   } catch(error){notify(error.message||'Your design could not be saved. Please try again.');}
 });
 document.querySelector('.skip-link').addEventListener('click',event=>{event.preventDefault();document.querySelector('#main')?.focus();});
@@ -2287,7 +2667,7 @@ async function navigate({useInitialAccount=false}={}){
     history.replaceState(null,'',location.pathname+location.search+'#account');
    }
    if(membership.socialPending&&!customerUI.email)customerUI.email=membership.socialPending.email||'';
-   if(membership.authenticated)await loadCustomerCredits(true);
+   if(membership.authenticated)await Promise.all([loadCustomerCredits(true),syncSavedAddresses(currentNavigation),syncProfileAvatar(currentNavigation)]);
   }catch{
    if(currentNavigation!==navigationId)return;
    customerUI.unavailable=true;
@@ -2368,27 +2748,36 @@ async function navigate({useInitialAccount=false}={}){
   }finally{photoBusy=false;}
  }else if(route==='choose'&&designs.some(design=>design.id===workId)){state.designId=workId;state.source='collection';}
  if(route==='choose'&&params.get('source')==='photo'){
-  // URL-based Studio entries start a new photo; the editor's Studio button
-  // opens the dialog directly and keeps the current composition.
-  if(params.get('fresh')==='1'||params.get('studio')==='1'){
+  // Only explicit fresh=1 discards an existing photo draft; studio=1 keeps it.
+  if(params.get('fresh')==='1'){
    photoBusy=true;
    try{await clearPhotoDraft();state.editOrderId=null;}
    catch(error){notify(error.message||'Your design could not be saved. Please try again.');return;}
    finally{photoBusy=false;}
    if(currentNavigation!==navigationId)return;
    params.delete('fresh');
-   // Consume the entry marker so a refresh does not discard a new upload.
    const consumed=new URLSearchParams(params);consumed.delete('studio');
-   history.replaceState(null,'',`#choose?${consumed}`);
+   history.replaceState(null,'',consumed.size?`#choose?${consumed}`:'#choose');
   }
-  state.source='photo';save();
+  state.source='photo';
+  if(!openStudio){state.keepCollection=false;editorTool='photo';editorToolsOpen=true;}
+  save();
  }
- if(route==='choose'&&openStudio){effectPanelOpen=true;editorTool='base';editorToolsOpen=true;}
+ if(route==='choose'&&openStudio){
+  effectPanelOpen=true;editorTool='base';editorToolsOpen=true;
+  if(params.has('studio')){
+   const consumed=new URLSearchParams(params);consumed.delete('studio');
+   history.replaceState(null,'',consumed.size?`#choose?${consumed}`:'#choose');
+  }
+ }
  if(currentNavigation!==navigationId)return;
  syncStationFinder();render();document.querySelector('#main')?.focus({preventScroll:true});
  if(verifiedNoticeOrder)confirmOrderSuccess(verifiedNoticeOrder,{returned:params.get('result')==='success'});
  if(route==='choose'&&openStudio)openAIStudio();
- if(route==='choose'&&params.get('step')==='model')openModelPicker();
+ if(route==='choose'&&!state.model&&typeof phoneModels!=='undefined'&&Array.isArray(phoneModels)&&phoneModels.length>0){
+  const m=phoneModels[0];state.model=m;state.caseMaterial=defaultCaseMaterial(stockSelection(m));const c=stockSelection(m,state.caseMaterial);state.phoneTemplateId=c?.templateId;selectSupplierTemplate(m,state.phoneTemplateId);save();render(true);
+ }
+ if(route==='choose'&&params.get('step')==='model'){if(typeof modelPromptedThisSession!=='undefined')modelPromptedThisSession=true;openModelPicker();}
  if(route==='payment'&&params.get('section')==='nearby')showStationPicker();
  if(['payment','pass'].includes(route)&&params.get('section')==='printer')(document.querySelector('.device-fulfillment')||document.querySelector('#pickup-station-panel'))?.scrollIntoView({block:'start'});
 }
@@ -2433,9 +2822,12 @@ async function mergeAIAccount(data){
  if(membership.customer?.id!==data.customer?.id)Object.assign(customerUI,{ledger:[],ledgerNext:null,ledgerError:'',ledgerBusy:false,ledgerOpen:false});
  if(aiJob&&(aiJob.customerId&&aiJob.customerId!==data.customer?.id||aiJob.remoteId&&!aiJob.customerId)){aiJob=null;state.aiJobId=null;save();}
  membership=await privateUpdate('ai-membership-v1',a=>({...a,...data,jobs:a.customer?.id===data.customer?.id?a.jobs||{}:{}}),freshMembership());
+ if(typeof syncProfileAvatar==='function')await syncProfileAvatar();
 }
 function lockPrivateWorkspace(){
  orderSuccessDialog?.close();
+ if(typeof avatarDialog!=='undefined'&&avatarDialog){avatarDialog.close();avatarDialog=null;}
+ if(typeof profileAvatar!=='undefined')profileAvatar=typeof fallbackAvatar==='string'?fallbackAvatar:'./assets/v35/avatar-popomo.svg';
  workspace.lock();
  // Keep committed data in its original namespace while removing private views.
  Object.assign(state,{photo:'',frame:'none',phoneColor:null,pass:null,job:null,ai:null,aiJobId:null,artworkLayouts:{},photoArtwork:[],photoPlacement:null,editOrderId:null});
@@ -2461,7 +2853,8 @@ async function changeAIPhoneModel(model){
   const caseMaterial=defaultCaseMaterial(stockSelection(model)),choice=stockSelection(model,caseMaterial);
   if(!choice)throw Error('This station has no available case style for this phone model.');
   await rememberLiveJob({...aiJob,model,caseMaterial,phoneTemplateId:choice.templateId||''});
-  Object.assign(state,{model,caseMaterial,phoneTemplateId:choice.templateId,phoneColor:null});
+  Object.assign(state,{model,modelConfirmed:true,caseMaterial,phoneTemplateId:choice.templateId,phoneColor:null});
+  modelPromptedThisSession=true;
   selectSupplierTemplate(model,state.phoneTemplateId);colorNotice=false;reviewPass=null;aiUi.accepted=false;save();
  }catch(error){aiUi.error=error.message;notify(error.message);}
  finally{aiBusy=false;render(true);document.querySelector('#ai-phone-model')?.focus({preventScroll:true});}
@@ -2591,11 +2984,26 @@ function startAIDemoFlow(){
 }
 async function handleAI(action){
  if(action==='upload'){openPhotoPicker();return;}
+ if(action==='replace-photo'){
+  if(document.querySelector('#photo-file')){openPhotoPicker();return;}
+  if(photoBusy||aiBusy||passBusy)return;
+  const picker=document.createElement('input');
+  picker.type='file';picker.accept='image/jpeg,image/png,image/webp';
+  picker.addEventListener('change',async()=>{
+   const file=picker.files?.[0];
+   if(!file)return;
+   const ok=await receivePhoto(file);
+   if(ok){clearAIDemoTimers();effectPanelOpen=true;go('choose');}
+  },{once:true});
+  picker.click();
+  return;
+ }
  if(action==='more-styles'){openAIStyleGallery();return;}
  if(action==='change-style'){clearAIDemoTimers();effectPanelOpen=true;go('choose');openAIStudio();return;}
  if(action==='demo-flow'||(action==='create'&&aiUi.demoAllowed&&!AI_GENERATION_CONNECTED)||(action==='retry'&&aiJob?.mode==='preview')){startAIDemoFlow();return;}
  if(action==='cancel'&&aiJob?.mode==='preview'){clearAIDemoTimers();aiJob=null;effectPanelOpen=true;go('choose');openAIStudio();return;}
  aiBusy=true;aiUi.error='';aiUi.busyAction=action;render(true);
+ let afterAIRender=null;
  try{
   if(action==='cancel'){
    const unsubmitted=aiJob?.status==='awaiting_confirmation';
@@ -2621,26 +3029,46 @@ async function handleAI(action){
    const py=Math.max(0,Math.min(100,Number.isFinite(Number(aiUi.caseY))?Number(aiUi.caseY):50));
    const adjusted=z!==100||px!==50||py!==50;
    const goDirectCheckout=async()=>{
-    if(!PRINT_AVAILABLE&&!state.editOrderId)throw Error('Printing is unavailable. Your local design can still be saved.');
-    const pass=await prepareDesignReview({...state});
-    const available=stockSelection(pass.model,pass.caseMaterial);
-    if(!available||available.templateId!==pass.phoneTemplateId)throw Error('The phone template changed. Please review your design again.');
-    assertCurrentColor(pass,available);
-    checkoutDraft={quantity:1,pass,step:(typeof kiosk!=='undefined'&&kiosk.active)||state.editOrderId?'pay':'delivery',fulfillmentType:orderBook.orders[state.editOrderId]?.fulfillmentType||checkoutDraft?.fulfillmentType||'pickup',phoneTemplate:phoneTemplate(pass.model,pass.phoneTemplateId),editId:state.editOrderId||null,requestKey:crypto.randomUUID(),revision:orderBook.orders[state.editOrderId]?.revision};
-    await privateWrite('checkout-draft',checkoutDraft);reviewPass=null;reviewSaved=false;comparing=false;go(checkoutDraft.step==='pay'?'checkout?step=pay':'checkout');
+    const runCheckout=async()=>{
+     if(!PRINT_AVAILABLE&&!state.editOrderId)throw Error('Printing is unavailable. Your local design can still be saved.');
+     const pass=await prepareDesignReview({...state});
+     const available=stockSelection(pass.model,pass.caseMaterial);
+     if(!available||available.templateId!==pass.phoneTemplateId)throw Error('The phone template changed. Please review your design again.');
+     assertCurrentColor(pass,available);
+     checkoutDraft={quantity:1,pass,step:(typeof kiosk!=='undefined'&&kiosk.active)||state.editOrderId?'pay':'delivery',fulfillmentType:orderBook.orders[state.editOrderId]?.fulfillmentType||checkoutDraft?.fulfillmentType||'pickup',phoneTemplate:phoneTemplate(pass.model,pass.phoneTemplateId),editId:state.editOrderId||null,requestKey:crypto.randomUUID(),revision:orderBook.orders[state.editOrderId]?.revision};
+     await privateWrite('checkout-draft',checkoutDraft);reviewPass=null;reviewSaved=false;comparing=false;go(checkoutDraft.step==='pay'?'checkout?step=pay':'checkout');
+    };
+    const isKiosk=typeof kiosk!=='undefined'&&kiosk.active;
+    if(!isKiosk&&(!state.model||!state.modelConfirmed)){
+     afterAIRender=()=>{
+      cleanupPhoneModels();
+      const lang=locale();
+      cleanupPhoneModels=openPhoneModelDialog({
+       root:app,
+       selected:state.model||phoneModels[0]||'',
+       lang,
+       title:lang==='zh-CN'?'下单前最后确认你的手机机型':'Confirm your phone model before checkout',
+       catalog:()=>({models:phoneModels,status:stockCatalogStatus,selection:stockSelection}),
+       refresh:refreshStockChoices,
+       onSelect:model=>{selectPhoneModel(model);void runCheckout().catch(err=>{notify(err.message||'Review your design before ordering.');go('choose');});}
+      });
+     };
+     return;
+    }
+    await runCheckout();
    };
    if(aiJob?.mode==='preview'&&aiJob.resultPhoto){
     const photo=isPhoto(aiJob.resultPhoto)?aiJob.resultPhoto:await loadAssetPhoto(aiJob.resultPhoto);
     await privateWrite('draft-photo',photo);
-    Object.assign(state,{photo,source:'photo',photoOrigin:'upload',effect:'original',zoom:z,x:px,y:py,photoPlacement:adjusted?{x:px,y:py,scale:z,rotation:0}:null,ai:null});
+    Object.assign(state,{photo,source:'photo',keepCollection:false,photoOrigin:'upload',effect:'original',zoom:z,x:px,y:py,photoPlacement:adjusted?{x:px,y:py,scale:z,rotation:0}:null,ai:null});
     if(!phoneModels.includes(state.model)&&phoneModels.length)state.model=phoneModels.includes(aiJob.model)?aiJob.model:phoneModels[0];
     if(!state.caseMaterial)state.caseMaterial=defaultCaseMaterial(stockSelection(state.model))||'standard';
-    effectPanelOpen=false;save();
+    effectPanelOpen=false;editorTool='stickers';editorToolsOpen=true;selectedArtwork='photo';save();
     if(toReview){
      try{await goDirectCheckout();return;}
      catch(err){notify(err.message||'Review your design before ordering.');go('choose');return;}
     }
-    go('choose');notify(locale()==='zh-CN'?'已将 AI 演示作品应用到手机壳。':'AI preview artwork applied to your case.');
+    go('choose');notify(locale()==='zh-CN'?'已进入自定义二次编辑：可裁剪或更换图片，添加相框、贴纸与文字。':'Opened in Custom Design: crop or replace your photo, or add frames, stickers & text.');
     return;
    }
    if(aiJob?.mode!=='live')throw Error('Choose your photo and start a new AI render.');
@@ -2650,16 +3078,16 @@ async function handleAI(action){
    if(aiJob.model!==state.model)throw Error('Choose the phone model used for this AI image before applying it.');
    if(aiJob.composition?.template_id&&phoneTemplate(state.model,state.phoneTemplateId)?.id!==aiJob.composition.template_id)throw Error('The case template has changed. Choose the original template or generate a new image.');
    const photo=aiJob.resultPhoto;await privateWrite('draft-photo',photo);
-   Object.assign(state,{photo,source:'photo',photoOrigin:'upload',effect:'original',zoom:z,x:px,y:py,photoPlacement:adjusted?{x:px,y:py,scale:z,rotation:0}:generatedPhotoPlacement(aiJob),ai:{styleId:aiJob.styleId,jobId:aiJob.id,mode:'live'}});
-   effectPanelOpen=false;save();
+   Object.assign(state,{photo,source:'photo',keepCollection:false,photoOrigin:'upload',effect:'original',zoom:z,x:px,y:py,photoPlacement:adjusted?{x:px,y:py,scale:z,rotation:0}:generatedPhotoPlacement(aiJob),ai:{styleId:aiJob.styleId,jobId:aiJob.id,mode:'live'}});
+   effectPanelOpen=false;editorTool='stickers';editorToolsOpen=true;selectedArtwork='photo';save();
    if(toReview){
     try{await goDirectCheckout();return;}
     catch(err){notify(err.message||'Review your design before ordering.');go('choose');return;}
    }
-   go('choose');notify('AI image applied. Adjust your crop, then review your print order.');
+   go('choose');notify(locale()==='zh-CN'?'已进入自定义二次编辑：可裁剪或更换图片，添加相框、贴纸与文字。':'Opened in Custom Design: crop or replace your photo, or add frames, stickers & text.');
   }
  }catch(error){aiUi.error=error.message||'The AI service could not be reached. Please try again.';notify(aiUi.error);}
- finally{aiBusy=false;render(true);}
+ finally{aiBusy=false;aiUi.busyAction='';render(true);if(afterAIRender)afterAIRender();}
 }
 let pollBusy=false,pollErrors=0;
 setInterval(async()=>{
@@ -2679,17 +3107,26 @@ setInterval(async()=>{
  finally{pollBusy=false;}
 },3000);
 
-function showOAuthComingSoon(providerLabel){
+function showFeatureComingSoon(kind,label=''){
  document.querySelector('.v35-soon-dialog')?.remove();
  const zh=locale()==='zh-CN';
+ const copy={
+  'change-email':[zh?'换绑邮箱功能开发中':'Change email is coming soon',zh?'当前暂不支持在线修改或换绑登录邮箱。后续将支持新邮箱验证码校验换绑，敬请期待。':'Changing your sign-in email is currently in development and not available yet.'],
+  'social-bind':[zh?`绑定 ${label} 功能开发中`:`Link ${label} is coming soon`,zh?`个人中心内直接绑定 ${label} 账号功能正在开发中。暂可继续使用当前邮箱或已有登录方式使用。`:`Linking ${label} from your account settings is currently in development.`],
+  'social-unbind':[zh?`解绑 ${label} 功能开发中`:`Unlink ${label} is coming soon`,zh?`解除已绑定 ${label} 账号的流程正在开发中，当前暂不支持在线解绑，敬请期待。`:`Unlinking ${label} from your account settings is currently in development.`],
+  'social-coming':[zh?`${label} 登录开发中`:`${label} sign-in is coming soon`,zh?`当前后端尚未接入 ${label} 第三方登录渠道，功能正在开发中，敬请期待。`:`${label} sign-in is currently in development and pending backend integration.`]
+ }[kind]||[zh?'功能开发中':'Coming soon',zh?'该功能正在开发中，敬请期待。':'This feature is currently in development.'];
  const dialog=document.createElement('dialog');
  dialog.className='v35-soon-dialog';
- dialog.setAttribute('aria-label',zh?`${providerLabel} 登录暂未开放`:`${providerLabel} sign-in coming soon`);
- dialog.innerHTML=`<div class="v35-soon-card"><p class="v35-kicker">${zh?'接口对接中':'COMING SOON'}</p><h2>${esc(providerLabel)} ${zh?'快捷登录暂未实现':'sign-in is not yet available'}</h2><p>${zh?'当前后端尚未接入该第三方登录渠道。请先使用邮箱验证码，或使用已开放的 Google / Facebook 快捷登录。':'This OAuth provider is pending backend integration. Please sign in with Email verification code or an active provider for now.'}</p><div class="v35-soon-actions"><button type="button" class="button primary" data-soon-close>${zh?'我知道了':'Got it'}</button></div></div>`;
+ dialog.setAttribute('aria-label',copy[0]);
+ dialog.innerHTML=`<div class="v35-soon-card"><p class="v35-kicker">${zh?'功能开发中':'IN DEVELOPMENT'}</p><h2>${esc(copy[0])}</h2><p>${esc(copy[1])}</p><div class="v35-soon-actions"><button type="button" class="button primary" data-soon-close>${zh?'我知道了':'Got it'}</button></div></div>`;
  document.body.append(dialog);
  dialog.addEventListener('click',e=>{if(e.target===dialog||e.target.closest('[data-soon-close]'))dialog.close();});
  dialog.addEventListener('close',()=>dialog.remove());
  dialog.showModal();
+}
+function showOAuthComingSoon(providerLabel){
+ showFeatureComingSoon('social-coming',providerLabel);
 }
 function downloadHdWallpaper(src){
  const zh=locale()==='zh-CN';
@@ -2738,6 +3175,8 @@ app.addEventListener('click',async event=>{
  }
  const soon=event.target.closest('[data-oauth-soon]');
  if(soon){event.preventDefault();showOAuthComingSoon(soon.dataset.oauthLabel||soon.dataset.oauthSoon);return;}
+ const featureSoon=event.target.closest('[data-feature-soon]');
+ if(featureSoon){event.preventDefault();showFeatureComingSoon(featureSoon.dataset.featureSoon,featureSoon.dataset.featureLabel||'');return;}
  const doodleBtn=event.target.closest('[data-action="open-doodle-studio"]');
  if(doodleBtn){
   event.preventDefault();
@@ -2788,6 +3227,36 @@ app.addEventListener('click',async event=>{
  if(!button)return;event.preventDefault();await handleCustomer(button.dataset.customerAction);
 });
 async function handleCustomer(action,fields){
+ if(action==='edit-name'){customerUI.editingName=true;customerUI.error='';customerUI.success='';render(true);const input=document.getElementById('customer-name');input?.focus({preventScroll:true});input?.select?.();return;}
+ if(action==='cancel-name'){customerUI.editingName=false;customerUI.error='';render(true);return;}
+ if(action==='edit-portrait'){
+  if(avatarDialog||typeof openAvatarDialog!=='function')return;
+  const zh=locale()==='zh-CN';
+  avatarDialog=openAvatarDialog({
+   currentAvatar:profileAvatar,
+   lang:locale(),
+   onSave:async nextAvatar=>{
+    const safe=typeof nextAvatar==='string'&&/^(?:\.\/|\/(?!\/)|data:image\/)/.test(nextAvatar)?nextAvatar:fallbackAvatar;
+    if(workspace.active)await privateWrite('profile-avatar-v1',safe);
+    profileAvatar=safe;
+    render(true);
+    notify(zh?'头像已更新。':'Avatar updated.');
+   },
+   onReset:async()=>{
+    if(workspace.active)await privateWrite('profile-avatar-v1',fallbackAvatar);
+    profileAvatar=fallbackAvatar;
+    render(true);
+    notify(zh?'已恢复默认头像。':'Default avatar restored.');
+   },
+   onClose:()=>{
+    avatarDialog=null;
+    document.querySelector('[data-customer-action="edit-portrait"]')?.focus({preventScroll:true});
+   }
+  });
+  return;
+ }
+ if(action==='manage-addresses'){showAddressPicker('list',{fromAccount:true});return;}
+ if(action==='add-address'){showAddressPicker('form',{fromAccount:true});return;}
  if(action==='credits-toggle'){customerUI.ledgerOpen=!customerUI.ledgerOpen;render(true);return;}
  if(action==='credits-more'||action==='credits-refresh'){const loading=loadCustomerCredits(action==='credits-refresh');render(true);await loading;render(true);return;}
  if(customerUI.busy)return;
@@ -2804,7 +3273,7 @@ async function handleCustomer(action,fields){
   }else if(action==='cancel-social'){
    await signOutCustomer();customerUI.email='';customerUI.codeSent=false;await syncAIAccount();
   }else if(action==='profile'){
-   await updateCustomerName(String(fields.get('displayName')||'').trim());await syncAIAccount();customerUI.success=locale()==='zh-CN'?'个人资料已保存。':'Your profile has been saved.';
+   await updateCustomerName(String(fields.get('displayName')||'').trim());await syncAIAccount();customerUI.editingName=false;customerUI.success=locale()==='zh-CN'?'个人资料已保存。':'Your profile has been saved.';
   }else if(action==='send'||action==='resend'){
    await sendEmailCode(customerUI.email);customerUI.codeSent=true;customerUI.resendAt=Date.now()+60000;
    clearTimeout(resendTimer);resendTimer=setTimeout(()=>{const button=app.querySelector('[data-customer-action="resend"]');if(button&&!customerUI.busy)button.disabled=false;},60000);

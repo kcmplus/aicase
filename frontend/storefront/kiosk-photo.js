@@ -41,9 +41,15 @@ export function openKioskPhotoTransfer({station, lang, onPhoto}) {
  dialog.setAttribute('aria-labelledby','kiosk-photo-title');
  dialog.innerHTML=`<h2 id="kiosk-photo-title">${say('Upload a photo from your phone','用手机扫码传图')}</h2>
   <p role="status">${say('Generating your QR code…','正在生成传图二维码…')}</p>
-  <div class="kiosk-photo-code"></div><button type="button" class="button secondary" autofocus>${say('Close','关闭')}</button>`;
+  <div class="kiosk-photo-code"></div>
+  <div class="kiosk-photo-actions">
+   <button type="button" class="button primary" data-action="refresh" hidden>${say('Refresh QR code','刷新二维码')}</button>
+   <button type="button" class="button secondary" data-action="close" autofocus>${say('Close','关闭')}</button>
+  </div>`;
  const status=dialog.querySelector('[role="status"]');
- const abort=new AbortController();
+ const codeBox=dialog.querySelector('.kiosk-photo-code');
+ const refreshBtn=dialog.querySelector('[data-action="refresh"]');
+ let sessionAbort=null, closed=false;
  let timer, receive='';
  let importing=false;
  function release() {
@@ -52,9 +58,14 @@ export function openKioskPhotoTransfer({station, lang, onPhoto}) {
   receive='';
   void request('receive/',{method:'DELETE',headers:headers(token)},unavailable).catch(()=>{});
  }
- dialog.querySelector('button').onclick=()=>dialog.close();
+ dialog.querySelector('[data-action="close"]').onclick=()=>dialog.close();
+ refreshBtn.onclick=()=>{
+  refreshBtn.disabled=true;
+  startSession();
+ };
  dialog.addEventListener('close',()=>{
-  abort.abort();
+  closed=true;
+  if(sessionAbort)sessionAbort.abort();
   clearTimeout(timer);
   if(!importing)release();
   dialog.remove();
@@ -62,16 +73,22 @@ export function openKioskPhotoTransfer({station, lang, onPhoto}) {
  document.body.append(dialog);
  dialog.showModal();
 
- async function poll(remaining) {
-  if (abort.signal.aborted) return;
-  if (Date.now()>=remaining) { status.textContent=unavailable;return; }
-  const response=await request('receive/',{headers:headers(receive),signal:abort.signal},unavailable);
+ async function poll(remaining, currentAbort) {
+  if (currentAbort.signal.aborted) return;
+  if (Date.now()>=remaining) {
+   release();
+   status.textContent=unavailable;
+   refreshBtn.hidden=false;
+   refreshBtn.disabled=false;
+   return;
+  }
+  const response=await request('receive/',{headers:headers(receive),signal:currentAbort.signal},unavailable);
   if(response.status===204){
-   timer=setTimeout(()=>void poll(remaining).catch(showError),2000);
+   timer=setTimeout(()=>void poll(remaining, currentAbort).catch(error=>showError(error, currentAbort)),2000);
    return;
   }
   const blob=await response.blob();
-  if(abort.signal.aborted)return;
+  if(currentAbort.signal.aborted)return;
   importing=true;
   try {
    if(!await onPhoto(new File([blob],'phone-photo.jpg',{type:'image/jpeg'})))throw Error(failed);
@@ -82,25 +99,43 @@ export function openKioskPhotoTransfer({station, lang, onPhoto}) {
   }
  }
 
- function showError(error) {
-  if(!abort.signal.aborted)status.textContent=error.message===unavailable?unavailable:failed;
+ function showError(error, currentAbort) {
+  if(currentAbort.signal.aborted)return;
+  status.textContent=error.message===unavailable?unavailable:failed;
+  refreshBtn.hidden=false;
+  refreshBtn.disabled=false;
  }
 
- void (async()=>{
-  const response=await request('',{
-   method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({device_id:station.device_id,shop_id:station.shop_id}),signal:abort.signal,
-  },unavailable);
-  const session=await response.json();
-  if(!validToken(session.upload)||!validToken(session.receive)||session.expires_in!==300)throw Error(failed);
-  receive=session.receive;
-  const link=new URL(location.pathname,location.origin);
-  link.searchParams.set('lang',lang);
-  link.hash='kiosk-upload?transfer='+session.upload;
-  dialog.querySelector('.kiosk-photo-code').replaceChildren(qrImage(link.href,say('Scan to upload','扫码上传照片')));
-  status.textContent=say('Open your camera and scan. This code expires in 5 minutes.','用手机相机扫码，二维码 5 分钟内有效。');
-  await poll(Date.now()+session.expires_in*1000);
- })().catch(showError);
+ function startSession() {
+  if(closed)return;
+  if(sessionAbort)sessionAbort.abort();
+  clearTimeout(timer);
+  release();
+  const currentAbort=new AbortController();
+  sessionAbort=currentAbort;
+  refreshBtn.hidden=true;
+  refreshBtn.disabled=false;
+  codeBox.replaceChildren();
+  status.textContent=say('Generating your QR code…','正在生成传图二维码…');
+  void (async()=>{
+   const response=await request('',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({device_id:station.device_id,shop_id:station.shop_id}),signal:currentAbort.signal,
+   },unavailable);
+   const session=await response.json();
+   if(currentAbort.signal.aborted)return;
+   if(!validToken(session.upload)||!validToken(session.receive)||session.expires_in!==300)throw Error(failed);
+   receive=session.receive;
+   const link=new URL(location.pathname,location.origin);
+   link.searchParams.set('lang',lang);
+   link.hash='kiosk-upload?transfer='+session.upload;
+   codeBox.replaceChildren(qrImage(link.href,say('Scan to upload','扫码上传照片')));
+   status.textContent=say('Open your camera and scan. This code expires in 5 minutes.','用手机相机扫码，二维码 5 分钟内有效。');
+   await poll(Date.now()+session.expires_in*1000, currentAbort);
+  })().catch(error=>showError(error, currentAbort));
+ }
+
+ startSession();
 }
 
 export async function uploadKioskPhoto(token, original, lang) {

@@ -8,15 +8,15 @@ test('printing, printed, dispensing and dispensed remain distinct in both langua
  const codes=['printing','printed','delivering','dispensed'];
  for(const lang of ['zh-CN','en-US'])assert.equal(new Set(codes.map(code=>progressText({code},lang).label)).size,4);
  const panel=progressPanel({code:'dispensed',payment:'paid'},{lang:'zh-CN'});
- assert.ok(panel.includes('已出货，请取件'));
+ assert.ok(panel.includes('已出货，请取走手机壳'));
  assert.ok(!panel.includes('已领取'));
  assert.equal(progressPaymentText({code:'printing',payment:'free'},'zh-CN'),'0 元免付已确认');
- assert.equal(progressText({code:'new-unknown-code'},'zh-CN').label,'设备进度待核实');
+ assert.equal(progressText({code:'new-unknown-code'},'zh-CN').label,'正在同步最新进度');
 });
 test('stale, test and shipping progress never invent verified printing, and text is escaped',()=>{
  for(const code of ['test','delivery','unverified'])assert.ok(!progressPanel({code}).includes('aria-current="step"'));
  const html=progressPanel({code:'unverified',stale:true,message:'<script>bad</script>',device:{name:'<img src=x>',location:'A & B'}},{lang:'zh-CN'});
- assert.ok(html.includes('最后已知进度'));
+ assert.ok(html.includes('最近一次进度'));
  assert.ok(!html.includes('<script>'));assert.ok(!html.includes('<img'));
  assert.ok(html.includes('A &amp; B'));
 });
