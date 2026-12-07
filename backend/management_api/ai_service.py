@@ -103,6 +103,18 @@ def current_config():
     return AIServiceConfig.objects.filter(pk=1).first() or AIServiceConfig(pk=1)
 
 
+def dashboard_status():
+    config = current_config()
+    state = 'unconfigured'
+    if config.api_key_ciphertext:
+        try:
+            state = config.last_check_status if decrypt_api_key(config) else 'unconfigured'
+        except CredentialStorageUnavailable:
+            state = 'unreadable'
+    return {'provider_label': PROVIDERS[config.provider]['label'], 'state': state,
+            'last_check_at': config.last_check_at}
+
+
 def safe_config(config):
     from .models import AIRender
     latest = AIRender.objects.only('provider','status','model_name','error_code','error_message','created_at','completed_at').first()

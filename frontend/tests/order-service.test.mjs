@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {providerOrderRoute,requireDisplayedOrder,orderAccessKey,orderRequest,savedOrder,checkoutBody,courierDeliveryAddress,checkoutEmailField,getPaymentConfig,stripeCheckoutUrl} from '../storefront/order-service.js';
+import {providerOrderRoute,requireDisplayedOrder,orderAccessKey,orderRequest,savedOrder,checkoutBody,checkoutAddress,checkoutEmailField,getPaymentConfig,stripeCheckoutUrl} from '../storefront/order-service.js';
 import {createPersonalPass} from '../storefront/simple-core.js';
 import {phone} from '../storefront/art.js';
 import {makePersonalDesign} from '../storefront/simple-personalize.js';
@@ -215,13 +215,14 @@ test('missing or stale active order cannot silently no-op or submit a different 
 });
 
 test('courier checkout transmits its saved address and preserves the frozen server quote',()=>{
- const deliveryAddress={recipient:'Test Recipient',phone:'1234567',region:'US / NY / New York',street:'123 Synthetic Street',postal:''};
- const draft={requestKey:crypto.randomUUID(),pass:pass(),fulfillmentType:'courier',deliveryAddress};
+ const deliveryAddress={recipient:'Test Recipient',phone:'1234567',region:'New York, NY, United States',street:'123 Synthetic Street, Apt 4',postal:'10001'};
+ const addressEntry={...deliveryAddress,country:'United States',state:'NY',city:'New York',streetLine:'123 Synthetic Street',apt:'Apt 4',id:'addr-1',isDefault:true,updatedAt:1};
+ const draft={requestKey:crypto.randomUUID(),pass:pass(),fulfillmentType:'courier',deliveryAddress:Object.freeze(addressEntry)};
  const body=checkoutBody(draft,{accepted:true,amount:'14.00',provider:'stripe',mode:'test'});
  assert.deepEqual(body.delivery_address,deliveryAddress);assert.equal(body.expected_amount,'14.00');assert.equal(body.fulfillment_type,'courier');
  assert.equal('delivery_address' in checkoutBody({...draft,fulfillmentType:'pickup'},{accepted:true,amount:'10.00'}),false);
  const uiAddress={...deliveryAddress,country:'United States',state:'CA',city:'San Francisco',apt:'Apt 2',streetLine:'123 Synthetic Street',id:'addr-1',isDefault:true,updatedAt:12345};
- assert.deepEqual(courierDeliveryAddress(uiAddress),deliveryAddress);
+ assert.deepEqual(checkoutAddress(uiAddress),deliveryAddress);
  assert.deepEqual(checkoutBody({...draft,deliveryAddress:uiAddress},{accepted:true,amount:'14.00',provider:'stripe',mode:'test'}).delivery_address,deliveryAddress);
  const shippingQuote={version:1,currency:'USD',print_amount:'10.00',shipping_amount:'4.00',total_amount:'14.00'};
  const saved=savedOrder({reference:'courier',snapshot:draft.pass,amount:'14.00',fulfillment_type:'courier',delivery_address:deliveryAddress,shipping_quote:shippingQuote});
@@ -237,4 +238,29 @@ test('courier config requests and validates the full server quote separately fro
 test('free courier receipt never instructs the customer to scan or print at a station',()=>{
  const view=paymentState({mode:'free_test',status:'paid',fulfillmentType:'courier'});
  assert.match(view.message,/No payment was collected/);assert.doesNotMatch(view.message,/station|scan|print/i);assert.equal(view.canPay,false);
+});
+
+test('nested validation responses use friendly localized messages and preserve status', async()=>{
+ const {setLocale}=await import('../storefront/simple-i18n.js');
+ const failure=payload=>orderRequest('',{key:'a'.repeat(64),fetcher:async()=>({ok:false,status:400,json:async()=>payload})});
+ const stock={snapshot:{non_field_errors:['This phone model is out of stock or unavailable. Please choose again.']}};
+ try{
+  setLocale('zh-CN');
+  await assert.rejects(failure(stock),e=>e.status===400&&e.message==='该机型已缺货或暂不可用，请重新选择。');
+  await assert.rejects(failure({detail:JSON.stringify(stock)}),/缺货/);
+  await assert.rejects(failure({delivery_address:{phone:['Ensure this field has at least 6 characters.']}}),/联系电话/);
+  await assert.rejects(failure({detail:'internal-stack-trace'}),e=>e.message==='请检查所填信息后再试。');
+  setLocale('en-US');
+  await assert.rejects(failure(stock),/This phone model is out of stock/);
+ }finally{setLocale('en-US');}
+});
+
+test('admin validation uses Chinese while the customer locale is English',async()=>{
+ const {apiError}=await import('../storefront/api-error.js');
+ const {setLocale}=await import('../storefront/simple-i18n.js');
+ setLocale('en-US');
+ const data={snapshot:{non_field_errors:['This phone model is out of stock or unavailable. Please choose again.']}};
+ assert.match(apiError(data,400,{admin:true}).message,/缺货/);
+ assert.match(apiError(data,400).message,/out of stock/);
+ assert.equal(apiError({detail:'只有快递订单可以登记物流信息。'},400,{admin:true}).message,'只有快递订单可以登记物流信息。');
 });

@@ -43,9 +43,17 @@ def stock_template(stock):
             'previewOnly': True, 'inventoryItemId': stock.pk}
 
 
-def resolve_stock_template(model, template_id, *, require_stock=True):
-    queryset = available_stocks() if require_stock else published_stocks()
-    for stock in queryset.filter(product__phone_model__name=model).order_by('pk'):
+def design_template_items():
+    """Published product artwork may be used even when its station has no stock."""
+    return DeviceProduct.objects.select_related('product__phone_model').filter(
+        product__active=True, product__phone_model__active=True, product__phone_model__brand__active=True,
+        template_imported_url=F('template_url'), template_width__gt=0, template_height__gt=0,
+    ).exclude(template_image='').exclude(template_mask='').order_by('pk')
+
+
+def resolve_stock_template(model, template_id, *, courier=False):
+    items = design_template_items() if courier else available_stocks()
+    for stock in items.filter(product__phone_model__name=model).order_by('pk'):
         template = stock_template(stock)
         if template['id'] == template_id:
             return stock, template
@@ -102,7 +110,7 @@ def model_record(model, sources, *, scoped):
 def design_models():
     """Published models and styles can be designed without pickup inventory."""
     models, templates, sources = [], [], {}
-    previews = published_stocks().order_by('pk')
+    previews = design_template_items()
     for stock in [*available_stocks().order_by('pk'), *previews]:
         material = stock_material(stock)
         if material:

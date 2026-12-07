@@ -209,6 +209,8 @@ class OrderViewSet(AuditedViewSet):
     ordering_fields = ["created_at", "amount", "status"]
     http_method_names = ["get", "patch", "head", "options"]
     def get_serializer_class(self):
+        if self.action == "partial_update":
+            return s.PrintOrderUpdateSerializer
         return s.PrintOrderDetailSerializer if self.action == "retrieve" else s.PrintOrderSerializer
     def get_queryset(self):
         from .order_progress import with_order_progress, GROUPS
@@ -232,8 +234,8 @@ class OrderViewSet(AuditedViewSet):
         return Response(data)
 
     def update(self, request, *args, **kwargs):
-        if set(request.data) - {"notes"}:
-            raise serializers.ValidationError({"detail": "只能修改客服备注；付款和打印状态由业务服务更新。"})
+        if set(request.data) - {"notes", "shipping_method", "tracking_number"}:
+            raise serializers.ValidationError({"detail": "可修改客服备注或快递物流信息，付款和打印状态由业务服务更新。"})
         return super().update(request, *args, **kwargs)
 
 class AuditViewSet(viewsets.ReadOnlyModelViewSet):
@@ -272,15 +274,23 @@ class PermissionsView(APIView):
             return Response(status=403)
         return Response(s.PermissionSerializer(s.manageable_permissions().order_by("content_type__model", "codename"), many=True).data)
 
+@method_decorator(never_cache, name="dispatch")
 class DashboardView(APIView):
     permission_classes = [IsAdminUser]
     def get(self, request):
         models = [("brands", m.Brand), ("phone_models", m.PhoneModel), ("designs", m.DesignTemplate), ("graphics", m.Graphic), ("ai_styles", m.AIStyle), ("ai_examples", m.AIExample), ("plans", m.PricingPlan), ("orders", m.PrintOrder), ("customers", m.Customer)]
         counts = {key: model.objects.count() for key, model in models if request.user.has_perm(f"management_api.view_{model._meta.model_name}")}
         logs = m.AuditLog.objects.all()[:6] if request.user.has_perm("management_api.view_auditlog") else []
-        from .stripe_payments import payment_config
-        payment = payment_config()
-        return Response({"counts": counts, "activity": s.AuditLogSerializer(logs, many=True).data, "storefront_connected": True, "connected_resources": ["plans", "ai_styles", "ai_examples", "orders"], "payments_connected": payment["provider"] == "stripe" and payment["available"], "ai_connected": False})
+        from .ai_service import dashboard_status
+        from .payments import configured_channel
+        ai = dashboard_status()
+        payment = configured_channel()
+        return Response({
+            "counts": counts, "activity": s.AuditLogSerializer(logs, many=True).data,
+            "storefront_connected": True, "connected_resources": ["plans", "ai_styles", "ai_examples", "orders"],
+            "payment": payment, "payments_connected": payment["provider"] in ("stripe", "airwallex") and payment["available"],
+            "ai": ai, "ai_connected": ai["state"] in ("ok", "untested"),
+        })
 
 class UploadView(APIView):
     permission_classes = [IsAdminUser]

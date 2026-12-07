@@ -59,12 +59,14 @@ export function courierAddressForm(draft,lang='en-US'){
 }
 export function deliveryStatusPanel(order,{lang='en-US',busy=false}={}){
  const zh=lang==='zh-CN',say=(en,cn)=>zh?cn:en;
- if(isPickup(order)||['cancelled','completed','collected'].includes(order.status)||(order.refund&&order.refund.status!=='failed'))return '';
+ const tracking=order.fulfillmentType==='courier'&&(order.shippingMethod||order.trackingNumber)
+  ?`<section class="device-fulfillment"><h3>${say('Shipment details','快递物流')}</h3><dl>${order.shippingMethod?`<dt>${say('Shipping service','配送方式 / 承运商')}</dt><dd>${esc(order.shippingMethod)}</dd>`:''}${order.trackingNumber?`<dt>${say('Tracking number','运单号')}</dt><dd translate="no">${esc(order.trackingNumber)}</dd>`:''}</dl></section>`:'';
+ if(isPickup(order)||['cancelled','completed','collected'].includes(order.status)||(order.refund&&order.refund.status!=='failed'))return tracking;
  if(order.fulfillmentType==='courier'&&order.shippingQuote?.version===1){
   const a=order.deliveryAddress||{};
-  return `<section class="device-fulfillment v35-od-shipping-box" aria-label="${say('Shipping address','收货信息')}"><h3>${say('Shipping address','收货信息')}</h3><div class="v35-od-shipping-person"><strong>${esc(a.recipient||'—')}</strong><span>${esc(a.phone||'')}</span></div><p class="v35-od-shipping-addr">${esc(a.street||'')}${a.region?`<br>${esc(a.region)}`:''}${a.postal?` · ${esc(a.postal)}`:''}</p><p class="v35-od-shipping-note">${say('Crafted and shipped in 3–5 business days. Contact order support if you need to update your address.','预计 3–5 个工作日制作并寄出。物流发出后同步进度，如需修改地址请联系售后。')}</p></section>`;
+  return tracking+`<section class="device-fulfillment v35-od-shipping-box" aria-label="${say('Shipping address','收货信息')}"><h3>${say('Shipping address','收货信息')}</h3><div class="v35-od-shipping-person"><strong>${esc(a.recipient||'—')}</strong><span>${esc(a.phone||'')}</span></div><p class="v35-od-shipping-addr">${esc(a.street||'')}${a.region?`<br>${esc(a.region)}`:''}${a.postal?` · ${esc(a.postal)}`:''}</p><p class="v35-od-shipping-note">${say('Crafted and shipped in 3–5 business days. Shipping details appear here once entered. Contact order support if you need to update your address.','预计 3–5 个工作日制作并寄出。工作人员登记后，可在此查看配送方式和运单号。如需修改地址，请联系售后。')}</p></section>`;
  }
- if(['courier','air'].includes(order.fulfillmentType))return `<section class="device-fulfillment"><h3>${deliveryLabel(order.fulfillmentType,lang)}</h3><p>${say('This order follows a separate delivery process. Contact support for its fulfillment status.','此订单走独立配送流程，请联系客服确认履约进度。')}</p></section>`;
+ if(['courier','air'].includes(order.fulfillmentType))return tracking+`<section class="device-fulfillment"><h3>${deliveryLabel(order.fulfillmentType,lang)}</h3><p>${say('This order follows a separate delivery process. Contact support for its fulfillment status.','此订单走独立配送流程，请联系客服确认履约进度。')}</p></section>`;
  if(!['pending','paid'].includes(order.status))return '';
  return `<section class="device-fulfillment"><h3>${deliveryLabel('unspecified',lang)}</h3><p>${order.fulfillment?say('This existing order needs staff review. No new print command will be sent.','此历史订单需要工作人员核对，不会重新下发打印指令。'):say('Confirm how you will receive this order before payment or printing.','付款或打印前，请先确认这笔订单的配送方式。')}</p>${!order.fulfillment&&['pending','paid'].includes(order.status)&&(!order.refund||order.refund.status==='failed')?`<button class="button secondary full" data-action="confirm-pickup" ${busy?'disabled':''}>${say('Confirm on-site pickup','确认设备现场自取')}</button>`:''}</section>`;
 }

@@ -4,7 +4,7 @@ from decimal import Decimal
 from unittest.mock import patch
 from django.test import TestCase, override_settings
 from . import test_stripe as stripe_tests, test_airwallex as awx_tests
-from .models import PricingPlan, PrintOrder, PrintRefund, SupplierOrder
+from .models import Brand, Device, DeviceProduct, DeviceProviderConnection, PhoneModel, SupplierProduct, PricingPlan, PrintOrder, PrintRefund, SupplierOrder
 from .courier import frozen_courier_valid
 
 ADDRESS = {'recipient': 'Synthetic recipient', 'phone': '+1 555 0100', 'region': 'US / NY / New York', 'street': '123 Test St', 'postal': '10001'}
@@ -91,6 +91,70 @@ class CourierTests(TestCase):
         self.assertFalse(SupplierOrder.objects.exists())
         for suffix, payload in [('device/', {'device_id':'1','shop_id':'1'}), ('confirm-print/', {'confirm':True})]:
             self.assertEqual(self.client.post(f'/api/v1/store/orders/{free.reference}/{suffix}', payload, format='json').status_code, 409)
+
+    def test_ship_with_stale_empty_station_and_frozen_template(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .store_catalog import stock_template
+        connection = DeviceProviderConnection.objects.create(name='test', shop_id='123', base_url='https://example.com')
+        device = Device.objects.create(connection=connection, vendor_device_id='1', active=False)
+        model = PhoneModel.objects.create(name='Courier Phone', code='courier-phone', brand=Brand.objects.first(), active=True)
+        product = SupplierProduct.objects.create(connection=connection, phone_model=model, active=True,
+            product_id='1', goods_id='1', specs=[{'spec_name':'版本', 'spec_value':'磁吸款'}])
+        item = DeviceProduct.objects.create(device=device, product=product, stock=0, present=False,
+            observed_at=timezone.now()-timedelta(days=2), template_image='test-overlay.png', template_mask='test-mask.png',
+            template_url='https://example.com/t', template_imported_url='https://example.com/t', template_width=500, template_height=800)
+        snap = self.payload['snapshot']
+        snap.update(model=model.name, phoneTemplateId=stock_template(item)['id'], caseMaterial='magnetic')
+        pickup = {**self.payload, 'fulfillment_type':'pickup', 'expected_amount':'10.00'}
+        del pickup['delivery_address']
+        self.assertEqual(self.client.post('/api/v1/store/orders/', pickup, format='json').status_code, 400)
+        for change in ({'caseMaterial':'standard'}, {'phoneTemplateId':'supplier-1-invalid'}):
+            invalid = {**self.payload, 'snapshot': {**snap, **change}}
+            self.assertEqual(self.client.post('/api/v1/store/orders/', invalid, format='json').status_code, 400)
+        order = self.create()
+        self.assertEqual(order.snapshot['_template']['id'], snap['phoneTemplateId'])
+        self.assertNotIn('_inventory_item', order.snapshot)
+        self.assertEqual(order.case_material, 'magnetic')
+        self.assertFalse(SupplierOrder.objects.exists())
+
+    def test_courier_supports_published_model_and_style_without_station_template(self):
+        model = PhoneModel.objects.create(name='Delivery Only', code='courier-only', brand=Brand.objects.first(), active=True)
+        self.payload['snapshot'].update(model=model.name, caseMaterial='standard')
+        model.active = False
+        model.save()
+        self.assertEqual(self.client.post('/api/v1/store/orders/', self.payload, format='json').status_code, 400)
+        model.active = True
+        model.save()
+        order = self.create()
+        self.assertNotIn('_inventory_item', order.snapshot)
+        self.assertNotIn('phoneTemplateId', order.snapshot)
+
+    def test_staff_tracking_is_private_and_separate_from_order_status(self):
+        order = self.create()
+        url = f'/api/v1/admin/orders/{order.pk}/'
+        public = f'/api/v1/store/orders/{order.reference}/'
+        tracking = {'shipping_method': 'UPS Ground', 'tracking_number': '0001TEST'}
+        self.client.force_authenticate(self.staff)
+        self.assertEqual(self.client.patch(url, tracking, format='json').status_code, 403)
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.patch(url, {'tracking_number':'A'*101}, format='json').status_code, 400)
+        for _ in range(2):
+            self.assertEqual(self.client.patch(url, tracking, format='json').status_code, 200)
+        self.assertEqual(self.client.get(url).data['shipping_method'], 'UPS Ground')
+        order.refresh_from_db()
+        self.assertEqual(order.status, 'pending')
+        self.assertEqual(order.amount, Decimal('14.00'))
+        self.assertNotIn('tracking_number', self.client.get('/api/v1/admin/orders/').data['results'][0])
+        self.client.force_authenticate(None)
+        self.client.credentials(HTTP_X_ORDER_KEY='a'*64)
+        self.assertEqual(self.client.get(public).data['tracking_number'], '0001TEST')
+        self.assertNotIn('tracking_number', self.client.get('/api/v1/store/orders/').data['results'][0])
+        self.client.credentials(HTTP_X_ORDER_KEY='b'*64)
+        self.assertEqual(self.client.get(public).status_code, 404)
+        PrintOrder.objects.filter(pk=order.pk).update(fulfillment_type='pickup')
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.patch(url, tracking, format='json').status_code, 400)
 
     def test_shipping_initializer_defaults_zero_and_preserves_manual_settings(self):
         from importlib import import_module

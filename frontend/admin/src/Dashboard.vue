@@ -1,6 +1,7 @@
 <script setup>
 import {computed, onMounted, ref} from 'vue';
 import {ArrowRight, Box, CollectionTag, Connection, DataBoard, Iphone, Picture, Refresh, Tickets, User, Wallet} from '@element-plus/icons-vue';
+import TrafficReport from './TrafficReport.vue';
 import {api, can, session} from './api.js';
 import {displayLabels, resources, viewPermissionsFor} from './resources.js';
 
@@ -28,20 +29,43 @@ const visibleMetrics=computed(()=>metricItems.filter(({key})=>key in (data.value
 const visibleShortcuts=computed(()=>shortcuts.filter(({key})=>
   (!resources[key].superuserOnly||session.user?.is_superuser)&&viewPermissionsFor(key).some(can)
 ));
-const statusItems=computed(()=>[
-  {label:'管理后台 API',labelValue:error.value?'读取失败':'已连接',tone:error.value?'warning':'ok'},
-  {label:'用户端同步',labelValue:data.value?.storefront_connected?'已接通':'待接通',tone:data.value?.storefront_connected?'ok':'idle'},
-  {label:'Stripe 支付',labelValue:data.value?.payments_connected?'已启用':'未启用',tone:data.value?.payments_connected?'ok':'idle'},
-]);
+const unknownStatus={labelValue:'状态未知',tone:'idle'};
+const aiStates={
+  unconfigured:{labelValue:'未配置',tone:'idle'},
+  unreadable:{labelValue:'密钥无法读取',tone:'warning'},
+  untested:{labelValue:'已配置 · 待检查',tone:'idle'},
+  ok:{labelValue:'上次检查通过',tone:'ok'},
+  error:{labelValue:'上次检查失败',tone:'warning'},
+};
+function paymentStatus(payment,provider){
+  if(!payment)return unknownStatus;
+  if(payment.provider!==provider)return {labelValue:'未启用',tone:'idle'};
+  const mode=payment.mode==='live'?'正式':'测试';
+  return payment.available?{labelValue:mode+' · 已启用',tone:'ok'}:{labelValue:mode+' · 配置异常',tone:'warning'};
+}
+const statusItems=computed(()=>{
+  const current=error.value?null:data.value;
+  const ai=current?.ai;
+  return [
+    {label:'管理后台 API',labelValue:error.value?'读取失败':'已连接',tone:error.value?'warning':'ok'},
+    {label:'用户端同步',...(current?{labelValue:current.storefront_connected?'已接通':'待接通',tone:current.storefront_connected?'ok':'idle'}:unknownStatus)},
+    {label:ai?.provider_label?'AI 生图 · '+ai.provider_label:'AI 生图',...(aiStates[ai?.state]||unknownStatus),
+      title:ai?.last_check_at?'上次连接检查 '+formatDate(ai.last_check_at):undefined},
+    {label:'Airwallex 支付',...paymentStatus(current?.payment,'airwallex')},
+    {label:'Stripe 支付',...paymentStatus(current?.payment,'stripe')},
+  ];
+});
 
 async function refresh(){
   if(loading.value)return;
+  trafficReport.value?.refresh();
   loading.value=true;
   error.value='';
   try{data.value=await api('admin/dashboard/');}
   catch(failure){error.value=failure.message;}
   finally{loading.value=false;}
 }
+const trafficReport=ref(null);
 function formatDate(value){
   const timestamp=new Date(value).getTime();
   return value&&Number.isFinite(timestamp)?dateFormat.format(timestamp):'—';
@@ -61,10 +85,12 @@ onMounted(refresh);
       </div>
       <div class="dashboard-hero-actions">
         <span class="dashboard-environment">{{environment}}</span>
+        <el-button tag="a" href="https://dash.cloudflare.com/?to=/:account/web-analytics" target="_blank" rel="noopener noreferrer">网站流量（Cloudflare）</el-button>
         <el-button type="primary" :icon="Refresh" :loading="loading" @click="refresh">刷新数据</el-button>
       </div>
     </header>
 
+    <TrafficReport v-if="session.user?.is_superuser" ref="trafficReport"/>
     <el-alert v-if="error" :title="error" type="error" show-icon :closable="false"/>
     <el-skeleton v-if="loading&&!data" :rows="5" animated/>
     <template v-if="data">
@@ -102,7 +128,7 @@ onMounted(refresh);
           <dl class="dashboard-status-list">
             <div v-for="item in statusItems" :key="item.label">
               <dt>{{item.label}}</dt>
-              <dd :class="'dashboard-status--'+item.tone">{{item.labelValue}}</dd>
+              <dd :class="'dashboard-status--'+item.tone" :title="item.title">{{item.labelValue}}</dd>
             </div>
           </dl>
         </section>
