@@ -52,6 +52,31 @@ class AirwallexTests(TestCase):
         self.assertEqual(response.status_code, 201, response.data)
         return PrintOrder.objects.get()
 
+    def test_dashboard_reports_configured_channel_independently_of_zero_price(self):
+        self.client.force_login(self.staff)
+        url = '/api/v1/admin/dashboard/'
+
+        def expect(provider, mode, available, connected):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.data['payment'], {'provider': provider, 'mode': mode, 'available': available})
+            self.assertEqual(response.data['payments_connected'], connected)
+            for value in VALUES.values():
+                self.assertNotIn(value, response.content.decode())
+
+        PricingPlan.objects.filter(kind='print', active=True).update(price=0)
+        self.assertEqual(self.client.get('/api/v1/store/payment-config/').data['provider'], 'free')
+        expect('airwallex', 'test', True, True)
+        AirwallexConfig.objects.update(mode='live')
+        expect('airwallex', 'live', False, False)
+        AirwallexConfig.objects.update(live_credentials=encrypt_credentials(VALUES))
+        expect('airwallex', 'live', True, True)
+        AirwallexConfig.objects.update(enabled=False)
+        expect('demo', 'demo', True, False)
+        StripeConfig.objects.create(enabled=True, storefront_url='https://shop.example.com/',
+                                    test_credentials=encrypt_credentials({'secret_key': 'test', 'webhook_secret': 'test'}))
+        expect('stripe', 'test', True, True)
+
     def checkout(self, order):
         return self.client.post(f'/api/v1/store/orders/{order.reference}/checkout/', {}, format='json')
 

@@ -28,8 +28,15 @@ def disable_other(request, config):
         audit(request, 'update', config._meta.label_lower, config, '切换支付渠道，停止此渠道接收新订单')
 
 
-def payment_config(fulfillment_type="pickup"):
+def configured_channel():
     from . import stripe_payments, airwallex_payments
+    config = airwallex_payments.current_config()
+    if config.enabled:
+        return airwallex_payments.payment_config(config)
+    return stripe_payments.payment_config()
+
+
+def payment_config(fulfillment_type="pickup"):
     # A zero-priced print plan is an explicit no-charge workflow test, never a live receipt.
     if fulfillment_type == 'pickup' and PricingPlan.objects.filter(kind='print', active=True, price=0).exists():
         return {'provider': 'free', 'mode': 'test', 'available': True, 'zero_price_test': True}
@@ -37,10 +44,7 @@ def payment_config(fulfillment_type="pickup"):
         from .courier import courier_quote
         if courier_quote()['total_amount'] == '0.00':
             return {'provider': 'free', 'mode': 'test', 'available': True, 'zero_price_test': True}
-    config = airwallex_payments.current_config()
-    if config.enabled:
-        return airwallex_payments.payment_config(config)
-    return stripe_payments.payment_config()
+    return configured_channel()
 
 
 def checkout_settings(provider, mode, fulfillment_type="pickup"):

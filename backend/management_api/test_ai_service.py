@@ -33,6 +33,33 @@ class AIServiceTests(TestCase):
     def save_key(self):
         return self.client.patch(PATH, {"revision": 0, "api_key": FAKE_KEY}, format="json")
 
+    @patch('management_api.ai_service.check_ai778_connection')
+    def test_dashboard_follows_active_provider_key_and_last_check(self, check):
+        url = '/api/v1/admin/dashboard/'
+
+        def expect(state, connected, provider):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.data['ai']['state'], state)
+            self.assertEqual(response.data['ai']['provider_label'], provider)
+            self.assertEqual(response.data['ai_connected'], connected)
+            self.assertNotIn(FAKE_KEY, response.content.decode())
+            return response.data['ai']['last_check_at']
+
+        expect('unconfigured', False, 'OpenAI')
+        self.save_key()
+        expect('untested', True, 'OpenAI')
+        self.client.patch(PATH, {'revision': 1, 'provider': 'ai778'}, format='json')
+        expect('unconfigured', False, '七七八 AI')
+        self.client.patch(PATH, {'revision': 2, 'api_key': FAKE_KEY}, format='json')
+        for ok, state in [(True, 'ok'), (False, 'error')]:
+            check.return_value = (ok, 'checked')
+            self.client.post(PATH+'check/', {'revision': 3})
+            self.assertIsNotNone(expect(state, ok, '七七八 AI'))
+        with self.settings(AI_CONFIG_ENCRYPTION_KEY=Fernet.generate_key().decode()):
+            expect('unreadable', False, '七七八 AI')
+        self.assertEqual(check.call_count, 2)
+
     def test_provider_switch_preserves_encrypted_keys_and_models_separately(self):
         self.save_key()
         relay_key = 'test-relay-key-canary-5678'
