@@ -23,7 +23,7 @@
 | `CLOUDFLARE_WEB_ANALYTICS_SITE_TAG` | Web Analytics 站点的 `site_tag`，可在已登录的报表 GraphQL 请求变量或 RUM API 的站点列表中核对。Zone ID 和页面脚本里的 site token 用途不同。 |
 | `CLOUDFLARE_ANALYTICS_TOKEN` | 服务端专用只读 API Token |
 
-超级管理员打开工作台后，`GET /api/v1/admin/dashboard/traffic/` 由 Django 调用 Cloudflare GraphQL 的 `rumPageloadEventsAdaptiveGroups`。统计范围为最近 24 小时、主机 `popomoshop.com`；按 `requestPath_neq: "/admin"` 与 `requestPath_notlike: "/admin/%"` 同时过滤，再聚合浏览量和访问次数。该筛选也适用于已采集的历史数据。成功结果缓存 5 分钟。[GraphQL 查询筛选](https://developers.cloudflare.com/analytics/graphql-api/features/filtering/) · [站点标识查询](https://developers.cloudflare.com/api/resources/rum/subresources/site_info/)
+超级管理员打开工作台后，`GET /api/v1/admin/dashboard/traffic/` 由 Django 调用 Cloudflare GraphQL 的 `rumPageloadEventsAdaptiveGroups`。可切换最近 24 小时、7 天、30 天（查询参数 `period=24h|7d|30d`，默认 24h），主机限定为 `popomoshop.com`；按 `requestPath_neq: "/admin"` 与 `requestPath_notlike: "/admin/%"` 同时过滤，再聚合浏览量和访问次数。该筛选也适用于已采集的历史数据。报表显示总量、每次访问浏览量、UTC 小时或日期趋势，并列出来源（按访问次数）、国家或地区与设备（按浏览量）各前五名。首尾时间桶只含所选时段内的数据。各时段独立缓存 5 分钟；Cloudflare 拒绝查询或返回不完整数据时显示错误。[GraphQL 查询筛选](https://developers.cloudflare.com/analytics/graphql-api/features/filtering/) · [站点标识查询](https://developers.cloudflare.com/api/resources/rum/subresources/site_info/)
 
 ### 停止采集后台页面
 
