@@ -209,6 +209,8 @@ class OrderViewSet(AuditedViewSet):
     ordering_fields = ["created_at", "amount", "status"]
     http_method_names = ["get", "patch", "head", "options"]
     def get_serializer_class(self):
+        if self.action == "partial_update":
+            return s.PrintOrderUpdateSerializer
         return s.PrintOrderDetailSerializer if self.action == "retrieve" else s.PrintOrderSerializer
     def get_queryset(self):
         from .order_progress import with_order_progress, GROUPS
@@ -232,8 +234,8 @@ class OrderViewSet(AuditedViewSet):
         return Response(data)
 
     def update(self, request, *args, **kwargs):
-        if set(request.data) - {"notes"}:
-            raise serializers.ValidationError({"detail": "只能修改客服备注；付款和打印状态由业务服务更新。"})
+        if set(request.data) - {"notes", "shipping_method", "tracking_number"}:
+            raise serializers.ValidationError({"detail": "可修改客服备注或快递物流信息，付款和打印状态由业务服务更新。"})
         return super().update(request, *args, **kwargs)
 
 class AuditViewSet(viewsets.ReadOnlyModelViewSet):

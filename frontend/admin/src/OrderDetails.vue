@@ -1,6 +1,6 @@
 <script setup>
 import {ref,onMounted,onBeforeUnmount,computed} from 'vue';
-import {api} from './api.js';
+import {api,can} from './api.js';
 import OrderCustomer from './OrderCustomer.vue';
 import OrderProgress from './OrderProgress.vue';
 import {startVisiblePolling} from '../../storefront/visible-polling.js';
@@ -13,6 +13,19 @@ const props=defineProps({id:{type:Number,required:true}});
 const emit=defineEmits(['updated']);
 function updatedOrder(data){order.value=data;emit('updated');}
 const order=ref(null),error=ref(''),artwork=ref(null),artworkError=ref('');
+const shippingMethod=ref(''),trackingNumber=ref(''),shippingBusy=ref(false),shippingNotice=ref('');
+async function saveShipping(){
+ if(shippingBusy.value)return;
+ shippingBusy.value=true;shippingNotice.value='';
+ try{
+  const data=await api(`admin/orders/${props.id}/`,{method:'PATCH',body:{shipping_method:shippingMethod.value.trim(),tracking_number:trackingNumber.value.trim()}});
+  if(disposed)return;
+  shippingMethod.value=data.shipping_method;trackingNumber.value=data.tracking_number;
+  updatedOrder({...order.value,shipping_method:data.shipping_method,tracking_number:data.tracking_number});
+  shippingNotice.value='物流信息已保存';
+ }catch(e){shippingNotice.value=e.message;}
+ finally{shippingBusy.value=false;}
+}
 const printUrl=ref(''),printError=ref(''),printBusy=ref(false),effectiveDpi=ref(null);
 let renderVersion=0,disposed=false,stopPolling=()=>{};
 const progressError=ref(''),progressBusy=ref(false);
@@ -36,7 +49,7 @@ async function renderPrint(){
 }
 onMounted(async()=>{
  try{
-  const data=await api(`admin/orders/${props.id}/`);if(disposed)return;order.value=data;
+  const data=await api(`admin/orders/${props.id}/`);if(disposed)return;order.value=data;shippingMethod.value=data.shipping_method||'';trackingNumber.value=data.tracking_number||'';
   stopPolling=startVisiblePolling({refresh:refreshProgress,interval:5000,enabled:()=>!['dispensed','cancelled','closed','refunded','test','delivery','unspecified'].includes(order.value?.progress?.code)||['requested','pending'].includes(order.value?.refund?.status)});
   try{artwork.value=orderArtwork(data);}catch{artworkError.value='订单设计或机型模板无法读取，请核对后再制作打印文件。';return;}
   await renderPrint();
@@ -48,6 +61,16 @@ const preview=computed(()=>{try{return artwork.value?phone(artwork.value.design,
 <template><section class="order-detail"><el-alert v-if="error" :title="error" type="error" :closable="false"/><el-skeleton v-else-if="!order" :rows="4" animated/><template v-else><el-alert :title="order.mode==='demo'?'测试订单：支付和机器打印均为模拟，不代表实际到账或生产。':order.mode==='stripe_test'?'Stripe 测试订单：不实际扣款。':order.mode==='stripe_live'?'Stripe 正式订单：付款以 Stripe 验证通知为准。':order.mode==='airwallex_test'?'Airwallex 测试订单：不实际扣款。':order.mode==='airwallex_live'?'Airwallex 正式订单：付款以验证后的支付结果为准。':order.mode==='free_test'?'0 元免付联调：不产生实际收款，打印以设备反馈为准。':'历史订单'" type="info" :closable="false"/><el-alert v-if="artworkError" :title="artworkError" type="error" :closable="false" class="artwork-notice"/>
 <OrderProgress :progress="order.progress"/><el-alert v-if="progressError" :title="progressError" type="warning" :closable="false"/><el-button :loading="progressBusy" @click="refreshProgress">刷新打印进度</el-button>
 <OrderRefund :order="order" @updated="updatedOrder"/>
+<section v-if="order.fulfillment_type==='courier'" class="shipping-info">
+  <h3>快递物流</h3>
+  <el-form v-if="can('management_api.change_printorder')" label-position="top" :disabled="shippingBusy" @submit.prevent="saveShipping">
+    <el-form-item label="配送方式 / 承运商"><el-input v-model="shippingMethod" maxlength="100" placeholder="例如：顺丰速运、UPS Ground"/></el-form-item>
+    <el-form-item label="运单号"><el-input v-model="trackingNumber" maxlength="100"/></el-form-item>
+    <el-button type="primary" native-type="submit" :loading="shippingBusy">保存物流信息</el-button>
+    <span role="status">{{shippingNotice}}</span>
+  </el-form>
+  <dl v-else><dt>配送方式 / 承运商</dt><dd>{{order.shipping_method||'未填写'}}</dd><dt>运单号</dt><dd>{{order.tracking_number||'未填写'}}</dd></dl>
+</section>
 <section v-if="artwork" class="order-artwork" aria-label="订单图片与打印文件">
  <div class="order-artwork-grid">
   <article class="artwork-card"><h3>成品效果</h3><div class="artwork-stage"><div v-if="preview" class="order-design" v-html="preview"></div></div><p>镜头和壳边用于展示，不会印在设计上。</p></article>

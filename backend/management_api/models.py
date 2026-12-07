@@ -286,6 +286,8 @@ class PrintOrder(Timestamped):
     fulfillment_type = models.CharField(max_length=20, choices=Fulfillment.choices,
                                         default=Fulfillment.PICKUP)
     delivery_address = models.JSONField(default=dict, blank=True, editable=False)
+    shipping_method = models.CharField(max_length=100, blank=True, default="")
+    tracking_number = models.CharField(max_length=100, blank=True, default="")
     shipping_quote = models.JSONField(default=dict, blank=True, editable=False)
     reference = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     owner_hash = models.CharField(max_length=64, blank=True, db_index=True, editable=False)

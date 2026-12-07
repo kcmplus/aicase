@@ -1,4 +1,4 @@
-import {registerSupplierTemplates,registerDesignModels,selectSupplierTemplate} from './phone-templates.js';
+import {phoneTemplates,registerSupplierTemplates,registerDesignModels,selectSupplierTemplate} from './phone-templates.js';
 import {validPhoneColors} from './phone-colors.js';
 export const stockedPhoneModels=[];
 export let stockCatalogStatus='loading';
@@ -7,7 +7,9 @@ export function stockSelection(model,material){
  const record=records.find(r=>r.name===model);if(!record)return null;
  if(material===undefined)return record;
  const style=record.styles?.find(s=>s.caseMaterial===material);
- return style?.available?{...record,...style,templateId:style.templateId,inventoryItemId:style.inventoryItemId}:null;
+ if(!style?.available)return null;
+ const templateId=style.templateId??phoneTemplates.findLast(t=>t.code===record.code&&t.model===model)?.id;
+ return {...record,...style,templateId,inventoryItemId:style.inventoryItemId};
 }
 export function applyStockCatalog(data){
  if(data?.version!==1||!Array.isArray(data.models)||!Array.isArray(data.templates))throw Error('Invalid stock catalog.');

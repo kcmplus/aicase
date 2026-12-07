@@ -297,3 +297,11 @@ test('station panel explains blocked orders without adding a print or retry acti
  assert.match(stationOrderNotice({...base,fulfillment:{...base.fulfillment,cloud_status:{status:4}}},{lang:'zh-CN'}),/已取消此打印请求/);
  for(const patch of [{fulfillmentType:'courier'},{refund:{status:'requested'}},{mode:'stripe_test'}])assert.equal(stationOrderNotice({...base,...patch}),'');
 });
+
+test('courier details display staff-entered service and tracking as text even after completion',async()=>{
+ const {deliveryStatusPanel}=await import('../storefront/fulfillment-service.js');
+ const order={fulfillmentType:'courier',status:'completed',shippingMethod:'Express <air>',trackingNumber:'0001<script>'};
+ const html=deliveryStatusPanel(order,{lang:'zh-CN'});
+ assert.match(html,/配送方式 \/ 承运商/);assert.match(html,/0001&lt;script&gt;/);assert.doesNotMatch(html,/<script>/);
+ assert.equal(deliveryStatusPanel({...order,fulfillmentType:'pickup'}),'');
+});

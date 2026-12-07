@@ -12,6 +12,28 @@ export function setLocale(value){
 }
 export const localized=(record,field='name')=>current==='zh-CN'?(record?.[field+'_zh']||t(record?.[field]||'')):(record?.[field]||'');
 const entries=[
+ ['Not available','暂不可用。'],
+ ['Orders are temporarily unavailable. Your design is saved; please retry.','订单服务暂不可用，设计已保存，请稍后查看。'],
+ ['Select an available template for this case style before checkout.','该款式暂无可用模板，请重新选择机型或款式。'],
+ ['This phone model is unavailable.','该机型暂不可用，请重新选择。'],
+ ['This phone color changed or is unavailable. Please preview your design again.','所选颜色已更新或暂不可用，请重新预览设计。'],
+ ['Courier pricing is unavailable. Please reload or choose nearby printing.','快递运费暂不可用，请刷新或选择网点自取。'],
+ ['Complete your delivery address.','请填写完整的收货地址。'],
+ ['Check the recipient, phone number and delivery address.','请核对收件人、联系电话和收货地址。'],
+ ['Enter the recipient’s name.','请填写收件人姓名。'],['Check the delivery phone number.','请核对收件人联系电话。'],
+ ['Enter the street address.','请填写街道和门牌号。'],['Check the country, state and city.','请核对国家或地区、省州和城市。'],
+ ['Check the postal code.','请核对邮编。'],['Check your code and try again.','请核对验证码后再试。'],
+ ['Review your design and try again.','请重新检查并确认设计预览。'],
+ ['Price changed. Reload checkout to review the new total.','订单价格有变，请刷新结算页并核对新金额。'],
+ ['Code expired. Request a new verification code.','验证码已过期，请重新获取。'],
+ ['Refresh the page and check your sign-in before continuing.','请刷新页面并确认登录状态后继续。'],
+ ['The requested item is unavailable.','该项目暂不可用，请返回后刷新。'],
+ ['The order has changed. Refresh it before continuing.','订单信息已变化，请刷新后再继续。'],
+ ['Too many requests. Please wait a moment.','操作过于频繁，请稍后再试。'],
+ ['The service is temporarily unavailable. Please check again later.','服务暂不可用，请稍后刷新查看。'],
+ ['Check the information you entered and try again.','请检查所填信息后再试。'],
+ ['Enter a valid email address.','请输入有效的邮箱地址。'],['Confirm the design preview before continuing.','请先确认设计预览。'],
+ ['Please sign in and try again.','请登录后再试。'],
  ['Loading your orders…','正在读取订单列表…'],
  ['View order →','查看订单 →'],
  ['Preview your design','预览你的设计'],
@@ -1122,6 +1144,7 @@ const entries=[
  ['Scan QR to share','手机扫码转发好友']
 ];
 const exact=new Map(entries);
+export const knownTranslation=source=>exact.has(source);
 // Whole-message patterns keep prices, counts, dates and saved identifiers intact.
 const patterns=[
  ["Pay {0} with Airwallex", "使用 Airwallex 支付 {0}"],
@@ -1194,7 +1217,7 @@ function translate(body,depth=0){
  if(body.endsWith('.')){const part=translate(body.slice(0,-1),depth+1);if(part!==body.slice(0,-1))return part+(part.endsWith('。')?'':'。');}
  return body;
 }
-export function t(value){const source=String(value);return current==='en-US'?source:source.replace(/^(\s*)([\s\S]*?)(\s*)$/,(_,start,body,end)=>start+translate(body)+end);}
+export function t(value,language=current){const source=String(value);return language==='en-US'?source:source.replace(/^(\s*)([\s\S]*?)(\s*)$/,(_,start,body,end)=>start+translate(body)+end);}
 export function languageControl(disabled=false){
  const zh=current==='zh-CN';
  const check='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8 3 3 6-6"/></svg>';

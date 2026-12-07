@@ -80,3 +80,24 @@ test('unscoped published models allow design without stock or an exact template;
  assert.equal(readPass(pass.code,pass).model,'Design Only Phone');
  assert.throws(()=>applyStockCatalog({...full,scope:'device'}));
 });
+
+test('catalog style without station artwork uses the same bundled template through review and checkout',async()=>{
+ const {phoneTemplates}=await import('../storefront/phone-templates.js');
+ const bundled=phoneTemplates[0];
+ const styles=['standard','magnetic'].map(caseMaterial=>({caseMaterial,available:true}));
+ applyStockCatalog({version:1,scope:'catalog',models:[{name:bundled.model,brand:'Test',code:bundled.code,styles}],templates:[]});
+ const choice=stockSelection(bundled.model,'magnetic');
+ const pass=createPersonalPass({source:'collection',designId:'bloom',model:bundled.model,caseMaterial:'magnetic',effect:'original',intensity:0,zoom:100,x:50,y:50,phoneTemplateId:choice.templateId});
+ assert.ok(choice.templateId);
+ assert.equal(pass.phoneTemplateId,choice.templateId);
+ assert.equal(choice.inventoryItemId,undefined);
+});
+
+test('delivery tracking can be read from an owned order after a schematic model leaves the catalog',()=>{
+ const model='Historical courier-only phone';
+ const snapshot={version:2,code:'POP-C-0123456789ABCDEF',source:'collection',designId:'bloom',model,caseMaterial:'standard',photo:'',effect:'original',intensity:60,zoom:100,x:50,y:50};
+ applyStockCatalog({version:1,scope:'catalog',models:[],templates:[]});
+ const order=savedOrder({reference:'test',model_name:model,fulfillment_type:'courier',snapshot,tracking_number:'00001',shipping_method:'UPS',amount:'10.00',currency:'USD'});
+ assert.equal(order.pass.model,model);assert.equal(order.trackingNumber,'00001');assert.equal(order.shippingMethod,'UPS');
+ assert.equal(stockSelection(model,'standard'),null);
+});
