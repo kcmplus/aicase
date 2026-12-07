@@ -44,11 +44,15 @@ export function singlePrintNotice(draft,lang='en'){
  if(!draft?.quantityAdjusted)return '';
  return `<p class="delivery-notice" role="status">${lang==='zh-CN'?'原草稿份数已调整为 1 份，设计保持不变。金额按下方当前单份价格重新确认；若此前已提交，原订单金额与状态以服务端为准。':'This draft now contains one print; your design is unchanged. Review the current single-print price below and confirm again. If previously submitted, the server retains the original order amount and status.'}</p>`;
 }
+export function checkoutAddress(address){
+ const {recipient,phone,region,street,postal=''}=address||{};
+ return {recipient,phone,region,street,postal};
+}
 export function checkoutBody(draft,{accepted,email='',account,amount,provider='demo',mode='demo'}){
  const customer=account?.authenticated?account.customer:null;
  if(draft.quantity!==undefined&&draft.quantity!==1)throw Error('Review your single-print draft before checkout.');
  return {quantity:1,request_key:draft.requestKey,fulfillment_type:draft.fulfillmentType||'pickup',payment_provider:provider,payment_mode:mode,accepted,
-  ...(draft.fulfillmentType==='courier'?{delivery_address:draft.deliveryAddress}:{}),
+  ...(draft.fulfillmentType==='courier'?{delivery_address:checkoutAddress(draft.deliveryAddress)}:{}),
   customer_id:customer?.id||null,...(customer?{}:{customer_email:email}),expected_amount:amount,snapshot:draft.pass};
 }
 export function checkoutEmailField(account,lang='en-US'){

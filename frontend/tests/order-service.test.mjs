@@ -202,8 +202,9 @@ test('missing or stale active order cannot silently no-op or submit a different 
 });
 
 test('courier checkout transmits its saved address and preserves the frozen server quote',()=>{
- const deliveryAddress={recipient:'Test Recipient',phone:'1234567',region:'US / NY / New York',street:'123 Synthetic Street',postal:''};
- const draft={requestKey:crypto.randomUUID(),pass:pass(),fulfillmentType:'courier',deliveryAddress};
+ const deliveryAddress={recipient:'Test Recipient',phone:'1234567',region:'New York, NY, United States',street:'123 Synthetic Street, Apt 4',postal:'10001'};
+ const addressEntry={...deliveryAddress,country:'United States',state:'NY',city:'New York',streetLine:'123 Synthetic Street',apt:'Apt 4',id:'addr-1',isDefault:true,updatedAt:1};
+ const draft={requestKey:crypto.randomUUID(),pass:pass(),fulfillmentType:'courier',deliveryAddress:Object.freeze(addressEntry)};
  const body=checkoutBody(draft,{accepted:true,amount:'14.00',provider:'stripe',mode:'test'});
  assert.deepEqual(body.delivery_address,deliveryAddress);assert.equal(body.expected_amount,'14.00');assert.equal(body.fulfillment_type,'courier');
  assert.equal('delivery_address' in checkoutBody({...draft,fulfillmentType:'pickup'},{accepted:true,amount:'10.00'}),false);
