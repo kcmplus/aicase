@@ -260,8 +260,11 @@ def evaluate(entry, references, auto_confirm):
         flag('warning', '壳体上半区无可辨识的镜头镂空。')
     elif camera['y'] + camera['height'] > 50:
         flag('warning', '镜头开孔跨过壳体中线，需复核。')
-    if any(item['kind'] == 'edge_cutout' for item in metrics['camera_openings_px_of_case']):
-        flag('warning', '镜头候选开孔与外缘连通，需人工确认与圆角的边界。')
+    edge_cutout = any(item['kind'] == 'edge_cutout' for item in metrics['camera_openings_px_of_case'])
+    # Supplier masks often place the opening against the outer contour. Use
+    # the measured position checks above when there is a comparable reference.
+    if edge_cutout and 'camera_deviation_pp' not in metrics:
+        flag('warning', '镜头开孔与壳体外缘连通，缺少可核对的镜头位置参考。')
     if metrics['lower_openings_px_of_case']:
         flag('warning', '壳体下半区存在明显缺口，需复核方向或壳型。')
     if metrics['safe'] is None:

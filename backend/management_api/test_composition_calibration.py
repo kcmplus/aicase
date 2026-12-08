@@ -118,6 +118,26 @@ class CompositionPixelTests(SimpleTestCase):
                 self.assertGreater(metrics['camera_deviation_pp']['bottom'], 8)
                 self.assertTrue(any(status == 'warning' and '镜头' in reason for status, reason in messages))
 
+    def test_edge_cutout_uses_position_check_when_reference_is_available(self):
+        alpha = shell_mask(camera=(80, 0, 214, 132))
+        overlay = Image.new('RGBA', alpha.size, '#a5a5a5')
+        model = PhoneModel(pk=77, name='iPhone 14', code='iphone-14')
+        template = {'id': 'fixture', 'printWidth': 320, 'printHeight': 640, 'mask': '/unused-mask'}
+        entry = model, 'standard', template, True, 'supplier', 'overlay', 'mask', 1
+        for left, expected in ((22, 'pass'), (52, 'warning')):
+            with self.subTest(reference_left=left):
+                reference = reference_record(composition_config={'blocked_zones': [
+                    {'name': 'rear_camera', 'left_pct': left, 'top_pct': 1, 'width_pct': 48, 'height_pct': 18},
+                ]})
+                with patch('management_api.composition_calibration.read_image', side_effect=[overlay, alpha]), \
+                     patch('management_api.composition_calibration.suggestion', return_value={}):
+                    references = type('Reference', (), {'match': lambda self, name, code: (reference, False)})()
+                    row, _ = evaluate(entry, references, True)
+                self.assertIn('edge_cutout', {item['kind'] for item in row['measurements']['camera_openings_px_of_case']})
+                self.assertEqual(row['status'], expected, row['reasons'])
+                self.assertEqual(row['confirmed'], expected == 'pass')
+
+
     def test_magnetic_ring_only_affects_its_own_profile(self):
         alpha = shell_mask()
         overlay = Image.new('RGBA', alpha.size, '#a5a5a5')
