@@ -81,7 +81,8 @@ export function worksListHref(params){
 }
 
 function editHref(work){
- return `#choose?${new URLSearchParams({design:work.id,from:'works',studio:'1'})}`;
+ const params={design:work.id,from:'works',studio:work.source==='ai'?'1':'0'};
+ return `#choose?${new URLSearchParams(params)}`;
 }
 
 function artwork(work,preview){

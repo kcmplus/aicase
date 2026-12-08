@@ -10,154 +10,85 @@ export {worksPage,workDetailPage,matchingWorks} from './works-center.js';
 
 export function tutorialPage({lang='en-US'}={}){
  const tr=(en,zh)=>say(lang,en,zh);
- const jumpNav=`<nav class="v35-section-links" aria-label="${tr('Tutorial sections','教程章节')}">${[['steps','01','is-pink','Pick','选图'],['save','02','is-teal','Order','下单'],['print','03','is-ink','Collect','拿货']].map(([id,num,tone,en,zh])=>`<a href="#how-it-works?section=${id}"><b class="${tone}">${num}</b><span>${tr(en,zh)}</span></a>`).join('')}</nav>`;
  const flow=[
-  ['is-pink','01','./assets/v35/guide/guide-step-1-pick.webp',tr('A pet photo turning into a phone case design','宠物照片变成手机壳设计'),tr('Pick','选图'),tr('Album, template or AI. Start anywhere.','相册、模板、AI，从哪开始都行。')],
-  ['is-teal','02','./assets/v35/guide/guide-step-2-order.webp',tr('Choosing a case colour and confirming the order','选择壳色并确认下单'),tr('Order','下单'),tr('Choose your model, check the price, pay.','选好型号，确认费用，付款。')],
-  ['is-ink','03','./assets/v35/guide/guide-step-3-collect.webp',tr('Scanning a printer QR code, or receiving a parcel at home','扫设备二维码取货，或收快递'),tr('Collect','拿货'),tr('Pick it up at a printer, or get it delivered.','到设备前取，或快递到家。')]
- ].map(([tone,num,src,alt,head,sub])=>`<li><figure><img src="${src}" alt="${alt}" loading="lazy" width="480" height="600"><b class="${tone}">${num}</b></figure><div><strong>${head}</strong><span>${sub}</span></div></li>`).join('');
- const assure=[
-  [tr('Saved automatically','设计自动保存'),tr('Continue anytime from My designs in this browser.','在本浏览器的「我的设计」随时继续。')],
-  [tr('Preview before paying','付款前先预览'),tr('Check the model and camera cutout before you order.','先核对机型和镜头开孔，再下单。')],
-  [tr('Scanning never prints alone','扫码不会自动打印'),tr('Payment and printing are confirmed on your phone.','付款与开印都由你在手机上确认。')],
-  [tr('Track in My orders','订单页看进度'),tr('See order status in one place.','订单状态都在这一处查看。')]
- ].map(([head,sub])=>`<li><strong>${head}</strong><span>${sub}</span></li>`).join('');
+  [
+   'is-pink','01','./assets/v35/guide/guide-step-1-pick.jpg',
+   tr('A pet photo turning into a phone case design','宠物照片变成手机壳设计'),
+   tr('Design your case','选图设计'),
+   tr('Use AI Studio with your photo, or customize with templates, frames, stickers and text.','用 AI 工作室一键变身，或在自定义设计里搭配模板、相框、贴纸和文字。'),
+   `<div class="v35-guide-hud" aria-hidden="true"><span class="v35-guide-hud-pill is-active">✦ ${tr('AI Studio','AI 工作室')}</span><span class="v35-guide-hud-pill">${tr('Custom Design','自定义设计')}</span></div>`
+  ],
+  [
+   'is-teal','02','./assets/v35/guide/guide-step-2-order.jpg',
+   tr('Choosing a case colour and confirming the order','选择壳色并确认下单'),
+   tr('Preview & unlock wallpaper','预览并解锁壁纸'),
+   tr('Pick your phone model and Standard or Magnetic finish, check the camera cutout, and unlock a matching lockscreen wallpaper.','选好机型与标准/磁吸款，核对镜头开孔，预览时还能解锁同款高清锁屏壁纸。'),
+   `<div class="v35-guide-hud" aria-hidden="true"><span class="v35-guide-hud-pill">iPhone 16 Pro</span><span class="v35-guide-hud-pill is-ok">✓ ${tr('Cutout aligned','镜头已核对')}</span></div>`
+  ],
+  [
+   'is-ink','03','./assets/v35/guide/guide-step-3-collect.jpg',
+   tr('Scanning a printer QR code, or receiving a parcel at home','扫设备二维码取货，或收快递'),
+   tr('Pick up or ship to home','自取或快递到家'),
+   tr('At checkout, choose Nearby printing at a POPOMO station or free US shipping to your door.','结算时二选一：选择附近 POPOMO 机台现场打印，或免费快递到家（美国地区）。'),
+   `<div class="v35-guide-hud" aria-hidden="true"><span class="v35-guide-hud-pill is-active">${tr('Nearby printing','机台现场自取')}</span><span class="v35-guide-hud-pill">${tr('Ship to home','快递到家')}</span></div>`
+  ]
+ ].map(([tone,num,src,alt,head,sub,hud])=>`<li><figure><img src="${src}" alt="${alt}" loading="lazy" width="480" height="600"><b class="${tone}">${num}</b>${hud}</figure><div><strong>${head}</strong><span>${sub}</span></div></li>`).join('');
+ const stationSteps=[
+  ['01',tr('Scan or pick a station','先扫码或选好机台'),tr('Scan the QR code on the POPOMO screen before ordering, or select your station at checkout.','下单前扫描机台屏幕二维码，或在结算页选定目标打印网点。')],
+  ['02',tr('Preview & pay','预览确认并付款'),tr('Check your phone model and camera cutout on the preview page, then complete your order.','在预览页核对机型和镜头开孔（可领同款壁纸），确认后完成付款。')],
+  ['03',tr('Print from My orders','在「我的订单」开印取壳'),tr('Stand at the kiosk, open My orders to confirm printing, and collect your case from the tray in minutes.','站到机台前打开「我的订单」点击确认打印，几分钟后从取货口取走成品。')]
+ ].map(([num,head,sub])=>`<li><span class="v35-guide-v2-num">${num}</span><div><strong>${head}</strong><p>${sub}</p></div></li>`).join('');
+ const deliverySteps=[
+  ['01',tr('Design & pick model','创作并选好机型'),tr('Create in AI Studio or Custom Design, then choose your phone model and Standard or Magnetic case.','在 AI 工作室或自定义设计完成作品，选好机型与标准/磁吸壳体。')],
+  ['02',tr('Choose Ship to home','选择「快递到家」'),tr('At checkout, select Ship to home and enter your US shipping address—free shipping is included.','结算时选择快递到家并填写美国收件地址，当前享免运费。')],
+  ['03',tr('Made & shipped to you','制作并发货'),tr('We print and ship your custom case. Check your latest status anytime in My orders.','我们为你制作并寄出，订单状态随时可在「我的订单」查看。')]
+ ].map(([num,head,sub])=>`<li><span class="v35-guide-v2-num">${num}</span><div><strong>${head}</strong><p>${sub}</p></div></li>`).join('');
  const faq=[
-  [tr('How are AI generations counted?','AI 生成次数怎么算？'),tr('Gift and monthly generations are counted separately from printing. Your actual balance is in your account, and the server confirms results and deductions.','赠送次数和月度次数与打印分开计费，实际额度请在账户中查看，生成结果和扣减以服务端为准。')],
-  [tr('How long are designs kept?','设计能保存多久？'),tr('Drafts are kept in this browser only and are not cloud backups. Clearing site data removes drafts that have not been ordered.','草稿只保存在当前浏览器，没有云备份。清除网站数据会丢失尚未下单的草稿。')],
-  [tr('My phone model is missing. What now?','找不到我的机型怎么办？'),tr('Without a scanned printer, all published models are listed. After you scan a printer, only models available at that printer are shown. If yours is missing, that printer may be out of stock or updating, so try another printer or check again shortly.','未扫码时显示全部已发布机型；扫码指定设备后，只显示该设备可打印的机型。找不到时，可能是该设备暂无库存或正在更新，请换一台设备或稍后再试。')]
+  [tr('Will scanning a station QR code print or charge automatically?','扫描机台二维码会自动扣款或打印吗？'),tr('No. Scanning only selects the printer in front of you. Payment and printing always require your confirmation on your phone.','不会。扫码仅用于绑定眼前机台，付款与开始打印都需要你在手机上手动确认。')],
+  [tr('How are AI generations counted?','AI 生成次数怎么算？'),tr('Gift and monthly AI generations are counted separately from printing. Sign in to view your actual balance; results and deductions are confirmed by the server.','赠送次数和月度次数与打印分开计费。登录后可在账户中查看实际额度，生成结果和扣减以服务端为准。')],
+  [tr('How are my drafts saved?','设计草稿是怎么保存的？'),tr('Drafts are saved automatically in your current browser so you can continue in My designs. They are not cloud backups, so avoid clearing site data before ordering.','草稿会自动保存在当前浏览器中，可在「我的设计」随时继续。草稿暂不提供云同步，下单前请勿清除浏览器数据。')],
+  [tr('My phone model is missing. What should I do?','找不到我的手机型号怎么办？'),tr('Before scanning a station, all published models are shown. After scanning, only models available at that station are listed. If yours is missing, that station may be out of stock—try another station or choose home delivery.','未扫码时显示全部已发布机型；扫码后仅显示该机台有库存的机型。若暂缺，可换一台机台或改选快递到家。')],
+  [tr('Can I track my home delivery parcel?','快递到家可以查物流吗？'),tr('Parcel tracking numbers are not shown in-app yet. You can check your latest order status in My orders.','暂未接入实时物流轨迹，订单制作与发货状态请在「我的订单」查看。')]
  ].map(([q,a])=>`<details class="v35-faq-item"><summary>${q}</summary><p>${a}</p></details>`).join('');
- return `<article class="v35-page v35-guide-page">
-  <header class="v35-teal-subhero v35-guide-hero">
-   <div class="v35-wrap v35-guide-hero-grid">
-    <div class="v35-guide-hero-copy">
-     <h1>${tr('One photo. <em>Your own phone case.</em>','一张照片，<em>变成你的手机壳。</em>')}</h1>
-     <p>${tr('Pick a photo, order, then collect it at a printer or have it delivered.','选一张图，下单，到设备前取，或让它寄到家。')}</p>
-     <div class="v35-guide-options">${link('#choose?source=photo&studio=1',tr('Start designing','开始设计'),true)}${link('#how-it-works?section=steps',tr('See how it works','看看怎么做'))}</div>
-     ${jumpNav}
-    </div>
-    <figure class="v35-guide-hero-art">
-     <img src="./assets/v35/ai-creation-cover.webp" alt="${tr('A photo turning into a custom phone case','照片变成定制手机壳的创意示意')}" width="520" height="520">
-    </figure>
+ return `<article class="v35-page v35-guide-page v35-guide-v2">
+  <header class="v35-teal-subhero v35-guide-hero v35-guide-v2-hero">
+   <div class="v35-wrap v35-guide-v2-head">
+    <p class="v35-kicker">${tr('HOW IT WORKS','使用教程')}</p>
+    <h1>${tr('Three steps to <em>your own case.</em>','三步做出，<em>你的专属手机壳。</em>')}</h1>
+    <p class="v35-guide-v2-lead">${tr('Pick a photo, preview your case, then print at a POPOMO station or get it delivered.','选一张喜欢的照片，实时预览效果，现场几分钟取壳或快递到家。')}</p>
+    <div class="v35-guide-options">${link('#choose?source=photo&studio=1',tr('Start designing','开始设计'),true)}</div>
    </div>
-  </header>
-  <section class="v35-guide-band is-white v35-guide-overview" aria-label="${tr('Three steps at a glance','三步总览')}">
-   <div class="v35-wrap">
+   <div class="v35-wrap v35-guide-v2-overview">
     <ol class="v35-guide-flow">${flow}</ol>
    </div>
-  </section>
-  <section class="v35-guide-band is-canvas" id="steps">
-   <div class="v35-wrap v35-guide-step">
-    <div class="v35-guide-copy">
-     <p class="v35-step-badge is-pink"><b>01</b><span>${tr('Pick','选图')}</span></p>
-     <h2>${tr('Pick a base and make it yours.','选个起点，做成你的。')}</h2>
-     <ul class="v35-guide-points">
-      <li>${tr('Start from your photo, a template or AI.','相册照片、精选模板、AI 创作，任选一个起点。')}</li>
-      <li>${tr('Move and scale it, then add text, frames or stickers.','拖动、缩放，还能加文字、相框和贴纸。')}</li>
-      <li>${tr('Check the camera cutout in the live preview.','在实时预览里核对镜头开孔。')}</li>
-     </ul>
-     <div class="v35-guide-options">${link('#choose?source=photo',tr('Your photo','相册照片'),true)}${link('#designs',tr('Templates','精选模板'))}${link('#choose?source=photo&studio=1',tr('AI creation','AI 创作'))}</div>
-     <div class="v35-guide-subaction">
-      <button class="v35-guide-quick-btn" type="button" data-shell-info="tutorial">${tr('Read the quick guide','查看操作指引')} ↗</button>
-     </div>
-     <p class="v35-page-note">${tr('AI generation requires sign-in and available credits. The server confirms results and charges.','AI 生成需登录并具有可用额度，结果和计费以服务端为准。')}</p>
-    </div>
-    <div class="v35-guide-visual v35-mock-card" aria-label="${tr('Interactive studio preview mockup','工作室创作界面示意')}">
-     <div class="v35-mock-topbar">
-      <div class="v35-mock-pills"><span class="is-ai-active">✦ ${tr('AI Studio','AI 工作室')}</span><span class="is-teal-tab">${tr('Custom Design','自定义设计')}</span></div>
-      <span class="v35-mock-model">iPhone 16 Pro</span>
-     </div>
-     <div class="v35-mock-studio-stage">
-      <figure class="v35-mock-polaroid">
-       <img src="./assets/ai-styles/pets-original.png" alt="${tr('Sample pet photo','萌宠原图示例')}" loading="lazy" width="120" height="140">
-       <figcaption>${tr('Your photo','你的原图')}</figcaption>
-      </figure>
-      <span class="v35-mock-arrow" aria-hidden="true">✦ →</span>
-      <div class="v35-mock-phone">
-       <img src="./assets/ai-style-pack/pet-pop-stickers.png" alt="${tr('AI styled phone case example','AI 风格手机壳示例')}" width="220" height="400">
-       <span class="v35-mock-camera" aria-hidden="true"><i></i><i></i><i></i></span>
-      </div>
-     </div>
-     <div class="v35-mock-footer">
-      <div class="v35-mock-tools"><span>${tr('Photo','照片')}</span><span>${tr('Frames','相框')}</span><span>${tr('Stickers','贴纸')}</span><span>${tr('Text','文字')}</span></div>
-     </div>
-    </div>
-   </div>
-  </section>
-  <section class="v35-guide-band is-white" id="save">
-   <div class="v35-wrap v35-guide-step is-reversed">
-    <div class="v35-guide-visual v35-mock-card is-elevated" aria-label="${tr('Saved design review mockup','保存与预览确认示意')}">
-     <div class="v35-mock-review">
-      <div class="v35-mock-phone is-compact">
-       <img src="./assets/v35/inspiration/3.webp" alt="${tr('Travel design inspiration on phone case','旅行风格手机壳预览')}" loading="lazy" width="200" height="370">
-       <span class="v35-mock-camera" aria-hidden="true"><i></i><i></i><i></i></span>
-      </div>
-      <div class="v35-mock-review-meta">
-       <div class="v35-mock-badge-row">
-        <span class="v35-mock-status-pill">✓ ${tr('Draft saved','草稿已保存')}</span>
-        <span class="v35-mock-source-pill">✦ AI</span>
-       </div>
-       <strong>${tr('Slow Moments','慢时光')}</strong>
-       <ul>
-        <li><span>${tr('Model','手机机型')}</span><b>iPhone 16 Pro</b></li>
-        <li><span>${tr('Case style','壳体款式')}</span><b>${tr('Magnetic Clear','磁吸防摔款')}</b></li>
-        <li><span>${tr('Cutout','镜头检查')}</span><b>${tr('Aligned','已核对')}</b></li>
-       </ul>
-      </div>
-     </div>
-    </div>
-    <div class="v35-guide-copy">
-     <p class="v35-step-badge is-teal"><b>02</b><span>${tr('Order','下单')}</span></p>
-     <h2>${tr('Pick your model, check, order.','选好型号，确认，下单。')}</h2>
-     <ul class="v35-guide-points">
-      <li>${tr('Pick your exact phone model and case style.','选准确的手机型号和壳体款式。')}</li>
-      <li>${tr('Choose on-site pickup or home delivery, check the price, then pay.','选现场自取或快递到家，确认费用后再付款。')}</li>
-      <li>${tr('Designs save in this browser, so you can come back from My designs.','设计会自动保存在本浏览器，随时到「我的设计」继续。')}</li>
-     </ul>
-     <p class="v35-page-note">${tr('Local browser drafts are not cloud backups. Keep using the same browser without clearing site data.','本机草稿暂不提供云同步，请保留当前浏览器数据以免丢失未下单草稿。')}</p>
-     <div class="v35-guide-options">${link('#my-designs',tr('My designs','我的设计'),true)}${link('#choose?studio=1',tr('Open editor','打开编辑器'))}</div>
-    </div>
-   </div>
-  </section>
-  <section class="v35-guide-band is-canvas" id="print">
-   <div class="v35-wrap v35-guide-step">
-    <div class="v35-guide-copy">
-     <p class="v35-step-badge is-ink"><b>03</b><span>${tr('Collect','拿货')}</span></p>
-     <h2>${tr('Two ways to get it.','两种拿法，二选一。')}</h2>
-     <p>${tr('Pick one at checkout: collect it at a POPOMO printer, or have it delivered to your door.','下单时选一种：到 POPOMO 设备前自取，或者快递到家。')}</p>
-     <aside class="v35-tip-strip" role="note"><strong>${tr('Good to know','温馨提示')}</strong><p>${tr('Scanning a station QR only selects the printer in front of you. Payment and printing always require confirmation on your phone. Dispensed does not mean collected; check the pickup tray before leaving.','扫描设备二维码仅用于绑定眼前机台，付款与开印均需在你的手机上手动确认；打印完成出货后请及时从取货口领取。')}</p></aside>
-     <div class="v35-guide-options">${link('#orders',tr('My orders','我的订单'),true)}${link('#locations',tr('Print locations','打印网点'))}</div>
-    </div>
-    <div class="v35-guide-visuals">
-     <div class="v35-guide-visual v35-mock-card v35-print-steps" aria-label="${tr('On-site print and pickup timeline','现场打印与取件步骤示意')}">
-      <div class="v35-mock-topbar">
-       <span class="v35-mock-status-pill">✦ ${tr('At a printer','到设备前取')}</span>
-       <span class="v35-mock-model">${tr('On-site pickup','现场自取')}</span>
-      </div>
-      <ol>
-       <li><div><strong>${tr('Scan the printer','扫描设备二维码')}</strong><span>${tr('Scan the QR code on the POPOMO screen to select the printer in front of you.','扫描设备屏幕上的二维码，选中眼前的这台设备。')}</span></div></li>
-       <li><div><strong>${tr('Confirm on your phone','手机确认并推单')}</strong><span>${tr('Review your paid order and tap Print now when standing at the kiosk.','到设备前核对已付订单，点击「立即打印」开始制作。')}</span></div></li>
-       <li><div><strong>${tr('Follow status & collect','查看进度并取件')}</strong><span>${tr('Track progress in My orders and pick up from the tray.','在「我的订单」查看打印进度，完成后从取货口领取。')}</span></div></li>
-      </ol>
-     </div>
-     <div class="v35-guide-visual v35-mock-card is-elevated v35-print-steps" aria-label="${tr('Home delivery steps','快递到家步骤示意')}">
-      <div class="v35-mock-topbar">
-       <span class="v35-mock-status-pill">✦ ${tr('Delivered to you','寄到你手上')}</span>
-       <span class="v35-mock-model">${tr('Home delivery','快递到家')}</span>
-      </div>
-      <ol>
-       <li><div><strong>${tr('Add your address','填写收件信息')}</strong><span>${tr('Enter the recipient and address at checkout. No printer scan needed.','在结算页填写收件人和地址，无需扫描设备。')}</span></div></li>
-       <li><div><strong>${tr('Pay, shipping included','付款，费用含运费')}</strong><span>${tr('The total shows print price and shipping before you pay.','付款前会显示打印费用和运费合计。')}</span></div></li>
-       <li><div><strong>${tr('We make and ship it','我们制作并发货')}</strong><span>${tr('There is no parcel tracking yet. Check My orders for status.','暂无物流轨迹，订单状态请在「我的订单」查看。')}</span></div></li>
-      </ol>
-     </div>
-    </div>
-   </div>
-  </section>
-  <section class="v35-guide-band is-white v35-guide-faq" id="faq">
+  </header>
+  <section class="v35-guide-band is-white v35-guide-v2-paths" id="steps" aria-labelledby="v35-guide-paths-title">
    <div class="v35-wrap">
-    <h2 class="v35-guide-subtitle">${tr('Before you start','开始前，先放心')}</h2>
-    <ul class="v35-guide-assure">${assure}</ul>
+    <div class="v35-guide-v2-section-head">
+     <p class="v35-kicker">${tr('TWO WAYS TO COLLECT','两种拿货方式')}</p>
+     <h2 id="v35-guide-paths-title">${tr('Choose how you want to get it.','按你的场景，二选一。')}</h2>
+    </div>
+    <div class="v35-guide-tabs">
+     <input class="v35-guide-tab-input" type="radio" name="v35-guide-mode" id="v35-guide-mode-station" checked>
+     <input class="v35-guide-tab-input" type="radio" name="v35-guide-mode" id="v35-guide-mode-delivery">
+     <div class="v35-guide-tab-bar" role="tablist" aria-label="${tr('Fulfillment method','获取方式')}">
+      <label class="v35-guide-tab-btn" for="v35-guide-mode-station">${tr('At a POPOMO station','机台现场自取')}</label>
+      <label class="v35-guide-tab-btn" for="v35-guide-mode-delivery">${tr('Delivered to your door','快递送到家')}</label>
+     </div>
+     <div class="v35-guide-tab-panel is-station">
+      <ol class="v35-guide-v2-steps">${stationSteps}</ol>
+      <div class="v35-guide-v2-panel-foot">${link('#locations',tr('Scan station QR code','扫描机台二维码'))}</div>
+     </div>
+     <div class="v35-guide-tab-panel is-delivery">
+      <ol class="v35-guide-v2-steps">${deliverySteps}</ol>
+      <div class="v35-guide-v2-panel-foot">${link('#choose?source=photo&studio=1',tr('Start designing for delivery','开始设计并邮寄'))}</div>
+     </div>
+    </div>
+   </div>
+  </section>
+  <section class="v35-guide-band is-canvas v35-guide-faq" id="faq">
+   <div class="v35-wrap">
+    <h2 class="v35-guide-subtitle">${tr('Good to know','常见问题')}</h2>
     <div class="v35-faq-list">${faq}</div>
     <div class="v35-guide-cta">${link('#choose?source=photo&studio=1',tr('Start designing my case','开始设计我的手机壳'),true)}</div>
    </div>
