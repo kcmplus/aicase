@@ -9,7 +9,7 @@ const safeAvatar=src=>{
  return /^(?:\.\/|\/(?!\/)|data:image\/)/.test(value)?value:defaultAvatar;
 };
 const supportEmail='13342827869@163.com';
-const mark='<span>POPOM<span class="v35-logo-o">O</span></span><sup>®</sup>';
+const mark='<img class="v35-logo-img" src="./assets/v35/popomo-logo.png" alt="POPOMO" width="1024" height="195" decoding="async">';
 const symbols={user:'<circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',upload:'<path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',spark:'<path d="m12 3 2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3z"/>'};
 const svg=name=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${symbols[name]}</svg>`;
 export function shellHeader({lang='en-US',authenticated=false,language='',route='home',displayName='',avatar=''}={}){
