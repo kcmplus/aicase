@@ -40,7 +40,7 @@ test('prototype card shows Paid for confirmed free orders and direct pickup butt
  const render=patch=>orderListPage({rows:[{...free,mode:'free_test',currency:'USD',amount:'0.00',fulfillment_type:'pickup',created_at:'2026-11-17T00:00:00Z',...patch}],statusLabel:status=>status});
  const bound={payment:'free',code:'awaiting_confirmation',device:{device_id:'station-1'}};
  const html=render({progress:bound});
- assert.match(html,/>Paid</);assert.match(html,/\$0\.00/);assert.match(html,/No-charge test/);assert.doesNotMatch(html,/No-charge order confirmed|Zero-payment test|order-card-progress|<details/);
+ assert.match(html,/>Paid</);assert.match(html,/\$0\.00/);assert.doesNotMatch(html,/order-test-note|order-card-progress|<details/);
  assert.match(html,/Scan to print/);
  assert.match(html,/data-action="view-order" data-order-section="printer" data-id="free-order"/);
  assert.doesNotMatch(html,/data-action="(?:send-device-order|confirm-device-print|pay-provider)"/);

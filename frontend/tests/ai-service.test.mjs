@@ -48,7 +48,7 @@ test('result screen shows the actual input and actual generated image',()=>{
  const j=job();const r=response(j);const ready={...mergeLiveRender(j,{...r,status:'ready',result:`/api/v1/store/ai-renders/${r.id}/image/`}),resultPhoto:'data:image/jpeg;base64,BAUG'};
  const html=aiPage(ready,freshMembership());
  assert.ok(html.includes(photo));assert.ok(html.includes(ready.resultPhoto));assert.ok(!html.includes(j.sample.result));
- assert.match(html,/Your AI creation/);assert.match(html,/data-ai-action="apply"/);assert.match(html,/data-ai-action="apply-and-review"/);assert.match(html,/Generate again/);assert.doesNotMatch(html,/Live photo generation is not connected|Use this sample instead|Simulate render failure/);
+ assert.match(html,/id="studio-render-title"[^>]*>AI Creation Result/);assert.match(html,/data-ai-action="apply"/);assert.match(html,/data-ai-action="apply-and-review"/);assert.match(html,/Generate again/);assert.doesNotMatch(html,/Live photo generation is not connected|Use this sample instead|Simulate render failure/);
  const failed=aiPage({...j,status:'failed',errorCode:'credit_balance_exhausted',errorMessage:'private provider diagnostics'},freshMembership(),false,{error:'<script>bad</script>'});assert.match(failed,/&lt;script&gt;/);assert.doesNotMatch(failed,/private provider diagnostics/);
 });
 test('legacy demo records have a path to generate from their original upload',()=>{
@@ -69,14 +69,13 @@ test('live image provenance survives a phone case order snapshot',()=>{
  const j=job();const pass=createPersonalPass({source:'photo',designId:'bloom',model:'iPhone 17',photo,effect:'original',intensity:65,zoom:100,x:50,y:50,ai:{mode:'live',styleId:j.styleId,jobId:j.id}});
  assert.equal(readPass(pass.code,structuredClone(pass)).ai.mode,'live');
 });
-test('active previews never substitute a sample or offer cancellation after generation starts',()=>{
+test('active previews show the original and estimated progress without apply or cancel actions',()=>{
  const j=job();
  const queued=aiPage({...j,status:'queued',payment:'credit_reserved'},freshMembership());
  const running=aiPage({...j,status:'generating',payment:'credit_reserved'},freshMembership());
- assert.match(queued,/Cancel &amp; return generation|Cancel & return generation/);
- assert.doesNotMatch(running,/data-ai-action="cancel"/);
  for(const html of [queued,running]){
-  assert.doesNotMatch(html,/STYLE REFERENCE|data-ai-action="apply"|About \d+s|aria-valuenow="100"/);
+  assert.match(html,/data-ai-photo="original"/);assert.ok(!html.includes(j.sample.result));
+  assert.doesNotMatch(html,/STYLE REFERENCE|data-ai-action="(?:apply|cancel)"|About \d+s|aria-valuenow="100"/);
   assert.match(html,/Estimated progress/);assert.match(html,/role="progressbar"/);
   assert.match(html,/Progress is estimated; completion is confirmed when your image arrives/);
   assert.match(html,/Creating your new look/);assert.match(html,/Usually takes around 10–20 seconds/);
@@ -121,12 +120,12 @@ test('prototype result sheet uses the actual image and keeps repeat generation s
  const j={...job(),status:'ready',resultPhoto:photo,payment:'credit_reserved'};
  const html=aiPage(j,freshMembership());
  assert.match(html,/<dialog class="studio-render-dialog"/);
- assert.match(html,/data-a3-scene-pane="compare"/);assert.ok(html.includes(j.resultPhoto));
+ assert.equal((html.match(/data-carousel-slide="/g)||[]).length,3);assert.ok(html.includes(j.resultPhoto));
  assert.match(html,/data-ai-action="retry"/);assert.match(html,/data-ai-action="apply"/);assert.match(html,/data-ai-action="change-style"/);
- assert.match(html,/data-a3-scene="compare"/);assert.match(html,/data-a3-scene-pane="flip"/);assert.match(html,/data-a3-flip-toggle/);assert.doesNotMatch(html,/STYLE REFERENCE/);
+ assert.match(html,/data-carousel-next/);assert.match(html,/data-ai-compare/);assert.match(html,/data-ai-action="share-wallpaper"/);assert.doesNotMatch(html,/STYLE REFERENCE/);
  const busy=aiPage(j,freshMembership(),true,{busyAction:'apply',error:'<bad>'});
  assert.match(busy,/data-ai-action="retry" disabled/);assert.match(busy,/data-ai-action="apply" disabled/);
- assert.match(busy,/&lt;bad&gt;/);assert.match(busy,/Opening editor…/);
+ assert.match(busy,/&lt;bad&gt;/);assert.match(busy,/Opening…/);
  const loading=aiPage({...j,resultPhoto:null},freshMembership());
  assert.match(loading,/data-ai-photo="original"/);assert.match(loading,/Reload my image/);
  assert.doesNotMatch(loading,/data-ai-action="apply"|data-ai-action="retry"/);

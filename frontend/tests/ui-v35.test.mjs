@@ -353,7 +353,7 @@ test('local design pages expose distinct empty/loading/error states and bilingua
   const populated=myDesignsPage({lang,guest:true,rows:[{id:'"><script>',pass:{model:'<Synthetic>'},updatedAt:1234},{id:'d2',pass:{model:'M2'},updatedAt:1233},{id:'d3',pass:{model:'M3'},updatedAt:1232},{id:'d4',pass:{model:'M4'},updatedAt:1231}],preview:()=>'<div>SYNTHETIC PREVIEW</div>'});
   assert.match(populated,/data-action="restore-design"/);assert.match(populated,/data-action="delete-design"/);assert.match(populated,/data-action="design-filter"/);assert.match(populated,/SYNTHETIC PREVIEW/);assert.match(populated,/&lt;Synthetic&gt;/);assert.doesNotMatch(populated,/<script>/);
   const preview=designReview({pass:syntheticPass(),preview:()=>'<div>SYNTHETIC PREVIEW</div>',lang,busy:true});
-  assert.match(preview,/<section .*aria-labelledby="v35-review-title"/);assert.doesNotMatch(preview,/<dialog|physical verification|print command/);assert.match(preview,/data-review-view="cutout"/);assert.match(preview,/data-action="save-local-design" disabled/);assert.match(preview,/data-action="continue-design-checkout" disabled/);assert.match(preview,/data-action="close-design-review"/);
+  assert.match(preview,/<section .*aria-labelledby="v35-review-title"/);assert.doesNotMatch(preview,/<dialog|physical verification|print command/);assert.match(preview,/data-carousel-slide="1"[^>]*>[\s\S]*v35-cutout-guide/);assert.match(preview,/data-action="share-review-wallpaper" disabled/);assert.match(preview,/data-action="continue-design-checkout" disabled/);assert.match(preview,/data-action="close-design-review"/);
   assert.doesNotMatch(preview,/Design saved on this browser/);assert.match(designReview({pass:syntheticPass(),preview:()=>'',lang,saved:true}),/role="status"/);
   assert.doesNotMatch(preview,/sessionStorage|pay_status|QRCode|setTimeout|data-action="confirm-device-print"/);
  }
@@ -1057,7 +1057,7 @@ test('prototype checkout dock preserves consent, loading, fulfillment and availa
   courierAddressForm:()=>'<form id="courier-address-form"></form>',pickupStationPanel:()=>'',pickupCheckoutReady:()=>true,singlePrintNotice:()=>'',deliveryOptions:(_type,_lang,{pickupDetails,courierDetails})=>pickupDetails+courierDetails,deliveryLabel:()=> 'Courier delivery',scannedStation:null,
   quoteBreakdown:()=>'',checkoutEmailField:()=>'',membership:{},devicePrinting:{simulated:false}};
  const html=extra=>vm.runInNewContext(declarations+'\ncheckoutPage()',{...base,...extra});
- const normal=html({});assert.match(normal,/id="print-checkout-form"/);assert.match(normal,/name="accepted" type="checkbox" required/);assert.match(normal,/type="submit"/);assert.match(normal,/\$12.34/);
+ const normal=html({});assert.match(normal,/id="print-checkout-form"/);assert.match(normal,/name="accepted" type="checkbox" required/);assert.match(normal,/type="submit"/);assert.match(normal,/\$12.34/);assert.match(normal,/class="v35-pay-trust"/);
  for(const extra of [{paymentLoading:true},{paymentConfig:{available:false}},{paymentError:'Unavailable'},{PRINT_AVAILABLE:false},{checkoutDraft:{...base.checkoutDraft,fulfillmentType:'air'}}]){
   const rendered=html(extra);assert.doesNotMatch(rendered,/id="print-checkout-form"/);
   assert.equal((rendered.match(/class="checkout-pay-dock"/g)||[]).length,1);
@@ -1072,7 +1072,7 @@ test('prototype checkout dock preserves consent, loading, fulfillment and availa
  const free=html({paymentConfig:{available:true,provider:'free_test',zero_price_test:true},PRINT_PRICE:'$0.00'});
  assert.match(free,/Confirm free order/);assert.doesNotMatch(free,/Awaiting payment/);
  const freeCourier=html({devicePrinting:{simulated:true},checkoutDraft:courierDraft,paymentConfig:{...courierConfig,provider:'free',mode:'test',zero_price_test:true,quote:{...courierConfig.quote,print_amount:'0.00',shipping_amount:'0.00',total_amount:'0.00'}}});
- assert.match(freeCourier,/Confirm free order/);assert.match(freeCourier,/no-charge delivery test order/);assert.doesNotMatch(freeCourier,/Confirm at the station/);
+ assert.match(freeCourier,/Confirm free order/);assert.match(freeCourier,/No-charge test/);assert.doesNotMatch(freeCourier,/Confirm at the station|v35-pay-trust/);
 
 });
 
