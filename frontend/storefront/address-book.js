@@ -1,7 +1,23 @@
 import {esc} from './art.js';
 
-export const US_STATES=[['AL','Alabama'],['AK','Alaska'],['AZ','Arizona'],['AR','Arkansas'],['CA','California'],['CO','Colorado'],['CT','Connecticut'],['DE','Delaware'],['DC','District of Columbia'],['FL','Florida'],['GA','Georgia'],['HI','Hawaii'],['ID','Idaho'],['IL','Illinois'],['IN','Indiana'],['IA','Iowa'],['KS','Kansas'],['KY','Kentucky'],['LA','Louisiana'],['ME','Maine'],['MD','Maryland'],['MA','Massachusetts'],['MI','Michigan'],['MN','Minnesota'],['MS','Mississippi'],['MO','Missouri'],['MT','Montana'],['NE','Nebraska'],['NV','Nevada'],['NH','New Hampshire'],['NJ','New Jersey'],['NM','New Mexico'],['NY','New York'],['NC','North Carolina'],['ND','North Dakota'],['OH','Ohio'],['OK','Oklahoma'],['OR','Oregon'],['PA','Pennsylvania'],['RI','Rhode Island'],['SC','South Carolina'],['SD','South Dakota'],['TN','Tennessee'],['TX','Texas'],['UT','Utah'],['VT','Vermont'],['VA','Virginia'],['WA','Washington'],['WV','West Virginia'],['WI','Wisconsin'],['WY','Wyoming']];
-const US_STATE_ZH_ALIASES={CA:'加州 加利福尼亚',NY:'纽约',TX:'德州 德克萨斯',FL:'佛州 佛罗里达',WA:'华盛顿州 西雅图',IL:'伊利诺伊 芝加哥',MA:'麻省 马萨诸塞 波士顿',NJ:'新泽西',GA:'佐治亚 亚特兰大',NV:'内华达 拉斯维加斯',CO:'科罗拉多',PA:'宾夕法尼亚 费城',AZ:'亚利桑那',OR:'俄勒冈',NC:'北卡',VA:'弗吉尼亚',MI:'密歇根',OH:'俄亥俄',MD:'马里兰',DC:'华盛顿特区'};
+export const US_STATES=[
+ ['AL','Alabama','阿拉巴马州'],['AK','Alaska','阿拉斯加州'],['AZ','Arizona','亚利桑那州'],['AR','Arkansas','阿肯色州'],
+ ['CA','California','加利福尼亚州'],['CO','Colorado','科罗拉多州'],['CT','Connecticut','康涅狄格州'],['DE','Delaware','特拉华州'],
+ ['DC','District of Columbia','华盛顿特区'],['FL','Florida','佛罗里达州'],['GA','Georgia','佐治亚州'],['HI','Hawaii','夏威夷州'],
+ ['ID','Idaho','爱达荷州'],['IL','Illinois','伊利诺伊州'],['IN','Indiana','印第安纳州'],['IA','Iowa','艾奥瓦州'],
+ ['KS','Kansas','堪萨斯州'],['KY','Kentucky','肯塔基州'],['LA','Louisiana','路易斯安那州'],['ME','Maine','缅因州'],
+ ['MD','Maryland','马里兰州'],['MA','Massachusetts','马萨诸塞州'],['MI','Michigan','密歇根州'],['MN','Minnesota','明尼苏达州'],
+ ['MS','Mississippi','密西西比州'],['MO','Missouri','密苏里州'],['MT','Montana','蒙大拿州'],['NE','Nebraska','内布拉斯加州'],
+ ['NV','Nevada','内华达州'],['NH','New Hampshire','新罕布什尔州'],['NJ','New Jersey','新泽西州'],['NM','New Mexico','新墨西哥州'],
+ ['NY','New York','纽约州'],['NC','North Carolina','北卡罗来纳州'],['ND','North Dakota','北达科他州'],['OH','Ohio','俄亥俄州'],
+ ['OK','Oklahoma','俄克拉荷马州'],['OR','Oregon','俄勒冈州'],['PA','Pennsylvania','宾夕法尼亚州'],['RI','Rhode Island','罗德岛州'],
+ ['SC','South Carolina','南卡罗来纳州'],['SD','South Dakota','南达科他州'],['TN','Tennessee','田纳西州'],['TX','Texas','德克萨斯州'],
+ ['UT','Utah','犹他州'],['VT','Vermont','佛蒙特州'],['VA','Virginia','弗吉尼亚州'],['WA','Washington','华盛顿州'],
+ ['WV','West Virginia','西弗吉尼亚州'],['WI','Wisconsin','威斯康星州'],['WY','Wyoming','怀俄明州']
+];
+const US_STATE_CODES=new Set(US_STATES.map(([code])=>code));
+const US_ZIP_RE=/^\d{5}(?:-\d{4})?$/;
+const US_STATE_ZH_ALIASES={CA:'加州 加利福尼亚 洛杉矶 旧金山',NY:'纽约 纽约州',TX:'德州 德克萨斯 休斯顿 达拉斯',FL:'佛州 佛罗里达 迈阿密',WA:'华盛顿州 西雅图',IL:'伊利诺伊 芝加哥',MA:'麻省 马萨诸塞 波士顿',NJ:'新泽西',GA:'佐治亚 亚特兰大',NV:'内华达 拉斯维加斯',CO:'科罗拉多 丹佛',PA:'宾夕法尼亚 宾州 费城',AZ:'亚利桑那 凤凰城',OR:'俄勒冈 波特兰',NC:'北卡',SC:'南卡',VA:'弗吉尼亚',MI:'密歇根 底特律',OH:'俄亥俄',MD:'马里兰',DC:'华盛顿特区 华盛顿'};
 const CA_PROVINCES=[['AB','Alberta'],['BC','British Columbia'],['MB','Manitoba'],['NB','New Brunswick'],['NL','Newfoundland and Labrador'],['NS','Nova Scotia'],['NT','Northwest Territories'],['NU','Nunavut'],['ON','Ontario'],['PE','Prince Edward Island'],['QC','Quebec'],['SK','Saskatchewan'],['YT','Yukon']];
 const AU_STATES=[['NSW','New South Wales'],['VIC','Victoria'],['QLD','Queensland'],['WA','Western Australia'],['SA','South Australia'],['TAS','Tasmania'],['ACT','Australian Capital Territory'],['NT','Northern Territory']];
 
@@ -102,27 +118,58 @@ const FR_REGIONS=[
 
 // City entries can be a string (English in both locales) or [en, zh] pair.
 export const CITIES_BY_REGION={
- // United States
- 'United States:CA':['Los Angeles','San Francisco','San Diego','San Jose','Irvine','Pasadena','Santa Monica','Oakland','Sacramento','Palo Alto','Beverly Hills','Long Beach','Anaheim','Sunnyvale','Cupertino'],
- 'United States:NY':['New York','Brooklyn','Queens','Manhattan','Flushing','Bronx','Buffalo','Rochester','Albany','Yonkers','Syracuse'],
- 'United States:TX':['Houston','Dallas','Austin','San Antonio','Fort Worth','Plano','Arlington','El Paso'],
- 'United States:FL':['Miami','Orlando','Tampa','Jacksonville','Fort Lauderdale','St. Petersburg','Boca Raton'],
- 'United States:WA':['Seattle','Bellevue','Redmond','Tacoma','Kirkland','Spokane','Vancouver'],
- 'United States:IL':['Chicago','Naperville','Evanston','Schaumburg','Aurora'],
- 'United States:MA':['Boston','Cambridge','Somerville','Newton','Quincy','Worcester'],
- 'United States:NJ':['Jersey City','Hoboken','Newark','Edison','Princeton','Fort Lee'],
- 'United States:GA':['Atlanta','Alpharetta','Duluth','Marietta','Savannah'],
- 'United States:NV':['Las Vegas','Henderson','Reno'],
- 'United States:CO':['Denver','Boulder','Colorado Springs','Aurora'],
- 'United States:PA':['Philadelphia','Pittsburgh','Allentown'],
- 'United States:AZ':['Phoenix','Scottsdale','Tempe','Tucson','Mesa'],
- 'United States:OR':['Portland','Beaverton','Eugene','Salem'],
- 'United States:NC':['Charlotte','Raleigh','Durham','Chapel Hill'],
- 'United States:VA':['Arlington','Alexandria','Fairfax','Richmond','Virginia Beach'],
- 'United States:MI':['Detroit','Ann Arbor','Grand Rapids'],
- 'United States:OH':['Columbus','Cleveland','Cincinnati'],
- 'United States:MD':['Baltimore','Bethesda','Rockville'],
- 'United States:DC':['Washington'],
+ // United States ([en, zh] pairs: zh mode shows "中文 (English)", en mode shows pure English, submitted value stays English for USPS/UPS)
+ 'United States:CA':[['Los Angeles','洛杉矶'],['San Francisco','旧金山'],['San Diego','圣迭戈'],['San Jose','圣何塞'],['Irvine','尔湾'],['Pasadena','帕萨迪纳'],['Santa Monica','圣莫尼卡'],['Oakland','奥克兰'],['Sacramento','萨克拉门托'],['Palo Alto','帕洛阿尔托'],['Beverly Hills','比佛利山庄'],['Long Beach','长滩'],['Anaheim','阿纳海姆'],['Sunnyvale','桑尼维尔'],['Cupertino','库比蒂诺']],
+ 'United States:NY':[['New York','纽约'],['Brooklyn','布鲁克林'],['Queens','皇后区'],['Manhattan','曼哈顿'],['Flushing','法拉盛'],['Bronx','布朗克斯'],['Buffalo','布法罗'],['Rochester','罗切斯特'],['Albany','奥尔巴尼'],['Yonkers','扬克斯'],['Syracuse','锡拉丘兹']],
+ 'United States:TX':[['Houston','休斯顿'],['Dallas','达拉斯'],['Austin','奥斯汀'],['San Antonio','圣安东尼奥'],['Fort Worth','沃思堡'],['Plano','普莱诺'],['Arlington','阿灵顿'],['El Paso','埃尔帕索']],
+ 'United States:FL':[['Miami','迈阿密'],['Orlando','奥兰多'],['Tampa','坦帕'],['Jacksonville','杰克逊维尔'],['Fort Lauderdale','劳德代尔堡'],['St. Petersburg','圣彼得堡'],['Boca Raton','博卡拉顿']],
+ 'United States:WA':[['Seattle','西雅图'],['Bellevue','贝尔维尤'],['Redmond','雷德蒙德'],['Tacoma','塔科马'],['Kirkland','柯克兰'],['Spokane','斯波坎'],['Vancouver','温哥华']],
+ 'United States:IL':[['Chicago','芝加哥'],['Naperville','内珀维尔'],['Evanston','埃文斯顿'],['Schaumburg','绍姆堡'],['Aurora','奥罗拉']],
+ 'United States:MA':[['Boston','波士顿'],['Cambridge','剑桥'],['Somerville','萨默维尔'],['Newton','牛顿'],['Quincy','昆西'],['Worcester','伍斯特']],
+ 'United States:NJ':[['Jersey City','泽西市'],['Hoboken','霍博肯'],['Newark','纽瓦克'],['Edison','爱迪生'],['Princeton','普林斯顿'],['Fort Lee','福特李']],
+ 'United States:GA':[['Atlanta','亚特兰大'],['Alpharetta','阿尔法雷塔'],['Duluth','德卢斯'],['Marietta','玛丽埃塔'],['Savannah','萨凡纳']],
+ 'United States:NV':[['Las Vegas','拉斯维加斯'],['Henderson','亨德森'],['Reno','里诺']],
+ 'United States:CO':[['Denver','丹佛'],['Boulder','博尔德'],['Colorado Springs','科罗拉多斯普林斯'],['Aurora','奥罗拉']],
+ 'United States:PA':[['Philadelphia','费城'],['Pittsburgh','匹兹堡'],['Allentown','阿伦敦']],
+ 'United States:AZ':[['Phoenix','凤凰城'],['Scottsdale','斯科茨代尔'],['Tempe','坦佩'],['Tucson','图森'],['Mesa','梅萨']],
+ 'United States:OR':[['Portland','波特兰'],['Beaverton','比弗顿'],['Eugene','尤金'],['Salem','塞勒姆']],
+ 'United States:NC':[['Charlotte','夏洛特'],['Raleigh','罗利'],['Durham','达勒姆'],['Chapel Hill','教堂山']],
+ 'United States:VA':[['Arlington','阿灵顿'],['Alexandria','亚历山德里亚'],['Fairfax','费尔法克斯'],['Richmond','里士满'],['Virginia Beach','弗吉尼亚海滩']],
+ 'United States:MI':[['Detroit','底特律'],['Ann Arbor','安娜堡'],['Grand Rapids','大急流城']],
+ 'United States:OH':[['Columbus','哥伦布'],['Cleveland','克利夫兰'],['Cincinnati','辛辛那提']],
+ 'United States:MD':[['Baltimore','巴尔的摩'],['Bethesda','贝塞斯达'],['Rockville','罗克维尔'],['Silver Spring','银泉'],['Annapolis','安纳波利斯']],
+ 'United States:DC':[['Washington','华盛顿']],
+ 'United States:AL':[['Birmingham','伯明翰'],['Montgomery','蒙哥马利'],['Huntsville','亨茨维尔'],['Mobile','莫比尔']],
+ 'United States:AK':[['Anchorage','安克雷奇'],['Fairbanks','费尔班克斯'],['Juneau','朱诺']],
+ 'United States:AR':[['Little Rock','小石城'],['Fayetteville','费耶特维尔'],['Fort Smith','史密斯堡']],
+ 'United States:CT':[['Stamford','斯坦福德'],['New Haven','纽黑文'],['Hartford','哈特福德'],['Bridgeport','布里奇波特'],['Greenwich','格林威治']],
+ 'United States:DE':[['Wilmington','威尔明顿'],['Dover','多佛'],['Newark','纽瓦克']],
+ 'United States:HI':[['Honolulu','檀香山'],['Hilo','希洛'],['Kailua','凯卢阿'],['Maui','毛伊岛']],
+ 'United States:ID':[['Boise','博伊西'],['Meridian','默里迪恩'],['Nampa','楠帕'],['Idaho Falls','爱达荷福尔斯']],
+ 'United States:IN':[['Indianapolis','印第安纳波利斯'],['Fort Wayne','韦恩堡'],['Bloomington','布卢明顿'],['Carmel','卡梅尔']],
+ 'United States:IA':[['Des Moines','得梅因'],['Cedar Rapids','锡达拉皮兹'],['Iowa City','艾奥瓦城'],['Davenport','达文波特']],
+ 'United States:KS':[['Wichita','威奇托'],['Overland Park','奥弗兰帕克'],['Kansas City','堪萨斯城'],['Lawrence','劳伦斯']],
+ 'United States:KY':[['Louisville','路易斯维尔'],['Lexington','列克星敦'],['Bowling Green','鲍灵格林']],
+ 'United States:LA':[['New Orleans','新奥尔良'],['Baton Rouge','巴吞鲁日'],['Shreveport','什里夫波特'],['Lafayette','拉斐特']],
+ 'United States:ME':[['Portland','波特兰'],['Bangor','班戈'],['Lewiston','刘易斯顿']],
+ 'United States:MN':[['Minneapolis','明尼阿波利斯'],['St. Paul','圣保罗'],['Rochester','罗切斯特'],['Bloomington','布卢明顿']],
+ 'United States:MS':[['Jackson','杰克逊'],['Gulfport','格尔夫波特'],['Biloxi','比洛克西']],
+ 'United States:MO':[['St. Louis','圣路易斯'],['Kansas City','堪萨斯城'],['Springfield','斯普林菲尔德'],['Columbia','哥伦比亚']],
+ 'United States:MT':[['Billings','比林斯'],['Missoula','米苏拉'],['Bozeman','博兹曼']],
+ 'United States:NE':[['Omaha','奥马哈'],['Lincoln','林肯'],['Bellevue','贝尔维尤']],
+ 'United States:NH':[['Manchester','曼彻斯特'],['Nashua','纳舒厄'],['Concord','康科德'],['Portsmouth','朴茨茅斯']],
+ 'United States:NM':[['Albuquerque','阿尔伯克基'],['Santa Fe','圣菲'],['Las Cruces','拉斯克鲁塞斯']],
+ 'United States:ND':[['Fargo','法戈'],['Bismarck','俾斯麦'],['Grand Forks','大福克斯']],
+ 'United States:OK':[['Oklahoma City','俄克拉荷马城'],['Tulsa','塔尔萨'],['Norman','诺曼']],
+ 'United States:RI':[['Providence','普罗维登斯'],['Warwick','沃里克'],['Newport','纽波特']],
+ 'United States:SC':[['Charleston','查尔斯顿'],['Columbia','哥伦比亚'],['Greenville','格林维尔'],['Myrtle Beach','默特尔比奇']],
+ 'United States:SD':[['Sioux Falls','苏福尔斯'],['Rapid City','拉皮德城']],
+ 'United States:TN':[['Nashville','纳什维尔'],['Memphis','孟菲斯'],['Knoxville','诺克斯维尔'],['Chattanooga','查塔努加']],
+ 'United States:UT':[['Salt Lake City','盐湖城'],['Provo','普罗沃'],['Park City','帕克城'],['Sandy','桑迪'],['Ogden','奥格登']],
+ 'United States:VT':[['Burlington','伯灵顿'],['Montpelier','蒙彼利埃']],
+ 'United States:WV':[['Charleston','查尔斯顿'],['Morgantown','摩根敦'],['Huntington','亨廷顿']],
+ 'United States:WI':[['Milwaukee','密尔沃基'],['Madison','麦迪逊'],['Green Bay','绿湾']],
+ 'United States:WY':[['Cheyenne','夏延'],['Jackson','杰克逊'],['Casper','卡斯珀']],
  // Canada
  'Canada:ON':['Toronto','Markham','Mississauga','Richmond Hill','Ottawa','Waterloo','Hamilton'],
  'Canada:BC':['Vancouver','Richmond','Burnaby','Surrey','Victoria','Coquitlam'],
@@ -184,7 +231,7 @@ export const CITIES_BY_REGION={
 };
 
 export const COUNTRY_CATALOG=[
- {value:'United States',en:'United States',zh:'美国 (United States)',aliases:'us usa america 美区 美国',states:US_STATES,hasCode:true,stateLabelEn:'State',stateLabelZh:'州',cityPhEn:'San Francisco',cityPhZh:'San Francisco',postalPh:'94105'},
+ {value:'United States',en:'United States',zh:'美国 (United States)',aliases:'us usa america 美区 美国',states:US_STATES,hasCode:true,stateLabelEn:'State',stateLabelZh:'州',cityPhEn:'San Francisco',cityPhZh:'旧金山 (San Francisco)',postalPh:'94105'},
  {value:'Canada',en:'Canada',zh:'加拿大 (Canada)',aliases:'ca canada 加拿大',states:CA_PROVINCES,hasCode:true,stateLabelEn:'Province',stateLabelZh:'省 / 领地',cityPhEn:'Toronto',cityPhZh:'Toronto',postalPh:'M5V 2T6'},
  {value:'United Kingdom',en:'United Kingdom',zh:'英国 (United Kingdom)',aliases:'uk gb britain england 英国',states:UK_REGIONS,hasCode:false,stateLabelEn:'Region / County',stateLabelZh:'地区 / 郡',cityPhEn:'London',cityPhZh:'London',postalPh:'SW1A 1AA'},
  {value:'Australia',en:'Australia',zh:'澳大利亚 (Australia)',aliases:'au aus australia 澳大利亚 澳洲',states:AU_STATES,hasCode:true,stateLabelEn:'State / Territory',stateLabelZh:'州 / 领地',cityPhEn:'Sydney',cityPhZh:'Sydney',postalPh:'2000'},
@@ -203,7 +250,10 @@ const countryMeta=value=>COUNTRY_CATALOG.find(c=>c.value===value)||COUNTRY_CATAL
 function formatStateLabel(entry,meta,zh){
  if(!entry)return '';
  const [code,enName,zhName]=entry;
- if(meta?.hasCode)return code===enName?enName:`${code} — ${enName}`;
+ if(meta?.hasCode){
+  if(zh&&zhName)return `${zhName} (${enName})`;
+  return code===enName?enName:`${enName} (${code})`;
+ }
  return zh?(zhName||enName):enName;
 }
 
@@ -212,6 +262,42 @@ function stateDisplayFor(country,stateCode,zh){
  const meta=countryMeta(country);
  const found=meta.states?.find(([code])=>code===stateCode);
  return found?formatStateLabel(found,meta,zh):stateCode;
+}
+
+function formatCityLabel(entry,country,zh){
+ if(!Array.isArray(entry))return String(entry||'');
+ const [enName,zhName]=entry;
+ if(country==='United States')return zh&&zhName?`${zhName} (${enName})`:enName;
+ return zh?(zhName||enName):enName;
+}
+
+function cityDisplayFor(country,stateCode,cityVal,zh){
+ if(!cityVal)return '';
+ const list=CITIES_BY_REGION[`${country}:${stateCode}`]||[];
+ const q=cityVal.trim().toLowerCase();
+ for(const entry of list){
+  if(Array.isArray(entry)){
+   const [enName,zhName]=entry;
+   const label=formatCityLabel(entry,country,zh);
+   if(enName.toLowerCase()===q||(zhName&&zhName.toLowerCase()===q)||label.toLowerCase()===q)return label;
+  }
+ }
+ return cityVal;
+}
+
+function normalizeCityForSubmit(country,stateCode,rawCity){
+ const trimmed=String(rawCity||'').trim();
+ if(!trimmed||country!=='United States')return trimmed;
+ const list=CITIES_BY_REGION[`${country}:${stateCode}`]||[];
+ const q=trimmed.toLowerCase();
+ for(const entry of list){
+  if(Array.isArray(entry)){
+   const [enName,zhName]=entry;
+   if(enName.toLowerCase()===q||(zhName&&zhName.toLowerCase()===q)||`${zhName} (${enName})`.toLowerCase()===q)return enName;
+  }
+ }
+ const paren=trimmed.match(/\(([A-Za-z][A-Za-z\s.'-]{1,60})\)\s*$/);
+ return paren?paren[1].trim():trimmed;
 }
 
 function cityPlaceholderFor(meta,zh){
@@ -224,12 +310,15 @@ export function parseCourierAddress(form){
  const meta=countryMeta(raw.country||'United States');
  const country=meta.value;
  const stateVal=raw.state||raw.us_state||raw.state_other||'';
- const city=raw.region||'',streetLine=raw.street||'',apt=raw.apt||'';
+ const city=normalizeCityForSubmit(country,stateVal,raw.region||''),streetLine=raw.street||'',apt=raw.apt||'';
  const regionParts=[city];
  if(stateVal&&!city.toLowerCase().includes(stateVal.toLowerCase()))regionParts.push(stateVal);
  if(country&&country!=='Other'&&!city.toLowerCase().includes(country.toLowerCase()))regionParts.push(country);
  const address={recipient:raw.recipient||'',phone:raw.phone||'',country,state:stateVal,city,apt,streetLine,region:regionParts.filter(Boolean).join(', '),street:apt?`${streetLine}, ${apt}`:streetLine,postal:raw.postal||''};
- const valid=['recipient','phone','region','street'].every(key=>address[key])&&Boolean(city&&streetLine)&&address.phone.length>=6;
+ const isUS=country==='United States';
+ const stateOk=!isUS||US_STATE_CODES.has(stateVal);
+ const postalOk=!isUS||US_ZIP_RE.test(address.postal);
+ const valid=['recipient','phone','region','street'].every(key=>address[key])&&Boolean(city&&streetLine)&&address.phone.length>=6&&stateOk&&postalOk;
  return {address,valid,setDefault:raw.is_default==='on'};
 }
 
@@ -258,15 +347,18 @@ export function validateAddressForm(form,lang='en-US'){
  if(!form)return false;
  const zh=lang==='zh-CN',say=(en,cn)=>zh?cn:en;
  const {address}=parseCourierAddress(form);
+ const isUS=address.country==='United States';
  const checks=[
   ['recipient',!address.recipient?say('Enter recipient name','请填写收件人姓名'):''],
   ['phone',!address.phone?say('Enter phone number','请填写联系电话'):address.phone.length<6?say('Enter at least 6 digits','联系电话至少需要 6 位'):''],
+  ['state',isUS&&!US_STATE_CODES.has(address.state)?say('Select a valid US state','请选择有效的美国州'):''],
   ['region',!address.city?say('Select or enter a city','请选择或输入城市 / 区'):''],
-  ['street',!address.streetLine?say('Enter street address','请填写详细街道地址'):'']
+  ['street',!address.streetLine?say('Enter street address','请填写详细街道地址'):''],
+  ['postal',isUS?(!address.postal?say('Enter ZIP code','请填写 5 位美国邮政编码'):!US_ZIP_RE.test(address.postal)?say('Enter a valid 5-digit US ZIP code (e.g. 94105)','请填写有效的 5 位美国邮编（如 94105）'):''):'']
  ];
  let firstInvalid=null;
  for(const [name,msg] of checks){
-  const input=form.querySelector(`[name="${name}"]`);
+  const input=name==='state'?(form.querySelector('[data-combo-input="state"]')||form.querySelector('[name="state"]')):form.querySelector(`[name="${name}"]`);
   const errEl=form.querySelector(`[data-field-error="${name}"]`);
   const invalid=Boolean(msg);
   if(input){
@@ -286,7 +378,7 @@ export function validateAddressForm(form,lang='en-US'){
 /** Clear inline validation error for a single named input. */
 function clearFieldError(form,name){
  if(!form||!name)return;
- const input=form.querySelector(`[name="${name}"]`);
+ const input=name==='state'?(form.querySelector('[data-combo-input="state"]')||form.querySelector('[name="state"]')):form.querySelector(`[name="${name}"]`);
  const errEl=form.querySelector(`[data-field-error="${name}"]`);
  if(input){input.classList.remove('is-invalid');input.removeAttribute('aria-invalid');}
  if(errEl){errEl.textContent='';errEl.hidden=true;}
@@ -299,7 +391,7 @@ export function courierAddressFieldsHtml(a={},lang='en-US',{showDefaultOption=fa
  const countryDisplay=zh?meta.zh:meta.en;
  const stateValue=a.state||(a.country?'':(meta.value==='United States'?'CA':''));
  const stateDisplay=stateDisplayFor(meta.value,stateValue,zh);
- const cityVal=a.city??a.region??'';
+ const cityVal=cityDisplayFor(meta.value,stateValue,a.city??a.region??'',zh);
  const field=(name,label,autocomplete,{type='text',max=150,required=true,min=0,placeholder='',val}={})=>`<label>${label}<input name="${name}" type="${type}" autocomplete="shipping ${autocomplete}" maxlength="${max}" ${min?`minlength="${min}"`:''} ${placeholder?`placeholder="${esc(placeholder)}"`:''} ${required?'required':''} value="${esc(val??a[name]??'')}">${required?`<span class="v35-field-error" data-field-error="${name}" role="alert" hidden></span>`:''}</label>`;
  const caret='<span class="v35-combo-caret" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M5.5 7.5L10 12l4.5-4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
  return `<div class="address-pair">${field('recipient',say('Recipient (required)','收件人（必填）'),'name',{max:60})}${field('phone',say('Phone (required)','联系电话（必填）'),'tel',{type:'tel',max:24,min:6})}</div>
@@ -314,12 +406,13 @@ export function courierAddressFieldsHtml(a={},lang='en-US',{showDefaultOption=fa
   </div>
   <div class="address-pair address-region-row">
    <div class="v35-combo-field" data-combo="state">
-    <label><span data-state-label>${esc(zh?meta.stateLabelZh:meta.stateLabelEn)}</span>
+    <label><span data-state-label>${esc(zh?`${meta.stateLabelZh}（必填）`:`${meta.stateLabelEn} (required)`)}</span>
      <div class="v35-combo-input-wrap">
       <input type="hidden" name="state" value="${esc(stateValue)}">
-      <input type="text" data-combo-input="state" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" placeholder="${say('Search or type…','搜索或选择')}" value="${esc(stateDisplay)}">
+      <input type="text" data-combo-input="state" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" placeholder="${say('Search or select state…','搜索或选择州')}" value="${esc(stateDisplay)}">
       ${caret}
      </div>
+     <span class="v35-field-error" data-field-error="state" role="alert" hidden></span>
     </label>
     <ul class="v35-combo-list" role="listbox" data-combo-list="state" hidden></ul>
    </div>
@@ -335,7 +428,7 @@ export function courierAddressFieldsHtml(a={},lang='en-US',{showDefaultOption=fa
    </div>
   </div>
   ${field('street',say('Street address (required)','街道地址（必填）'),'address-line1',{max:200,placeholder:say('Street number, road, building…','路名、门牌号、楼栋等详细地址'),val:a.streetLine??a.street??''})}
-  <div class="address-apt-zip-row">${field('apt',say('Apt / Suite / Unit (optional)','公寓 / 单元（选填）'),'address-line2',{max:60,required:false,placeholder:say('Apt, suite, floor…','单元、楼层、室号'),val:a.apt??''})}${field('postal',say('ZIP / Postal code','邮政编码（选填）'),'postal-code',{max:20,required:false,placeholder:meta.postalPh||(zh?'选填':'Optional')})}</div>
+  <div class="address-apt-zip-row">${field('apt',say('Apt / Suite / Unit (optional)','公寓 / 单元（选填）'),'address-line2',{max:60,required:false,placeholder:say('Apt, suite, floor…','单元、楼层、室号'),val:a.apt??''})}${field('postal',say('ZIP code (required)','邮政编码（必填）'),'postal-code',{max:10,required:true,placeholder:meta.postalPh||'94105'})}</div>
   ${showDefaultOption?`<label class="v35-addr-default-check"><input type="checkbox" name="is_default" ${isDefault?'checked':''}><span>${say('Set as default delivery address','设为默认收货地址')}</span></label>`:''}`;
 }
 
@@ -353,10 +446,11 @@ export function mountAddressCascader(form,{lang='en-US',onChange}={}){
  const cityInput=form.querySelector('[data-combo-input="city"]');
  const cityList=form.querySelector('[data-combo-list="city"]');
  const postalInput=form.querySelector('input[name="postal"]');
- if(!countryHidden||!countryInput||!stateHidden||!stateInput||!cityInput)return ()=>{};
+ if(!countryHidden||!stateHidden||!stateInput||!cityInput)return ()=>{};
 
- const combos={
-  country:{
+ const combos={};
+ if(countryInput&&countryList){
+  combos.country={
    input:countryInput,list:countryList,open:false,activeIdx:-1,items:[],
    getOptions(){
     return COUNTRY_CATALOG.map(c=>({value:c.value,label:zh?c.zh:c.en,search:`${c.value} ${c.en} ${c.zh} ${c.aliases||''}`.toLowerCase()}));
@@ -384,71 +478,79 @@ export function mountAddressCascader(form,{lang='en-US',onChange}={}){
      countryInput.value=zh?cur.zh:cur.en;
     }
    }
+  };
+ }
+ combos.state={
+  input:stateInput,list:stateList,open:false,activeIdx:-1,items:[],
+  getOptions(){
+   const meta=countryMeta(countryHidden.value);
+   if(!meta.states)return [];
+   return meta.states.map(entry=>{
+    const [code,enName,zhName,extra]=entry;
+    const usAlias=meta.value==='United States'?(US_STATE_ZH_ALIASES[code]||''):'';
+    return {
+     value:code,
+     enName,
+     zhName:zhName||'',
+     label:formatStateLabel(entry,meta,zh),
+     search:`${code} ${enName} ${zhName||''} ${extra||''} ${usAlias}`.toLowerCase()
+    };
+   });
   },
-  state:{
-   input:stateInput,list:stateList,open:false,activeIdx:-1,items:[],
-   getOptions(){
-    const meta=countryMeta(countryHidden.value);
-    if(!meta.states)return [];
-    return meta.states.map(entry=>{
-     const [code,enName,zhName,extra]=entry;
-     const usAlias=meta.value==='United States'?(US_STATE_ZH_ALIASES[code]||''):'';
-     return {
-      value:code,
-      label:formatStateLabel(entry,meta,zh),
-      search:`${code} ${enName} ${zhName||''} ${extra||''} ${usAlias}`.toLowerCase()
-     };
-    });
-   },
-   getSelectedValue:()=>stateHidden.value,
-   select(opt){
-    const changed=stateHidden.value!==opt.value;
-    stateHidden.value=opt.value;
-    stateInput.value=opt.label;
-    closeCombo('state');
-    if(changed){
-     cityInput.value='';
-     onChange?.();
-    }
-   },
-   onBlur(){
-    const raw=stateInput.value.trim();
-    if(!raw){
-     if(stateHidden.value){stateHidden.value='';onChange?.();}
-     return;
-    }
-    const q=raw.toLowerCase();
-    const exact=this.getOptions().find(o=>o.label.toLowerCase()===q||o.value.toLowerCase()===q);
-    if(exact){this.select(exact);}
-    else if(stateHidden.value!==raw){
-     stateHidden.value=raw;
-     onChange?.();
-    }
+  getSelectedValue:()=>stateHidden.value,
+  select(opt){
+   const changed=stateHidden.value!==opt.value;
+   stateHidden.value=opt.value;
+   stateInput.value=opt.label;
+   clearFieldError(form,'state');
+   closeCombo('state');
+   if(changed){
+    cityInput.value='';
+    onChange?.();
    }
   },
-  city:{
-   input:cityInput,list:cityList,open:false,activeIdx:-1,items:[],
-   getOptions(){
-    const key=`${countryHidden.value}:${stateHidden.value}`;
-    const list=CITIES_BY_REGION[key]||[];
-    return list.map(entry=>{
-     if(Array.isArray(entry)){
-      const [enName,zhName]=entry;
-      const val=zh?zhName:enName;
-      return {value:val,label:val,search:`${enName} ${zhName}`.toLowerCase()};
-     }
-     return {value:entry,label:entry,search:entry.toLowerCase()};
-    });
-   },
-   getSelectedValue:()=>cityInput.value.trim(),
-   select(opt){
-    cityInput.value=opt.value;
-    clearFieldError(form,'region');
-    closeCombo('city');
+  onBlur(){
+   const raw=stateInput.value.trim();
+   if(!raw){
+    if(stateHidden.value){stateHidden.value='';onChange?.();}
+    return;
+   }
+   const q=raw.toLowerCase();
+   const opts=this.getOptions();
+   const exact=opts.find(o=>o.label.toLowerCase()===q||o.value.toLowerCase()===q||(o.enName&&o.enName.toLowerCase()===q)||(o.zhName&&o.zhName.toLowerCase()===q));
+   if(exact){this.select(exact);}
+   else if(countryHidden.value==='United States'){
+    if(stateHidden.value){stateHidden.value='';onChange?.();}
+   }
+   else if(stateHidden.value!==raw){
+    stateHidden.value=raw;
     onChange?.();
-   },
-   onBlur(){}
+   }
   }
+ };
+ combos.city={
+  input:cityInput,list:cityList,open:false,activeIdx:-1,items:[],
+  getOptions(){
+   const country=countryHidden.value;
+   const key=`${country}:${stateHidden.value}`;
+   const list=CITIES_BY_REGION[key]||[];
+   return list.map(entry=>{
+    if(Array.isArray(entry)){
+     const [enName,zhName]=entry;
+     const val=formatCityLabel(entry,country,zh);
+     return {value:val,label:val,search:`${enName} ${zhName}`.toLowerCase()};
+    }
+    return {value:entry,label:entry,search:entry.toLowerCase()};
+   });
+  },
+  getSelectedValue:()=>cityInput.value.trim(),
+  select(opt){
+   cityInput.value=opt.value;
+   clearFieldError(form,'region');
+   closeCombo('city');
+   onChange?.();
+  },
+  onBlur(){}
  };
 
  function syncMetaUI(){
@@ -564,6 +666,7 @@ export function mountAddressCascader(form,{lang='en-US',onChange}={}){
 
  const onFormInput=e=>{
   if(e.target?.name)clearFieldError(form,e.target.name);
+  else if(e.target?.dataset?.comboInput==='state')clearFieldError(form,'state');
  };
  bind(form,'input',onFormInput);
  const onDocDown=e=>{

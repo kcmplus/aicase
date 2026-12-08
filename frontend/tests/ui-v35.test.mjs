@@ -84,7 +84,7 @@ test('shell menu updates its expanded state and restores focus when closed',()=>
  const classes=new Set();
  const originalDocument=globalThis.document;
  globalThis.document={body:{classList:{add:value=>classes.add(value),remove:value=>classes.delete(value)}}};
- const root={querySelector(selector){return selector==='#v35-menu'?menu:opener;},addEventListener(type,fn){listeners[type]=fn;},removeEventListener(type){delete listeners[type];}};
+ const root={querySelector(selector){return {'#v35-menu':menu,'[data-shell-menu]':opener}[selector]??null;},addEventListener(type,fn){listeners[type]=fn;},removeEventListener(type){delete listeners[type];}};
  const click=selector=>listeners.click({target:{closest(){return {matches(value){return value.split(',').includes(selector);},dataset:{}};}}});
  try{
   const cleanup=mountShell(root);

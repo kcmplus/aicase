@@ -260,7 +260,8 @@ test('prototype delivery cards offer only pickup and courier with fixed shipping
 test('courier address matches prototype required fields and escapes private draft values',()=>{
  const html=courierAddressForm({deliveryAddress:{recipient:'<img src=x onerror=alert(1)>',phone:'12345678',street:'12 \"Main\" St'},deliveryAddressSaved:true});
  for(const name of ['recipient','phone','region','street'])assert.match(html,new RegExp('name="'+name+'"[^>]*required'));
- assert.doesNotMatch(html,/name="postal"[^>]*required/);
+ assert.match(html,/name="postal"[^>]*required/);
+ assert.doesNotMatch(html,/name="apt"[^>]*required/);
  assert.match(html,/type="tel"/);assert.match(html,/autocomplete="shipping name"/);
  assert.doesNotMatch(html,/<img/);assert.match(html,/&lt;img/);
  assert.match(html,/Address saved\./);

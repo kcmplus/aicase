@@ -232,7 +232,7 @@ body[data-v35-route="account"] #main {
   margin: 26px 0 20px;
 }
 
-.v35-fan-case {
+.v35-account-login .v35-fan-case {
   position: relative;
   isolation: isolate;
   width: 102px;
@@ -246,7 +246,7 @@ body[data-v35-route="account"] #main {
   flex: none;
 }
 
-.v35-fan-case img {
+.v35-account-login .v35-fan-case img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -256,7 +256,7 @@ body[data-v35-route="account"] #main {
   z-index: 1;
 }
 
-.v35-fan-cam {
+.v35-account-login .v35-fan-cam {
   position: absolute;
   top: 7px;
   left: 7px;
@@ -268,12 +268,12 @@ body[data-v35-route="account"] #main {
   z-index: 3;
 }
 
-.v35-fan-case.is-left {
+.v35-account-login .v35-fan-case.is-left {
   transform: translateX(18px) translateY(10px) rotate(-11deg) scale(0.92);
   z-index: 1;
 }
 
-.v35-fan-case.is-center {
+.v35-account-login .v35-fan-case.is-center {
   width: 112px;
   height: 204px;
   transform: translateY(-4px);
@@ -281,7 +281,7 @@ body[data-v35-route="account"] #main {
   box-shadow: 0 16px 32px rgba(24, 7, 26, 0.22);
 }
 
-.v35-fan-case.is-right {
+.v35-account-login .v35-fan-case.is-right {
   transform: translateX(-18px) translateY(10px) rotate(11deg) scale(0.92);
   z-index: 2;
 }
