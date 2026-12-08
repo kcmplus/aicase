@@ -7975,3 +7975,51 @@ html:lang(zh-CN) .v35-private-heading h1 em {
   box-sizing: border-box !important;
   white-space: nowrap;
 }
+
+/* 结账页底部轻量支付信任提示（单收银台模式，不堆冗余单选框） */
+.v35-pay-trust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(246, 241, 252, 0.72);
+  border: 1px solid rgba(96, 43, 135, 0.1);
+}
+.v35-pay-trust-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--popomo-ink-muted, #5E4D6B);
+}
+.v35-pay-trust-copy svg {
+  flex: none;
+  color: #602B87;
+}
+.v35-pay-trust-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.v35-card-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: #FFFFFF;
+  border: 1px solid rgba(96, 43, 135, 0.14);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+.v35-card-badge.is-visa { color: #1A1F71; font-style: italic; }
+.v35-card-badge.is-mc { color: #EB001B; font-weight: 700; letter-spacing: 0; }
+.v35-card-badge.is-amex { color: #006FCF; }
