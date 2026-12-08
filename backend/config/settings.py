@@ -6,6 +6,9 @@ from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+CLOUDFLARE_ACCOUNT_ID = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
+CLOUDFLARE_WEB_ANALYTICS_SITE_TAG = os.environ.get("CLOUDFLARE_WEB_ANALYTICS_SITE_TAG", "").strip()
+CLOUDFLARE_ANALYTICS_TOKEN = os.environ.get("CLOUDFLARE_ANALYTICS_TOKEN", "").strip()
 DIRECT_DEBUG_ENABLED = False  # Enabled only by the separate local settings module.
 DIRECT_DEBUG_DEVICE_ID = 0
 DIRECT_DEBUG_TOKEN = ''
@@ -37,7 +40,7 @@ if DEBUG and not AI_CONFIG_ENCRYPTION_KEY:
             pass
     AI_CONFIG_ENCRYPTION_KEY = ai_key_file.read_text().strip()
 CSRF_TRUSTED_ORIGINS = [v for v in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:4175,http://localhost:4175,http://127.0.0.1:4173,http://localhost:4173").split(",") if v]
-INSTALLED_APPS = ["django.contrib.auth", "django.contrib.contenttypes", "django.contrib.sessions", "django.contrib.staticfiles", "rest_framework", "management_api"]
+INSTALLED_APPS = ["django.contrib.auth", "django.contrib.contenttypes", "django.contrib.sessions", "django.contrib.staticfiles", "rest_framework", "management_api", "design_shares"]
 MIDDLEWARE = ["django.middleware.security.SecurityMiddleware", "django.contrib.sessions.middleware.SessionMiddleware", "django.middleware.common.CommonMiddleware", "django.middleware.csrf.CsrfViewMiddleware", "django.contrib.auth.middleware.AuthenticationMiddleware", "django.middleware.clickjacking.XFrameOptionsMiddleware"]
 TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "APP_DIRS": True}]
 ROOT_URLCONF = "config.urls"

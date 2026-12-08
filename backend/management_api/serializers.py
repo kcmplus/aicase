@@ -186,6 +186,23 @@ class PrintOrderSerializer(serializers.ModelSerializer):
         fields = ["id", "reference", "customer_id", "customer_email", "model_name", "case_material", "status", "amount", "currency", "mode", "revision", "station_id", "fulfillment_type", "notes", "created_at", "updated_at", "refund_status", "progress"]
         read_only_fields = [f for f in fields if f != "notes"]
 
+class PrintOrderUpdateSerializer(PrintOrderSerializer):
+    class Meta(PrintOrderSerializer.Meta):
+        fields = PrintOrderSerializer.Meta.fields + ["shipping_method", "tracking_number"]
+
+    def validate(self, attrs):
+        if self.instance.fulfillment_type != 'courier' and {'shipping_method', 'tracking_number'} & attrs.keys():
+            raise serializers.ValidationError("只有快递订单可以登记物流信息。")
+        return attrs
+
+    def update(self, instance, validated_data):
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        if validated_data:
+            instance.save(update_fields=[*validated_data, "updated_at"])
+        return instance
+
+
 class PrintOrderDetailSerializer(PrintOrderSerializer):
     refund = serializers.SerializerMethodField()
     can_refund = serializers.SerializerMethodField()
@@ -205,8 +222,8 @@ class PrintOrderDetailSerializer(PrintOrderSerializer):
         return bool(request and request.user.is_superuser and eligible(order) and not hasattr(order, 'refund'))
 
     class Meta(PrintOrderSerializer.Meta):
-        fields = PrintOrderSerializer.Meta.fields + ["delivery_address", "shipping_quote", "snapshot", "stripe_session_id", "stripe_payment_intent", "airwallex_payment_intent", "paid_at", "refund", "can_refund", "fulfillment"]
-        read_only_fields = PrintOrderSerializer.Meta.read_only_fields + ["delivery_address", "shipping_quote", "snapshot", "stripe_session_id", "stripe_payment_intent", "airwallex_payment_intent", "paid_at", "refund", "can_refund", "fulfillment"]
+        fields = PrintOrderSerializer.Meta.fields + ["shipping_method", "tracking_number", "delivery_address", "shipping_quote", "snapshot", "stripe_session_id", "stripe_payment_intent", "airwallex_payment_intent", "paid_at", "refund", "can_refund", "fulfillment"]
+        read_only_fields = PrintOrderSerializer.Meta.read_only_fields + ["shipping_method", "tracking_number", "delivery_address", "shipping_quote", "snapshot", "stripe_session_id", "stripe_payment_intent", "airwallex_payment_intent", "paid_at", "refund", "can_refund", "fulfillment"]
 
 class AuditLogSerializer(serializers.ModelSerializer):
     class Meta:

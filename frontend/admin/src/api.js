@@ -1,3 +1,4 @@
+import {apiError} from '../../storefront/api-error.js';
 import {reactive} from 'vue';
 import {registerImageVariants} from '../../storefront/image-view.js';
 export const session = reactive({user:null,ready:false});
@@ -22,8 +23,7 @@ export async function api(path,options={}){
   if(response.status!==204){const text=await response.text();try{data=JSON.parse(text);}catch{data={detail:'服务暂时不可用，请稍后重试。'};}}
   if(!response.ok){
     if(response.status===401 || (response.status===403 && data?.code==='not_authenticated')){session.user=null;if(window.location.pathname!=='/admin/login')window.location.assign('/admin/login');}
-    const error=new Error(data?.detail||Object.entries(data||{}).map(([key,value])=>`${key}: ${Array.isArray(value)?value.join('；'):JSON.stringify(value)}`).join('；')||'操作失败');
-    error.status=response.status;throw error;
+    throw apiError(data,response.status,{admin:true});
   }
   if(data?.csrfToken)csrfToken=data.csrfToken;
   registerImageVariants(data?.image_variants);

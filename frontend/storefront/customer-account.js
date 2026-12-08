@@ -1,3 +1,4 @@
+import {apiError} from './api-error.js';
 import {esc,icon} from './art.js';
 import {addressSummaryLine} from './address-book.js';
 import {locale} from './simple-i18n.js';
@@ -62,12 +63,12 @@ export async function customerRequest(path='',{method='GET',body,fetcher=fetch}=
  const headers={'Content-Type':'application/json'};
  if(!['GET','HEAD'].includes(method)){
   const csrf=await fetcher('/api/v1/auth/csrf/',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(25000)});
-  if(!csrf.ok)throw Error('Sign-in could not be reached. Please try again.');
+  if(!csrf.ok)throw apiError('Sign-in could not be reached. Please try again.',csrf.status);
   headers['X-CSRFToken']=(await csrf.json()).csrfToken;
  }
  const response=await fetcher('/api/v1/store/customer/'+path,{method,headers,credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(25000),...(body===undefined?{}:{body:JSON.stringify(body)})});
- let data;try{data=await response.json();}catch{throw Error('Sign-in could not be reached. Please try again.');}
- if(!response.ok){const error=Error(typeof data.detail==='string'?data.detail:Object.values(data).flat().join(' '));error.status=response.status;throw error;}
+ let data;try{data=await response.json();}catch{throw apiError('Sign-in could not be reached. Please try again.',response.status);}
+ if(!response.ok)throw apiError(data,response.status);
  return data;
 }
 export const sendEmailCode=email=>customerRequest('send-code/',{method:'POST',body:{email,language:locale()}});

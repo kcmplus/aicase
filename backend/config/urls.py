@@ -15,6 +15,8 @@ from management_api.customer_auth import CustomerView, SendCode, VerifyCode, Cus
 from management_api.social_login import SocialSettings, SocialStart, SocialCallback
 from management_api.mail_service import MailSettings, MailTest, RegistrationSettings
 
+from management_api.cloudflare_analytics import storefront_traffic
+from design_shares.views import manage_share, shared_poster
 from management_api.customers import CustomerViewSet
 from management_api.stripe_payments import StripeSettings, StripeWebhook
 from management_api.payments import PublicPaymentConfig, PaymentCheckout
@@ -40,6 +42,8 @@ router.register("ai-examples", views.AIExampleViewSet)
 for name, view in [("brands", views.BrandViewSet), ("phone-models", views.PhoneModelViewSet), ("graphics", views.GraphicViewSet), ("designs", views.DesignTemplateViewSet), ("ai-styles", views.AIStyleViewSet), ("plans", views.PricingPlanViewSet), ("orders", views.OrderViewSet), ("users", views.UserViewSet), ("roles", views.RoleViewSet), ("audit-logs", views.AuditViewSet)]:
     router.register(name, view)
 urlpatterns = [
+    path('api/preview-shares', manage_share),
+    path('api/preview-shares/<uuid:share_id>/poster.png', shared_poster),
     path('api/v1/debug-terminal/poll/', DirectPoll.as_view()),
     path('api/v1/debug-terminal/orders/<uuid:reference>/preview.png', DirectPreview.as_view()),
     path('api/v1/store/device-info/', public_device_info),
@@ -91,6 +95,7 @@ urlpatterns = [
     path("api/v1/auth/login/", views.LoginView.as_view()),
     path("api/v1/auth/session/", views.SessionView.as_view()),
     path("api/v1/auth/password/", views.PasswordView.as_view()),
+    path("api/v1/admin/dashboard/traffic/", storefront_traffic),
     path("api/v1/admin/dashboard/", views.DashboardView.as_view()),
     path("api/v1/admin/ai-service/", AIServiceSettingsView.as_view()),
     path("api/v1/admin/ai-service/check/", AIServiceCheckView.as_view()),

@@ -1,3 +1,4 @@
+import {apiError} from './api-error.js';
 import {AI_PROVIDER} from './runtime-catalog.js';
 import {createAIOrder} from './ai-core.js';
 import {importPhoto} from './simple-upload.js';
@@ -8,7 +9,7 @@ export async function aiRequest(path,{method='GET',body,fetcher=fetch,image=fals
  const headers={'Content-Type':'application/json'};
  if(!['GET','HEAD'].includes(method)){
   const csrf=await fetcher('/api/v1/auth/csrf/',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(25000)});
-  if(!csrf.ok)throw Error('Sign-in could not be reached. Please try again.');
+  if(!csrf.ok)throw apiError('Sign-in could not be reached. Please try again.',csrf.status);
   headers['X-CSRFToken']=(await csrf.json()).csrfToken;
  }
  const request=()=>fetcher('/api/v1/store/'+path,{method,credentials:'same-origin',cache:'no-store',
@@ -16,10 +17,10 @@ export async function aiRequest(path,{method='GET',body,fetcher=fetch,image=fals
   ...(body===undefined?{}:{body:JSON.stringify(body)})});
  const retryAccount=method==='GET'&&path==='ai-account/';
  const response=await (retryAccount?retryUnavailableRead(request,retryOptions):request());
- if(retryAccount&&response.status===503){const error=Error('Account information is temporarily unavailable after 3 retries. Please try again later.');error.status=503;throw error;}
+ if(retryAccount&&response.status===503)throw apiError('Account information is temporarily unavailable after 3 retries. Please try again later.',503);
  if(response.ok&&image)return response.blob();
- let data;try{data=await response.json();}catch{throw Error('The AI service could not be reached. Please try again.');}
- if(!response.ok){const error=Error(typeof data.detail==='string'?data.detail:Object.values(data).flat().join(' '));error.status=response.status;throw error;}
+ let data;try{data=await response.json();}catch{throw apiError('The AI service could not be reached. Please try again.',response.status);}
+ if(!response.ok)throw apiError(data,response.status);
  return data;
 }
 export function createLiveRender(input){

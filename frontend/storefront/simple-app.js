@@ -27,7 +27,7 @@ import {createOrderSuccessTracker,orderSuccessContent,openOrderSuccess} from './
 import {openAirwallexCheckout} from './airwallex-checkout.js';
 import {t,locale,setLocale,localized,languageControl,localize} from './simple-i18n.js';
 import {imageTag} from './image-view.js';
-import {orderRequest,savedOrder,checkoutBody,singlePrintDraft,singlePrintNotice,checkoutEmailField,getPaymentConfig,stripeCheckoutUrl} from './order-service.js';
+import {orderRequest,savedOrder,checkoutAddress,checkoutBody,singlePrintDraft,singlePrintNotice,checkoutEmailField,getPaymentConfig,stripeCheckoutUrl} from './order-service.js';
 import {stockedPhoneModels as phoneModels,stockCatalogStatus,stockSelection,loadStockCatalog,applyStockCatalog,deviceScope} from './stock-catalog.js';
 import {registerSupplierTemplates,phoneTemplate,selectSupplierTemplate} from './phone-templates.js';
 import {fonts} from './editor-model.js';
@@ -709,7 +709,7 @@ async function createLocalMockOrder(draft,{email='',amount}){
   model_name:draft.pass.model,case_material:draft.pass.caseMaterial||'standard',
   design_source:draft.pass.source,design_id:draft.pass.designId,
   station_id:station?station.device_id:null,station,
-  delivery_address:fulfillmentType==='courier'?(draft.deliveryAddress||{}):{},
+  delivery_address:fulfillmentType==='courier'?checkoutAddress(draft.deliveryAddress):{},
   shipping_quote:fulfillmentType==='courier'?(paymentConfig?.quote||{}):{},
   customer_email:email||membership.customer?.email||'',
   pickupCode:'',
@@ -1534,10 +1534,11 @@ function providerOrderPage(order){
   ?`<aside class="v35-dev-sim-dock" aria-label="${say('Local demo controls','本地模拟操作')}"><span class="v35-sim-badge">${say('Demo','模拟')}</span>${simActionBtn}${simResetBtn}</aside>`
   :'';
 
- const stationPanelHtml=view.fulfilled?pickupStationPanel():'';
+ const showFulfilledPickup=view.fulfilled&&isPickup(order);
+ const stationPanelHtml=showFulfilledPickup?pickupStationPanel():'';
  const fulfillHtml=order.localMock?'':deviceFulfillmentPanel(order);
  const hasStationDetails=Boolean(!order.localMock&&(order.fulfillment||(typeof scopeIds==='function'&&scopeIds(stockScope)&&scannedStation)));
- const stationSwitchBlock=!view.fulfilled?'':stationPanelHtml&&hasStationDetails
+ const stationSwitchBlock=!showFulfilledPickup?'':stationPanelHtml&&hasStationDetails
   ?`<details class="v35-od-station-switch"><summary>${say('Switch or view nearby stations','查看 / 切换附近打印网点')}<span class="v35-od-switch-chev" aria-hidden="true">⌄</span></summary><div id="pickup-station-panel">${stationPanelHtml}</div></details>`
   :`<div id="pickup-station-panel">${stationPanelHtml}</div>`;
 
@@ -1553,11 +1554,11 @@ function providerOrderPage(order){
   deliveryStatusPanel(order,{lang,busy:passBusy})
  ].filter(Boolean).join('');
 
- return `<section class="flow wrap review-flow payment-flow v35-checkout ${view.fulfilled?'payment-fulfilled v35-order-detail':''} ${view.canPay&&(isPickup(order)||order.fulfillmentType==='courier'&&order.shippingQuote?.version===1)?'v35-checkout-design':''}" data-active-order="${esc(order.id)}"><header class="ai-heading v35-od-header">${view.pending||view.fulfilled?`<a class="back-link" href="#orders">← ${say('My orders','我的订单')}</a>`:''}<div class="v35-od-header-row"><div class="checkout-title-row" data-tone="${statusTone}"><h1>${esc(headline)}</h1>${view.canPay||view.fulfilled?`<span class="checkout-status">${esc(statusBadgeText)}</span>`:''}</div>${headerActions}</div>${metaStrip}<p class="v35-od-status-line" role="status">${view.fulfilled?`${statusCaption} · <strong>${esc(detailStatus)}</strong>`:esc(headingMessage)}</p></header>${view.fulfilled?'':progressPanel(order.progress,{lang})}${!view.pending&&!view.fulfilled?`<div id="pickup-station-panel">${pickupStationPanel()}</div>`:''}
+ return `<section class="flow wrap review-flow payment-flow v35-checkout ${view.fulfilled?'payment-fulfilled v35-order-detail':''} ${view.canPay&&(isPickup(order)||order.fulfillmentType==='courier'&&order.shippingQuote?.version===1)?'v35-checkout-design':''}" data-active-order="${esc(order.id)}"><header class="ai-heading v35-od-header">${view.pending||view.fulfilled?`<a class="back-link" href="#orders">← ${say('My orders','我的订单')}</a>`:''}<div class="v35-od-header-row"><div class="checkout-title-row" data-tone="${statusTone}"><h1>${esc(headline)}</h1>${view.canPay||view.fulfilled?`<span class="checkout-status">${esc(statusBadgeText)}</span>`:''}</div>${headerActions}</div>${metaStrip}<p class="v35-od-status-line" role="status">${view.fulfilled?`${statusCaption} · <strong>${esc(detailStatus)}</strong>`:esc(headingMessage)}</p></header>${view.fulfilled?'':progressPanel(order.progress,{lang})}${!view.pending&&!view.fulfilled&&isPickup(order)?`<div id="pickup-station-panel">${pickupStationPanel()}</div>`:''}
  <div class="ai-order-layout v35-od-grid">
   <div class="v35-od-main">
    ${buildOrderStepper()}
-   ${view.pending?`<div id="pickup-station-panel">${pickupStationPanel()}</div>`:''}
+   ${view.pending&&isPickup(order)?`<div id="pickup-station-panel">${pickupStationPanel()}</div>`:''}
    <div class="ai-order-card v35-od-card v35-od-fulfill-card" aria-busy="${passBusy}">${fulfillContent}</div>
   </div>
   <aside class="v35-od-side">
@@ -2126,11 +2127,11 @@ app.addEventListener('submit',async event=>{
         }
       }
       if(!existing)orderSuccessTracker.arm(order.id);
-      if(devicePrinting.enabled&&isProviderOrder(order)&&!order.localMock)order=await prepareDeviceOrder(order,stockScope,{save:rememberOrder});
+      if(isPickup(order)&&devicePrinting.enabled&&isProviderOrder(order)&&!order.localMock)order=await prepareDeviceOrder(order,stockScope,{save:rememberOrder});
       state.pass=order.pass;state.job=null;state.editOrderId=null;checkoutDraft=null;await privateWrite('checkout-draft',null);save();
       if(isProviderOrder(order)){paymentOrder=order;go('payment?order='+order.id);if(order.status==='pending'&&!order.localMock){render(true);await openPaymentCheckout(order.id);}}else go('pass');
     }
-    catch(error){if(paymentOrder)paymentError=error.message;if(error.message==='Your sign-in changed. Reload checkout to review your email.'){paymentError=error.message;paymentConfig=null;}notify(error.message);}finally{passBusy=false;render(true);}return;
+    catch(error){if(paymentOrder)paymentError=error.message;if(error.reason==='Your sign-in changed. Reload checkout to review your email.'){paymentError=error.message;paymentConfig=null;}notify(error.message);}finally{passBusy=false;render(true);}return;
   }
   if(event.target.id==='design-form'){
     event.preventDefault();if(passBusy||photoBusy)return;
@@ -2744,7 +2745,7 @@ async function loadCheckoutPaymentConfig(fType,currentNavId,{background=false}={
  }else if(config.status==='fulfilled'&&(config.value?.available||!(typeof isLocalPreviewHost!=='undefined'&&isLocalPreviewHost))){
   paymentConfig=config.value;
   paymentError=account.status==='rejected'?account.reason.message:'';
- }else if(typeof isLocalPreviewHost!=='undefined'&&isLocalPreviewHost){
+ }else if(typeof isLocalPreviewHost!=='undefined'&&isLocalPreviewHost&&(!config.reason?.status||config.reason.status>=500||config.reason.status===404)){
   localMockBackend=true;
   const printAmt=(PRINT_PRICE_CENTS/100).toFixed(2),shipAmt='0.00',totalAmt=printAmt;
   paymentConfig=fType==='courier'
@@ -2752,8 +2753,7 @@ async function loadCheckoutPaymentConfig(fType,currentNavId,{background=false}={
    : {provider:'stripe',mode:'test',available:true,fulfillment_type:'pickup',localMock:true};
   paymentError='';
  }else{
-  paymentConfig=null;
-  paymentError=config.status==='rejected'?config.reason.message:(account.status==='rejected'?account.reason.message:'');
+  paymentConfig=null;paymentError=config.reason?.message||t('Payment is unavailable. Please reload and try again.');
  }
 }
 setInterval(async()=>{if(document.hidden||passBusy||photoBusy||aiBusy||canvasExpanded||(stockCatalogStatus==='ready'&&Date.now()-stockRefreshedAt<60000))return;const changed=await refreshStockChoices();if(changed&&(location.hash.startsWith('#choose')||location.hash.startsWith('#design')))render(true);},10000);
