@@ -105,7 +105,8 @@ test('Works center searches existing templates and filters the AI samples',()=>{
  assert.match(empty,/No matching designs/);
  for(const lang of ['en-US','zh-CN']){
   const all=worksPage({works:designs,preview,lang});
-  for(const work of designs)assert.ok(all.includes('#choose?design='+work.id+'&amp;from=works&amp;studio=1'));
+  for(const work of designs)assert.ok(all.includes(`href="#choose?design=${work.id}&amp;from=works&amp;studio=0"`),`Custom Design link for ${work.id} in ${lang}`);
+  assert.match(all,lang==='zh-CN'?/aria-label="打开自定义设计：/:/aria-label="Open in Custom Design: /);
   assert.match(all,/type="search"/);assert.match(all,/name="q"/);
   assert.match(all,/href="#designs\?category=ai"/);assert.match(all,/role="status"/);
   assert.match(all,/class="works-center-grid"/);assert.match(all,/href="#my-designs"/);
@@ -113,12 +114,14 @@ test('Works center searches existing templates and filters the AI samples',()=>{
  const ai=worksPage({works:designs,preview,params:new URLSearchParams({category:'ai',q:'Pet'})});
  assert.equal((ai.match(/class="works-center-ai"/g)||[]).length,2);
  assert.doesNotMatch(ai,/data-template=/);assert.match(ai,/category=ai&amp;q=Pet" aria-current="true"/);
+ assert.match(ai,/href="#choose\?design=ai-pet-toy&amp;from=works&amp;studio=1"/);
+ assert.match(ai,/aria-label="Open in AI Studio: /);
  assert.match(ai,/Oil Pastel Pet/);assert.match(ai,/Pet Pop Stickers/);assert.doesNotMatch(ai,/Painted Miniature/);
 });
 test('Work details preserve the search route and link to the editor',()=>{
  const html=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'popomo-bloom',category:'nature',q:'flower'})});
  assert.match(html,/data-template="bloom"/);
- assert.match(html,/href="#choose\?design=bloom&amp;from=works&amp;studio=1"/);
+ assert.match(html,/href="#choose\?design=bloom&amp;from=works&amp;studio=0"/);
  assert.match(html,/href="#designs\?category=nature&amp;q=flower"/);
  assert.doesNotMatch(html,/sessionStorage|data-like|data-use="print"|quantity/);
  const sample=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'ai-pet-toy',category:'ai'})});
@@ -130,16 +133,25 @@ test('Work details preserve the search route and link to the editor',()=>{
 test('Tutorial and about retain real destinations and explain the current printing boundaries in both languages',()=>{
  for(const lang of ['en-US','zh-CN']){
   const html=tutorialPage({lang});
-  for(const section of ['steps','save','print'])assert.match(html,new RegExp(`id="${section}"`));
-  for(const target of ['#choose?source=photo','#designs','#orders','#locations'])assert.ok(html.includes(`href="${target}"`));
-  assert.match(html,/data-shell-info="tutorial"/);
-  assert.doesNotMatch(html,/3–4|US\$4|保存.{0,4}二维码|save the QR|data-action="advance-print"/);
+  for(const section of ['steps','save','print']){
+   const destination=new URL(publicPageDestination(`https://example.test/how-to.html#${section}`));
+   assert.equal(destination.hash,`#how-it-works?section=${section}`);
+   assert.match(html,new RegExp(`id="${section}"`));
+  }
+  for(const target of ['#choose?source=photo&amp;studio=1','#designs','#orders','#locations'])assert.ok(html.includes(`href="${target}"`),`Missing ${target} in ${lang}`);
+  assert.doesNotMatch(html,/\b(in|within) minutes\b|几分钟|3–4|US\$4|free (?:US )?shipping|免运费|保存.{0,4}二维码|save the QR|data-action="advance-print"/i);
   assert.match(aboutPage({lang}),/id="our-story"/);
  }
- assert.match(tutorialPage(),/Dispensed does not mean collected/);
- assert.match(tutorialPage({lang:'zh-CN'}),/暂无物流轨迹/);
- assert.doesNotMatch(tutorialPage({lang:'zh-CN'}),/附近机台|几分钟即可取走|约 3 分钟/);
+ const en=tutorialPage();
+ const zh=tutorialPage({lang:'zh-CN'});
+ assert.match(en,/Scanning only selects the printer in front of you\. Payment and printing always require your confirmation on your phone\./);
+ assert.match(zh,/扫码仅用于选择眼前的设备。付款与开始打印都需要你在手机上手动确认。/);
+ assert.match(en,/Once the printer dispenses your case, collect it from the tray\./);
+ assert.match(zh,/设备出货后，请从取货口取走手机壳。/);
+ assert.match(en,/Parcel tracking numbers are not shown in-app yet/);
+ assert.match(zh,/暂未接入实时物流轨迹/);
  assert.match(shellInfo('tutorial','zh-CN')[1],/确认已付订单/);
+ assert.equal(shellInfo('tutorial')[2],'#how-it-works?section=steps');
  assert.equal(shellInfo('station')[2],'#locations');
 });
 const station={device_id:'123',shop_id:'351',name:'Verified <device>',location:'Actual address',number:'A-1',models:[{name:'iPhone 17',brand:'Apple'}],inventory:{availability:'ready'},coordinates:{coordinate_type:'WGS84',latitude:10,longitude:20}};

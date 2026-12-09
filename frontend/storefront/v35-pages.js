@@ -27,33 +27,33 @@ export function tutorialPage({lang='en-US'}={}){
    'is-ink','03','./assets/v35/guide/guide-ui-3-checkout.png',
    tr('POPOMO checkout screen showing nearby station pickup and ship to home','POPOMO 结算页机台自取与快递到家界面实拍'),
    tr('Pick up or ship to home','自取或快递到家'),
-   tr('At checkout, choose Nearby printing at a POPOMO station or free US shipping to your door.','结算时二选一：选择附近 POPOMO 机台现场打印，或免费快递到家（美国地区）。')
+   tr('At checkout, choose nearby printing at a POPOMO station or shipping to a US address.','结算时可选择附近 POPOMO 网点现场打印，或快递到美国收件地址。')
   ]
  ].map(([tone,num,src,alt,head,sub])=>`<li><figure><img src="${src}" alt="${alt}" loading="lazy" width="1280" height="800"><b class="${tone}">${num}</b></figure><div><strong>${head}</strong><span>${sub}</span></div></li>`).join('');
  const stationSteps=[
   ['01',tr('Scan or pick a station','先扫码或选好机台'),tr('Scan the QR code on the POPOMO screen before ordering, or select your station at checkout.','下单前扫描机台屏幕二维码，或在结算页选定目标打印网点。')],
   ['02',tr('Preview & pay','预览确认并付款'),tr('Check your phone model and camera cutout on the preview page, then complete your order.','在预览页核对机型和镜头开孔（可领同款壁纸），确认后完成付款。')],
-  ['03',tr('Print from My orders','在「我的订单」开印取壳'),tr('Stand at the kiosk, open My orders to confirm printing, and collect your case from the tray in minutes.','站到机台前打开「我的订单」点击确认打印，几分钟后从取货口取走成品。')]
+  ['03',tr('Print from My orders','在「我的订单」开印取壳'),tr('At the printer, open My orders and confirm printing on your phone. Once the printer dispenses your case, collect it from the tray.','到设备前打开手机上的「我的订单」，确认开印。设备出货后，请从取货口取走手机壳。')]
  ].map(([num,head,sub])=>`<li><span class="v35-guide-v2-num">${num}</span><div><strong>${head}</strong><p>${sub}</p></div></li>`).join('');
  const deliverySteps=[
   ['01',tr('Design & pick model','创作并选好机型'),tr('Create in AI Studio or Custom Design, then choose your phone model and Standard or Magnetic case.','在 AI 工作室或自定义设计完成作品，选好机型与标准/磁吸壳体。')],
-  ['02',tr('Choose Ship to home','选择「快递到家」'),tr('At checkout, select Ship to home and enter your US shipping address—free shipping is included.','结算时选择快递到家并填写美国收件地址，当前享免运费。')],
+  ['02',tr('Choose Ship to home','选择「快递到家」'),tr('At checkout, select Ship to home, enter your US shipping address, and review the shipping fee.','结算时选择快递到家，填写美国收件地址，并核对运费。')],
   ['03',tr('Made & shipped to you','制作并发货'),tr('We print and ship your custom case. Check your latest status anytime in My orders.','我们为你制作并寄出，订单状态随时可在「我的订单」查看。')]
  ].map(([num,head,sub])=>`<li><span class="v35-guide-v2-num">${num}</span><div><strong>${head}</strong><p>${sub}</p></div></li>`).join('');
  const faq=[
-  [tr('Will scanning a station QR code print or charge automatically?','扫描机台二维码会自动扣款或打印吗？'),tr('No. Scanning only selects the printer in front of you. Payment and printing always require your confirmation on your phone.','不会。扫码仅用于绑定眼前机台，付款与开始打印都需要你在手机上手动确认。')],
+  [tr('Will scanning a station QR code print or charge automatically?','扫描机台二维码会自动扣款或打印吗？'),tr('Scanning only selects the printer in front of you. Payment and printing always require your confirmation on your phone.','扫码仅用于选择眼前的设备。付款与开始打印都需要你在手机上手动确认。')],
   [tr('How are AI generations counted?','AI 生成次数怎么算？'),tr('Gift and monthly AI generations are counted separately from printing. Sign in to view your actual balance; results and deductions are confirmed by the server.','赠送次数和月度次数与打印分开计费。登录后可在账户中查看实际额度，生成结果和扣减以服务端为准。')],
-  [tr('How are my drafts saved?','设计草稿是怎么保存的？'),tr('Drafts are saved automatically in your current browser so you can continue in My designs. They are not cloud backups, so avoid clearing site data before ordering.','草稿会自动保存在当前浏览器中，可在「我的设计」随时继续。草稿暂不提供云同步，下单前请勿清除浏览器数据。')],
+  [tr('How are my drafts saved?','设计草稿是怎么保存的？'),tr('Drafts are saved automatically in your current browser so you can continue in My designs. They are not cloud backups, so avoid clearing site data before ordering.','草稿会自动保存在当前浏览器中，可在「我的设计」随时继续。草稿暂不提供云同步，下单前请勿清除浏览器数据。'),'save'],
   [tr('My phone model is missing. What should I do?','找不到我的手机型号怎么办？'),tr('Before scanning a station, all published models are shown. After scanning, only models available at that station are listed. If yours is missing, that station may be out of stock—try another station or choose home delivery.','未扫码时显示全部已发布机型；扫码后仅显示该机台有库存的机型。若暂缺，可换一台机台或改选快递到家。')],
   [tr('Can I track my home delivery parcel?','快递到家可以查物流吗？'),tr('Parcel tracking numbers are not shown in-app yet. You can check your latest order status in My orders.','暂未接入实时物流轨迹，订单制作与发货状态请在「我的订单」查看。')]
- ].map(([q,a])=>`<details class="v35-faq-item"><summary>${q}</summary><p>${a}</p></details>`).join('');
+ ].map(([q,a,id])=>`<details class="v35-faq-item"${id?` id="${id}"`:''}><summary>${q}</summary><p>${a}</p></details>`).join('');
  return `<article class="v35-page v35-guide-page v35-guide-v2">
   <header class="v35-teal-subhero v35-guide-hero v35-guide-v2-hero">
    <div class="v35-wrap v35-guide-v2-head">
     <p class="v35-kicker">${tr('HOW IT WORKS','使用教程')}</p>
     <h1>${tr('Three steps to <em>your own case.</em>','三步做出，<em>你的专属手机壳。</em>')}</h1>
-    <p class="v35-guide-v2-lead">${tr('Pick a photo, preview your case, then print at a POPOMO station or get it delivered.','选一张喜欢的照片，实时预览效果，现场几分钟取壳或快递到家。')}</p>
-    <div class="v35-guide-options">${link('#choose?source=photo&studio=1',tr('Start designing','开始设计'),true)}</div>
+    <p class="v35-guide-v2-lead">${tr('Pick a photo, preview your case, then print at a POPOMO station or get it delivered.','选一张喜欢的照片，实时预览效果，再选择现场自取或快递到家。')}</p>
+    <div class="v35-guide-options">${link('#choose?source=photo&studio=1',tr('Start designing','开始设计'),true)}${link('#designs',tr('Browse templates','浏览模板'))}</div>
    </div>
    <div class="v35-wrap v35-guide-v2-overview">
     <ol class="v35-guide-flow">${flow}</ol>
@@ -72,9 +72,9 @@ export function tutorialPage({lang='en-US'}={}){
       <label class="v35-guide-tab-btn" for="v35-guide-mode-station">${tr('At a POPOMO station','机台现场自取')}</label>
       <label class="v35-guide-tab-btn" for="v35-guide-mode-delivery">${tr('Delivered to your door','快递送到家')}</label>
      </div>
-     <div class="v35-guide-tab-panel is-station">
+     <div class="v35-guide-tab-panel is-station" id="print">
       <ol class="v35-guide-v2-steps">${stationSteps}</ol>
-      <div class="v35-guide-v2-panel-foot">${link('#locations',tr('Scan station QR code','扫描机台二维码'))}</div>
+      <div class="v35-guide-v2-panel-foot">${link('#locations',tr('Scan station QR code','扫描机台二维码'))}${link('#orders',tr('My orders','我的订单'))}</div>
      </div>
      <div class="v35-guide-tab-panel is-delivery">
       <ol class="v35-guide-v2-steps">${deliverySteps}</ol>
