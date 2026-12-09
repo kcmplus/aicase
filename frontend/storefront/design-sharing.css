@@ -1,25 +1,26 @@
 /* ==========================================================================
-   POPOMO Soft-Luxe Lavender — Share Dialog & Shared Design Landing Page
-   Warm ivory canvas (#F9F6F0), soft lavender gradient (#F5EEFF),
-   velvet plum primary (#5C2662 / #7C5CFC), crisp white cards.
+   POPOMO Ice-Mint × Sakura Mist — Share Dialog & Shared Design Landing Page
+   Mint-white canvas (#F4FBF9), ice-mint tint (#ECF8F7),
+   Brand Pink primary (#E44592), Brand Teal accent (#30B7B9 / #164E53), crisp white cards.
    ========================================================================== */
 
 .v35-sharing-dialog,
 .v35-shared-page {
-  --share-canvas: #F9F6F0;
-  --share-lavender: #F5EEFF;
-  --share-lavender-deep: #EAE0FA;
+  --share-canvas: #F4FBF9;
+  --share-lavender: #ECF8F7;
+  --share-lavender-deep: #E5F5F2;
   --share-surface: #FFFFFF;
-  --share-ink: #1A0E24;
-  --share-muted: #5F506D;
-  --share-line: rgba(92, 38, 98, 0.12);
-  --share-line-strong: rgba(92, 38, 98, 0.22);
-  --share-plum: #5C2662;
-  --share-plum-hover: #4A1D50;
-  --share-violet: #7C5CFC;
-  --share-shadow-lg: 0 24px 64px rgba(92, 38, 98, 0.14), 0 4px 16px rgba(26, 14, 36, 0.05);
-  --share-shadow-md: 0 14px 36px rgba(92, 38, 98, 0.09), 0 2px 8px rgba(26, 14, 36, 0.04);
-  --share-shadow-poster: 0 18px 40px rgba(92, 38, 98, 0.18), 0 4px 12px rgba(26, 14, 36, 0.08);
+  --share-ink: #16393F;
+  --share-muted: #648287;
+  --share-line: rgba(22, 57, 63, 0.09);
+  --share-line-strong: rgba(22, 57, 63, 0.16);
+  --share-plum: #E44592;
+  --share-plum-hover: #CC357E;
+  --share-violet: #30B7B9;
+  --share-teal-deep: #164E53;
+  --share-shadow-lg: 0 24px 64px rgba(22, 57, 63, 0.14), 0 4px 16px rgba(22, 57, 63, 0.05);
+  --share-shadow-md: 0 14px 36px rgba(22, 57, 63, 0.09), 0 2px 8px rgba(22, 57, 63, 0.04);
+  --share-shadow-poster: 0 18px 40px rgba(22, 57, 63, 0.16), 0 4px 12px rgba(22, 57, 63, 0.08);
   color: var(--share-ink);
 }
 
@@ -53,21 +54,22 @@
 
 .v35-sharing-dialog .button.primary,
 .v35-shared-page .button.primary {
-  background: linear-gradient(135deg, #6E3482 0%, #5C2662 100%);
+  background: linear-gradient(180deg, #EC559E 0%, #E44592 100%);
   color: #FFFFFF;
   border: 1px solid transparent;
-  box-shadow: 0 10px 24px rgba(92, 38, 98, 0.24);
+  box-shadow: 0 8px 22px rgba(228, 69, 146, 0.28);
 }
 
 .v35-sharing-dialog .button.primary:hover:not(:disabled),
 .v35-shared-page .button.primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #5C2662 0%, #4A1D50 100%);
+  background: linear-gradient(180deg, #DC438D 0%, #CC357E 100%);
   transform: translateY(-1px);
-  box-shadow: 0 12px 28px rgba(92, 38, 98, 0.30);
+  box-shadow: 0 10px 26px rgba(228, 69, 146, 0.34);
 }
 
 .v35-sharing-dialog .button.primary:active:not(:disabled),
 .v35-shared-page .button.primary:active:not(:disabled) {
+  background: #B3236B;
   transform: translateY(0);
 }
 
@@ -75,13 +77,13 @@
   border: 1px solid var(--share-line-strong);
   background: var(--share-surface);
   color: var(--share-ink);
-  box-shadow: 0 2px 8px rgba(26, 14, 36, 0.04);
+  box-shadow: 0 2px 8px rgba(22, 57, 63, 0.04);
 }
 
 :is(.v35-sharing-dialog, .v35-shared-page) .button.v35-sharing-outline:hover:not(:disabled) {
   background: var(--share-lavender);
-  border-color: rgba(124, 92, 252, 0.4);
-  color: var(--share-plum);
+  border-color: rgba(48, 183, 185, 0.42);
+  color: var(--share-teal-deep);
   transform: translateY(-1px);
 }
 
@@ -114,7 +116,7 @@
 }
 
 .v35-sharing-dialog::backdrop {
-  background: rgba(26, 14, 36, 0.44);
+  background: rgba(22, 57, 63, 0.42);
   backdrop-filter: blur(6px);
 }
 
@@ -153,7 +155,7 @@
 .v35-sharing-close:hover {
   background: var(--share-lavender);
   border-color: var(--share-line-strong);
-  color: var(--share-plum);
+  color: var(--share-teal-deep);
 }
 
 .v35-sharing-layout {
@@ -266,12 +268,12 @@
 }
 
 .v35-sharing-link-actions :is(a, .text-button) {
-  color: var(--share-plum);
+  color: var(--share-teal-deep);
   text-decoration: none;
 }
 
 .v35-sharing-link-actions :is(a, .text-button):hover {
-  color: var(--share-violet);
+  color: var(--share-plum);
   text-decoration: underline;
 }
 
@@ -282,7 +284,7 @@
 
 .v35-sharing-options .v35-sharing-feedback,
 .v35-shared-page .v35-sharing-feedback {
-  color: var(--share-plum);
+  color: var(--share-teal-deep);
   font-size: 13.5px;
   font-weight: 600;
   margin: 12px 0 0;
@@ -329,8 +331,8 @@ body.v35-shared-page {
   min-height: 100dvh;
   background-color: var(--share-canvas);
   background-image:
-    radial-gradient(ellipse 75% 45% at 50% 0%, var(--share-lavender) 0%, transparent 72%),
-    radial-gradient(circle at 88% 82%, rgba(124, 92, 252, 0.08) 0%, transparent 45%);
+    radial-gradient(ellipse 68% 52% at 16% 0%, rgba(213, 244, 246, 0.94) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 48% at 88% 12%, rgba(255, 238, 248, 0.86) 0%, transparent 62%);
   background-repeat: no-repeat;
 }
 
@@ -381,8 +383,8 @@ body.v35-shared-page {
 
 .v35-shared-lang-btn:hover {
   background: var(--share-lavender);
-  border-color: rgba(124, 92, 252, 0.45);
-  color: var(--share-plum);
+  border-color: rgba(48, 183, 185, 0.45);
+  color: var(--share-teal-deep);
 }
 
 .v35-shared-card {
@@ -400,7 +402,7 @@ body.v35-shared-page {
   display: grid;
   place-items: center;
   padding: clamp(24px, 4vw, 40px);
-  background: linear-gradient(155deg, var(--share-lavender) 0%, #EFE6FB 52%, var(--share-canvas) 100%);
+  background: linear-gradient(155deg, #D9F7F9 0%, #EFFAF6 54%, #FFEEF8 100%);
   border-right: 1px solid var(--share-line);
 }
 
@@ -589,18 +591,18 @@ body.v35-shared-page {
   margin: 14px 0;
   padding: 12px 14px;
   border-radius: 16px;
-  border: 1px solid rgba(96, 43, 135, 0.16);
-  background: linear-gradient(135deg, #F6F0FF 0%, #FBF8FF 100%);
+  border: 1px solid rgba(48, 183, 185, 0.24);
+  background: linear-gradient(135deg, #EFFAF6 0%, #FAFEFF 100%);
 }
 .v35-sharing-wallpaper h3 { margin: 0 0 4px; font-size: 13.5px; }
-.v35-sharing-wallpaper p { margin: 0 0 10px; font-size: 12px; color: var(--share-muted, #5E4D6B); }
+.v35-sharing-wallpaper p { margin: 0 0 10px; font-size: 12px; color: var(--share-muted); }
 .v35-sharing-wallpaper-btn {
   width: 100%;
   justify-content: center;
   border-radius: 999px;
-  border: 1px dashed rgba(96, 43, 135, 0.28);
-  background: rgba(255, 255, 255, 0.72);
-  color: #6B5B78;
+  border: 1px dashed rgba(48, 183, 185, 0.36);
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--share-muted);
   font-size: 12.5px;
   font-weight: 700;
   pointer-events: none;
@@ -608,15 +610,15 @@ body.v35-shared-page {
 .v35-sharing-wallpaper-btn.is-unlocked {
   pointer-events: auto;
   border: 0;
-  background: linear-gradient(180deg, #652A6E 0%, #522059 100%);
+  background: linear-gradient(180deg, #EC559E 0%, #E44592 100%);
   color: #FFFFFF;
-  box-shadow: 0 8px 18px rgba(92, 38, 98, 0.28);
+  box-shadow: 0 8px 22px rgba(228, 69, 146, 0.28);
 }
 .v35-sharing-lightbox {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(16, 10, 22, 0.86);
+  background: rgba(16, 40, 44, 0.86);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;

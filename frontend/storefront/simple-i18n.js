@@ -1135,7 +1135,7 @@ const entries=[
 
  // Checkout dock, share modal & account prototype alignment strings
  ['Launch Deal','首发特惠'],
- ['Pay & Print','去支付打印'],
+ ['Order now','立即下单'],
  ['Send code to email','发送验证码到邮箱'],
  ['Share','分享'],
  ['Share design','分享设计'],

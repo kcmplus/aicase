@@ -1,23 +1,23 @@
-/* POPOMO Plan F (Clean Girl Soft-Luxe Lavender) — Order Progress & Pickup Stepper
-   Bg #F8F7FD | Surface #FFFFFF | Soft #FAF8FD | Lilac #E8DAF1 | Orchid #602B87/#986CB5 | Ink #18071A */
+/* POPOMO Ice-Mint × Sakura Mist × Brand Pink — Order Progress & Pickup Stepper
+   Bg #F4FBF9 | Surface #FFFFFF | Soft #FAFEFF | Mint #E5F5F2 | Teal #30B7B9/#164E53 | Ink #16393F */
 
 @keyframes popomo-step-pulse {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(96, 43, 135, 0.45);
+    box-shadow: 0 0 0 0 rgba(48, 183, 185, 0.45);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(96, 43, 135, 0);
+    box-shadow: 0 0 0 6px rgba(48, 183, 185, 0);
   }
 }
 
 .order-progress {
   margin: 18px 0;
   padding: 22px 24px;
-  border: 1px solid var(--popomo-border, rgba(96, 43, 135, 0.12));
+  border: 1px solid var(--popomo-border, rgba(22, 57, 63, 0.09));
   border-radius: 22px;
   background: var(--popomo-surface, #FFFFFF);
-  color: var(--popomo-ink, #18071A);
-  box-shadow: var(--popomo-shadow-sm, 0 4px 14px rgba(24, 7, 26, 0.045));
+  color: var(--popomo-ink, #16393F);
+  box-shadow: var(--popomo-shadow-sm, 0 4px 14px rgba(22, 57, 63, 0.05));
   text-align: left;
   overflow-wrap: anywhere;
 }
@@ -27,7 +27,7 @@
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--popomo-teal-deep, #602B87);
+  color: var(--popomo-teal-deep, #164E53);
   margin: 0 0 6px;
 }
 
@@ -37,13 +37,13 @@
   font-weight: 800;
   line-height: 1.35;
   letter-spacing: -0.02em;
-  color: var(--popomo-ink, #18071A);
+  color: var(--popomo-ink, #16393F);
 }
 
 .order-progress p {
   font-size: 14px;
   line-height: 1.65;
-  color: var(--popomo-ink-muted, #5E4D6B);
+  color: var(--popomo-ink-muted, #648287);
   margin: 8px 0;
 }
 
@@ -53,9 +53,9 @@
   gap: 8px;
   padding: 7px 13px;
   border-radius: 12px;
-  background: var(--popomo-surface-soft, #FAF8FD);
-  border: 1px solid var(--popomo-border, rgba(96, 43, 135, 0.12));
-  color: var(--popomo-ink, #18071A);
+  background: var(--popomo-surface-soft, #FAFEFF);
+  border: 1px solid var(--popomo-border, rgba(22, 57, 63, 0.09));
+  color: var(--popomo-ink, #16393F);
   font-size: 13px;
   font-weight: 600;
 }
@@ -65,19 +65,19 @@
   margin-top: 8px;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--popomo-ink-muted, #5E4D6B);
+  color: var(--popomo-ink-muted, #648287);
 }
 
-/* Semantic Brand Status Tones — Soft-Luxe Lavender & Clean Semantic Tints */
+/* Semantic Brand Status Tones — Ice-Mint & Clean Semantic Tints */
 .order-progress.tone-info {
-  background: var(--popomo-surface-soft, #FAF8FD);
-  border-color: var(--popomo-border, rgba(96, 43, 135, 0.12));
+  background: var(--popomo-surface-soft, #FAFEFF);
+  border-color: var(--popomo-border, rgba(22, 57, 63, 0.09));
 }
 
 .order-progress.tone-success {
   background: #EEFBF3;
   border-color: rgba(21, 128, 61, 0.28);
-  box-shadow: var(--popomo-shadow-sm, 0 4px 14px rgba(24, 7, 26, 0.045));
+  box-shadow: var(--popomo-shadow-sm, 0 4px 14px rgba(22, 57, 63, 0.05));
 }
 
 .order-progress.tone-success .eyebrow {
@@ -85,13 +85,13 @@
 }
 
 .order-progress.tone-success .print-progress-label {
-  color: var(--popomo-ink, #18071A);
+  color: var(--popomo-ink, #16393F);
 }
 
 .order-progress.tone-warning {
   background: #FFFBEB;
   border-color: rgba(217, 119, 6, 0.34);
-  box-shadow: var(--popomo-shadow-sm, 0 4px 14px rgba(24, 7, 26, 0.045));
+  box-shadow: var(--popomo-shadow-sm, 0 4px 14px rgba(22, 57, 63, 0.05));
 }
 
 .order-progress.tone-warning .eyebrow {
@@ -101,7 +101,7 @@
 .order-progress.tone-danger {
   background: #FFF1F4;
   border-color: rgba(190, 18, 60, 0.26);
-  box-shadow: var(--popomo-shadow-sm, 0 4px 14px rgba(24, 7, 26, 0.045));
+  box-shadow: var(--popomo-shadow-sm, 0 4px 14px rgba(22, 57, 63, 0.05));
 }
 
 .order-progress.tone-danger .eyebrow,
@@ -109,7 +109,7 @@
   color: #9F1239;
 }
 
-/* Stepper Pills: Soft Lilac track/completed, Orchid Purple active with pulse */
+/* Stepper Pills: Soft Mint track/completed, Brand Teal active with pulse */
 .print-steps {
   list-style: none;
   display: flex;
@@ -125,10 +125,10 @@
   align-items: center;
   gap: 7px;
   padding: 7px 14px;
-  border: 1px solid var(--popomo-border, rgba(96, 43, 135, 0.14));
+  border: 1px solid var(--popomo-border, rgba(22, 57, 63, 0.12));
   border-radius: 999px;
-  background: var(--popomo-surface-soft, #FAF8FD);
-  color: var(--popomo-ink-muted, #5E4D6B);
+  background: var(--popomo-surface-soft, #FAFEFF);
+  color: var(--popomo-ink-muted, #648287);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.3;
@@ -137,9 +137,9 @@
 
 /* Completed stages before the active step */
 .print-steps li:has(~ [aria-current="step"]) {
-  background: var(--popomo-teal-soft, #E8DAF1);
-  border-color: rgba(96, 43, 135, 0.28);
-  color: var(--popomo-teal-dark, #522059);
+  background: var(--popomo-teal-soft, #E5F5F2);
+  border-color: rgba(48, 183, 185, 0.32);
+  color: var(--popomo-teal-dark, #103D41);
   font-weight: 700;
 }
 
@@ -150,7 +150,7 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #986CB5;
+  background: #30B7B9;
   color: #FFFFFF;
   font-size: 10px;
   font-weight: 800;
@@ -159,10 +159,10 @@
 
 /* Active current step */
 .print-steps [aria-current="step"] {
-  background: linear-gradient(180deg, #986CB5 0%, #602B87 100%);
+  background: linear-gradient(180deg, #1E7D80 0%, #164E53 100%);
   color: #FFFFFF;
   border: 1px solid transparent;
-  box-shadow: 0 4px 14px rgba(96, 43, 135, 0.28);
+  box-shadow: 0 4px 14px rgba(22, 78, 83, 0.26);
   font-weight: 700;
 }
 
@@ -171,7 +171,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #E8DAF1;
+  background: #DEFAFB;
   border: 1.5px solid #FFFFFF;
   flex: none;
   animation: popomo-step-pulse 1.8s ease-in-out infinite;
@@ -197,10 +197,10 @@
   gap: 8px;
   margin: 6px 0 12px;
   padding: 7px 13px;
-  border: 1px solid rgba(96, 43, 135, 0.24);
+  border: 1px solid rgba(48, 183, 185, 0.28);
   border-radius: 12px;
-  background: var(--popomo-teal-soft, #E8DAF1);
-  color: var(--popomo-ink, #18071A);
+  background: var(--popomo-teal-soft, #E5F5F2);
+  color: var(--popomo-ink, #16393F);
   font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
@@ -211,11 +211,11 @@
   font-size: 15px;
   font-weight: 800;
   letter-spacing: 0.08em;
-  color: var(--popomo-teal-deep, #602B87);
+  color: var(--popomo-teal-deep, #164E53);
   background: var(--popomo-surface, #FFFFFF);
   padding: 2px 8px;
   border-radius: 8px;
-  border: 1px solid rgba(96, 43, 135, 0.22);
+  border: 1px solid rgba(48, 183, 185, 0.26);
 }
 
 /* Compact inline variant inside order list rows */

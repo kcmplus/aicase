@@ -1,38 +1,39 @@
-/* POPOMO Public Subpages — Plan F "Clean Girl Soft-Luxe Lavender"
-   Canvas #F8F7FD | Aura #EBE1F9 → #F8E9EE | Ivory #F8F7F2 | Mist #F3EDF9 | Surface #FFFFFF
-   Velvet plum #5C2662 (hover #4A1C50) | Orchid #602B87 | Ink #18071A | Muted #5E4D6B
-   Hairline rgba(96, 43, 135, 0.12) | Whisper blush #F9E5E7 */
+/* POPOMO Public Subpages — Ice-Mint × Sakura Mist × Brand Pink × Brand Teal
+   Canvas #F4FBF9 | Aura #DCF6F3 → #FFEEF8 | Ivory #FFFFFF | Mist #ECF8F7 | Surface #FFFFFF
+   Brand Pink #E44592 (hover #CC357E) | Brand Teal #30B7B9/#164E53 | Ink #16393F | Muted #648287
+   Hairline rgba(22, 57, 63, 0.09) | Whisper blush #FFEEF8 */
 
 :root {
-  --pf-canvas: #F8F7FD;
-  --pf-aura: #EBE1F9;
-  --pf-aura-soft: #E9DFFA;
-  --pf-blush-glow: #F8E9EE;
-  --pf-aura-mid: #F1E8F8;
+  --pf-canvas: #F4FBF9;
+  --pf-aura: #DCF6F3;
+  --pf-aura-soft: #D5F4F6;
+  --pf-blush-glow: #FFEEF8;
+  --pf-aura-mid: #E5F5F2;
   --pf-page-aura:
-    radial-gradient(ellipse 60% 70% at 18% 8%, color-mix(in srgb, var(--pf-aura-soft) 95%, transparent) 0%, transparent 62%),
-    radial-gradient(ellipse 55% 65% at 86% 22%, color-mix(in srgb, var(--pf-blush-glow) 95%, transparent) 0%, transparent 60%),
-    linear-gradient(180deg, var(--pf-aura) 0%, var(--pf-aura-mid) 52%, var(--pf-canvas) 100%);
-  --pf-ivory: #F8F7F2;
-  --pf-mist: #F3EDF9;
-  --pf-lilac: #E8DAF1;
-  --pf-pearl: #FAF8FD;
+    radial-gradient(ellipse 68% 62% at 15% 20%, rgba(213, 244, 246, 0.95) 0%, transparent 62%),
+    radial-gradient(ellipse 60% 54% at 88% 18%, rgba(255, 238, 248, 0.86) 0%, transparent 60%),
+    linear-gradient(180deg, #D9F7F9 0%, #E5F5F2 58%, #F4FBF9 100%);
+  --pf-ivory: #FFFFFF;
+  --pf-mist: #ECF8F7;
+  --pf-lilac: #E5F5F2;
+  --pf-pearl: #FAFEFF;
   --pf-surface: #FFFFFF;
-  --pf-ink: #18071A;
-  --pf-muted: #5E4D6B;
-  --pf-plum: #5C2662;
-  --pf-plum-hover: #4A1C50;
-  --pf-plum-gradient: linear-gradient(180deg, #652A6E 0%, #522059 100%);
-  --pf-orchid: #602B87;
-  --pf-orchid-deep: #522059;
-  --pf-whisper: #F9E5E7;
-  --pf-whisper-ink: #4E2157;
-  --pf-line: rgba(96, 43, 135, 0.12);
-  --pf-line-strong: rgba(96, 43, 135, 0.22);
-  --pf-shadow-sm: 0 4px 14px rgba(96, 43, 135, 0.06);
-  --pf-shadow-md: 0 12px 30px rgba(96, 43, 135, 0.08);
-  --pf-shadow-lg: 0 18px 44px rgba(64, 28, 84, 0.12);
-  --pf-shadow-plum: 0 10px 24px rgba(92, 38, 98, 0.24);
+  --pf-ink: #16393F;
+  --pf-muted: #648287;
+  --pf-plum: #E44592;
+  --pf-plum-hover: #CC357E;
+  --pf-plum-active: #B3236B;
+  --pf-plum-gradient: linear-gradient(180deg, #EC559E 0%, #E44592 100%);
+  --pf-orchid: #30B7B9;
+  --pf-orchid-deep: #164E53;
+  --pf-whisper: #FFEEF8;
+  --pf-whisper-ink: #8F2458;
+  --pf-line: rgba(22, 57, 63, 0.09);
+  --pf-line-strong: rgba(22, 57, 63, 0.16);
+  --pf-shadow-sm: 0 4px 14px rgba(22, 57, 63, 0.05);
+  --pf-shadow-md: 0 12px 30px rgba(22, 57, 63, 0.08);
+  --pf-shadow-lg: 0 18px 44px rgba(22, 57, 63, 0.12);
+  --pf-shadow-plum: 0 8px 22px rgba(228, 69, 146, 0.28);
   --pf-serif: Georgia, "Times New Roman", serif;
   --pf-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -51,7 +52,7 @@
   line-height: 1.65;
 }
 
-/* Orchid italic serif emphasis */
+/* Brand Teal display emphasis */
 .v35-page em {
   color: var(--pf-orchid);
   font-family: var(--pf-serif);
@@ -60,11 +61,12 @@
   letter-spacing: -0.01em;
 }
 
-/* CJK has no true italic: keep the orchid accent upright and in the UI face */
+/* CJK has no true italic: keep the Brand Teal accent upright and in the UI face */
 html:lang(zh-CN) .v35-page em,
 .v35-page :lang(zh-CN) em {
   font-family: inherit;
   font-style: normal;
+  font-weight: 600;
 }
 
 /* ── Unboxed Editorial Page Heading ── */
@@ -126,30 +128,35 @@ html:lang(zh-CN) .v35-page em,
 }
 
 .v35-page .v35-primary:hover:not(:disabled) {
-  background: var(--pf-plum-hover);
+  background: linear-gradient(180deg, #DC438D 0%, #CC357E 100%);
   color: #FFFFFF;
   transform: translateY(-1px);
-  box-shadow: 0 12px 28px rgba(74, 28, 80, 0.3);
+  box-shadow: 0 10px 26px rgba(228, 69, 146, 0.34);
+}
+
+.v35-page .v35-primary:active:not(:disabled) {
+  background: var(--pf-plum-active);
+  transform: translateY(0);
 }
 
 .v35-page .v35-tertiary {
   border: 1px solid var(--pf-line-strong);
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.94);
   color: var(--pf-ink);
   box-shadow: var(--pf-shadow-sm);
 }
 
 .v35-page .v35-tertiary:hover:not(:disabled) {
   border-color: var(--pf-orchid);
-  background: #FFFFFF;
-  color: var(--pf-ink);
+  background: var(--pf-lilac);
+  color: var(--pf-orchid-deep);
   transform: translateY(-1px);
 }
 
 .v35-page .v35-entry:disabled {
   border-color: transparent;
-  background: #EEE9F3;
-  color: #8F8299;
+  background: #E5EFEF;
+  color: #648287;
   box-shadow: none;
   cursor: not-allowed;
   transform: none;
@@ -188,7 +195,7 @@ html:lang(zh-CN) .v35-page em,
 .v35-tip-strip strong {
   display: block;
   margin-bottom: 4px;
-  color: var(--pf-orchid);
+  color: var(--pf-orchid-deep);
   font-size: 13px;
   font-weight: 600;
 }
@@ -237,7 +244,7 @@ html:lang(zh-CN) .v35-page em,
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   HOW IT WORKS (#how-it-works) — Silk Lavender Aura Subhero + Editorial Bands
+   HOW IT WORKS (#how-it-works) — Ice-Mint Aura Subhero + Editorial Bands
    ═══════════════════════════════════════════════════════════════════ */
 .v35-guide-hero,
 .v35-teal-subhero.v35-guide-hero {
@@ -246,10 +253,7 @@ html:lang(zh-CN) .v35-page em,
   overflow: hidden;
   padding: 140px 0 48px;
   background-color: var(--pf-aura);
-  background-image:
-    radial-gradient(ellipse 60% 70% at 16% 8%, rgba(233, 223, 250, 0.95) 0%, transparent 62%),
-    radial-gradient(ellipse 55% 65% at 88% 20%, rgba(248, 233, 238, 0.95) 0%, transparent 60%),
-    linear-gradient(180deg, #EBE1F9 0%, #F1E8F8 52%, #F8F7FD 100%);
+  background-image: var(--pf-page-aura);
   background-size: 100% 100%;
   border-bottom: 1px solid var(--pf-line);
   color: var(--pf-ink);
@@ -288,7 +292,7 @@ html:lang(zh-CN) .v35-page em,
   text-wrap: balance;
 }
 
-/* Frosted pearl jump pills over the lavender aura */
+/* Frosted white jump pills over the ice-mint aura */
 .v35-section-links {
   display: flex;
   flex-wrap: wrap;
@@ -305,12 +309,12 @@ html:lang(zh-CN) .v35-page em,
   padding: 6px 17px 6px 7px;
   border: 1px solid var(--pf-line-strong);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.9);
   color: var(--pf-ink);
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
-  box-shadow: 0 6px 18px rgba(96, 43, 135, 0.08);
+  box-shadow: 0 6px 18px rgba(22, 57, 63, 0.08);
   backdrop-filter: blur(10px);
   transition: transform 0.18s var(--pf-ease), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
@@ -344,7 +348,7 @@ html:lang(zh-CN) .v35-page em,
   border-color: var(--pf-orchid);
   background: #FFFFFF;
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(96, 43, 135, 0.12);
+  box-shadow: 0 10px 24px rgba(22, 57, 63, 0.12);
 }
 
 /* Full-bleed alternating editorial bands */
@@ -403,7 +407,7 @@ html:lang(zh-CN) .v35-page em,
 
 .v35-step-badge.is-pink b {
   background: var(--pf-whisper);
-  color: var(--pf-plum);
+  color: var(--pf-whisper-ink);
 }
 
 .v35-step-badge.is-teal b {
@@ -451,7 +455,7 @@ html:lang(zh-CN) .v35-page em,
   padding: 6px 0;
   border: 0;
   background: transparent;
-  color: var(--pf-orchid);
+  color: var(--pf-orchid-deep);
   font: inherit;
   font-size: 14.5px;
   font-weight: 500;
@@ -465,7 +469,7 @@ html:lang(zh-CN) .v35-page em,
   text-underline-offset: 4px;
 }
 
-/* Live localized interactive mockup stage (soft lavender glass) */
+/* Live localized interactive mockup stage (soft ice-mint glass) */
 .v35-mock-card {
   display: flex;
   flex-direction: column;
@@ -473,13 +477,13 @@ html:lang(zh-CN) .v35-page em,
   padding: clamp(20px, 2.6vw, 28px);
   border: 1px solid var(--pf-line);
   border-radius: 26px;
-  background: linear-gradient(155deg, #F3EDF9 0%, #FAF8FD 55%, #F8E9EE 100%);
+  background: linear-gradient(155deg, #E5F5F2 0%, #FAFEFF 55%, #FFEEF8 100%);
   box-shadow: var(--pf-shadow-md);
 }
 
 .v35-mock-card.is-elevated {
   background: #FFFFFF;
-  box-shadow: 0 16px 40px rgba(96, 43, 135, 0.1);
+  box-shadow: 0 16px 40px rgba(22, 57, 63, 0.1);
 }
 
 .v35-mock-topbar {
@@ -508,7 +512,7 @@ html:lang(zh-CN) .v35-page em,
   font-weight: 500;
 }
 
-/* Velvet plum active AI Studio pill matching #choose */
+/* Brand Pink active AI Studio pill matching #choose */
 .v35-mock-pills span.is-ai-active {
   background: var(--pf-plum);
   color: #FFFFFF;
@@ -516,7 +520,7 @@ html:lang(zh-CN) .v35-page em,
 }
 
 .v35-mock-pills span.is-teal-tab {
-  color: var(--pf-orchid);
+  color: var(--pf-orchid-deep);
   font-weight: 600;
 }
 
@@ -546,7 +550,7 @@ html:lang(zh-CN) .v35-page em,
   border: 1px solid var(--pf-line);
   border-radius: 14px;
   background: #FFFFFF;
-  box-shadow: 0 10px 22px rgba(64, 28, 84, 0.1);
+  box-shadow: 0 10px 22px rgba(22, 57, 63, 0.1);
   transform: rotate(-4deg);
 }
 
@@ -574,7 +578,7 @@ html:lang(zh-CN) .v35-page em,
   padding: 6px 12px;
   border-radius: 999px;
   background: var(--pf-whisper);
-  color: var(--pf-plum);
+  color: var(--pf-whisper-ink);
   font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -587,8 +591,8 @@ html:lang(zh-CN) .v35-page em,
   aspect-ratio: 9 / 18.2;
   padding: 5px;
   border-radius: 28px;
-  background: #EDE5F5;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 18px 36px rgba(64, 28, 84, 0.18);
+  background: #E3ECEE;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 18px 36px rgba(22, 57, 63, 0.16);
 }
 
 .v35-mock-phone.is-compact {
@@ -611,9 +615,9 @@ html:lang(zh-CN) .v35-page em,
   grid-template-columns: repeat(2, 11px);
   gap: 4px;
   padding: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.6);
   border-radius: 11px;
-  background: linear-gradient(145deg, #E9D8B8 0%, #CDB48A 100%);
+  background: linear-gradient(145deg, #E3ECEE 0%, #C6D2D4 100%);
 }
 
 .v35-mock-camera i {
@@ -621,7 +625,7 @@ html:lang(zh-CN) .v35-page em,
   width: 11px;
   height: 11px;
   border-radius: 999px;
-  background: radial-gradient(circle at 35% 35%, #5A4D66, #140A17 70%);
+  background: radial-gradient(circle at 35% 35%, #46575B, #1C2B2F 70%);
 }
 
 .v35-mock-footer {
@@ -701,7 +705,7 @@ html:lang(zh-CN) .v35-page em,
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--pf-whisper);
-  color: var(--pf-plum);
+  color: var(--pf-whisper-ink);
   font-size: 11px;
   font-weight: 600;
 }
@@ -910,7 +914,7 @@ html:lang(zh-CN) .v35-page em,
   font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 6px 16px rgba(24, 7, 26, 0.22);
+  box-shadow: 0 6px 16px rgba(22, 57, 63, 0.2);
 }
 
 .v35-guide-flow figure b.is-pink {
@@ -1067,7 +1071,7 @@ html:lang(zh-CN) .v35-page em,
 
 .v35-faq-item summary::after {
   content: "+";
-  color: var(--pf-orchid);
+  color: var(--pf-orchid-deep);
   font-size: 20px;
   line-height: 1;
 }
@@ -1140,7 +1144,7 @@ html:lang(zh-CN) .v35-page em,
   border: 1px solid var(--pf-line);
   border-radius: 18px;
   background: #FFFFFF;
-  box-shadow: 0 14px 28px rgba(64, 28, 84, 0.12);
+  box-shadow: 0 14px 28px rgba(22, 57, 63, 0.12);
 }
 
 .v35-about-memory img {
@@ -1166,10 +1170,10 @@ html:lang(zh-CN) .v35-page em,
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid rgba(92, 38, 98, 0.16);
+  border: 1px solid rgba(228, 69, 146, 0.22);
   border-radius: 999px;
   background: var(--pf-whisper);
-  color: var(--pf-plum);
+  color: var(--pf-whisper-ink);
   font-size: 20px;
 }
 
@@ -1201,7 +1205,7 @@ html:lang(zh-CN) .v35-page em,
 
 .v35-about-signoff {
   margin-top: 18px;
-  color: var(--pf-orchid);
+  color: var(--pf-orchid-deep);
   font-family: var(--pf-serif);
   font-size: 18px;
   font-style: italic;
@@ -1209,7 +1213,7 @@ html:lang(zh-CN) .v35-page em,
 }
 
 .v35-page .v35-about-story p.v35-about-signoff {
-  color: var(--pf-orchid);
+  color: var(--pf-orchid-deep);
 }
 
 .v35-about-contact {
@@ -1221,9 +1225,9 @@ html:lang(zh-CN) .v35-page em,
   border: 1px solid var(--pf-line);
   border-radius: 26px;
   background:
-    radial-gradient(ellipse 60% 90% at 12% 0%, rgba(233, 223, 250, 0.9) 0%, transparent 65%),
-    radial-gradient(ellipse 60% 90% at 90% 100%, rgba(248, 233, 238, 0.95) 0%, transparent 65%),
-    #F3EDF9;
+    radial-gradient(ellipse 60% 90% at 12% 0%, rgba(213, 244, 246, 0.92) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 90% at 90% 100%, rgba(255, 238, 248, 0.9) 0%, transparent 65%),
+    #ECF8F7;
   text-align: center;
 }
 
@@ -1267,7 +1271,7 @@ html:lang(zh-CN) .v35-page em,
 
 .v35-credit-balances strong {
   display: block;
-  color: var(--pf-orchid);
+  color: var(--pf-orchid-deep);
   font-size: 34px;
   font-weight: 400;
   line-height: 1.05;
@@ -1307,7 +1311,7 @@ html:lang(zh-CN) .v35-page em,
 }
 
 .v35-location-guide {
-  background: linear-gradient(160deg, #F3EDF9 0%, #FFFFFF 62%);
+  background: linear-gradient(160deg, #ECF8F7 0%, #FFFFFF 62%);
 }
 
 .v35-location-guide h2 {
@@ -1419,7 +1423,7 @@ html:lang(zh-CN) .v35-page em,
 .v35-s1-session-input-row input:focus {
   border-color: var(--pf-orchid);
   background: #FFFFFF;
-  box-shadow: 0 0 0 3px rgba(96, 43, 135, 0.14);
+  box-shadow: 0 0 0 3px rgba(48, 183, 185, 0.18);
 }
 
 .v35-s1-pill {
@@ -1441,7 +1445,7 @@ html:lang(zh-CN) .v35-page em,
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: #B5A9C0;
+  background: #9BB2B5;
 }
 
 .v35-s1-pill.is-linked {
@@ -1463,7 +1467,7 @@ html:lang(zh-CN) .v35-page em,
   width: 100%;
   min-height: 210px;
   padding: 26px 20px;
-  border: 1.5px dashed rgba(96, 43, 135, 0.38);
+  border: 1.5px dashed rgba(48, 183, 185, 0.42);
   border-radius: 22px;
   background: var(--pf-pearl);
   color: var(--pf-ink);
@@ -1517,10 +1521,10 @@ html:lang(zh-CN) .v35-page em,
   width: 160px;
   height: 256px;
   overflow: hidden;
-  border: 3px solid #E3D8EE;
+  border: 3px solid #D7E6E8;
   border-radius: 22px;
-  background: #1C1220;
-  box-shadow: 0 14px 32px rgba(64, 28, 84, 0.18);
+  background: #16393F;
+  box-shadow: 0 14px 32px rgba(22, 57, 63, 0.16);
 }
 
 .v35-s1-preview-frame img {
@@ -1539,7 +1543,7 @@ html:lang(zh-CN) .v35-page em,
   padding: 5px 11px;
   border: 0;
   border-radius: 999px;
-  background: rgba(24, 7, 26, 0.78);
+  background: rgba(22, 57, 63, 0.8);
   color: #FFFFFF;
   font: inherit;
   font-size: 11.5px;
@@ -1569,7 +1573,7 @@ html:lang(zh-CN) .v35-page em,
 }
 
 .v35-s1-preview-meta span {
-  color: var(--pf-orchid);
+  color: var(--pf-orchid-deep);
   font-size: 12.5px;
   font-weight: 500;
 }
@@ -1609,7 +1613,7 @@ html:lang(zh-CN) .v35-page em,
 .v35-s1-status code {
   padding: 2px 6px;
   border-radius: 6px;
-  background: rgba(96, 43, 135, 0.08);
+  background: rgba(22, 57, 63, 0.08);
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -1622,7 +1626,7 @@ html:lang(zh-CN) .v35-page em,
 }
 
 .v35-s1-recovery {
-  background: linear-gradient(155deg, #F3EDF9 0%, #FFFFFF 62%, #F8E9EE 100%);
+  background: linear-gradient(155deg, #ECF8F7 0%, #FFFFFF 62%, #FFEEF8 100%);
 }
 
 .v35-s1-recovery h2 {
@@ -1885,7 +1889,21 @@ html:lang(zh-CN) .v35-page em,
   margin-top: 22px;
 }
 .v35-guide-v2-overview {
-  margin-top: 44px;
+  margin-top: 36px;
+}
+.v35-guide-v2 .v35-guide-flow figure {
+  aspect-ratio: 16 / 10;
+  border-radius: 18px;
+  border: 1px solid rgba(22, 57, 63, 0.12);
+  background: #FFFFFF;
+  box-shadow: 0 12px 28px rgba(22, 57, 63, 0.08);
+  overflow: hidden;
+}
+.v35-guide-v2 .v35-guide-flow figure img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
 }
 .v35-guide-hud {
   position: absolute;
@@ -1898,9 +1916,9 @@ html:lang(zh-CN) .v35-page em,
   gap: 6px;
   padding: 8px 10px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow: 0 8px 24px rgba(24, 7, 26, 0.1);
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  box-shadow: 0 8px 24px rgba(22, 57, 63, 0.1);
   backdrop-filter: blur(12px);
 }
 .v35-guide-hud-pill {
@@ -1909,8 +1927,8 @@ html:lang(zh-CN) .v35-page em,
   gap: 4px;
   padding: 5px 10px;
   border-radius: var(--popomo-radius-pill);
-  background: rgba(248, 247, 253, 0.95);
-  border: 1px solid rgba(96, 43, 135, 0.14);
+  background: rgba(244, 251, 249, 0.95);
+  border: 1px solid rgba(22, 57, 63, 0.12);
   color: var(--popomo-ink);
   font-size: 11.5px;
   font-weight: 700;
@@ -1924,7 +1942,7 @@ html:lang(zh-CN) .v35-page em,
 }
 .v35-guide-hud-pill.is-ok {
   background: var(--popomo-teal-soft);
-  border-color: rgba(96, 43, 135, 0.22);
+  border-color: rgba(48, 183, 185, 0.28);
   color: var(--popomo-teal-deep);
 }
 .v35-guide-v2-paths {
@@ -2044,6 +2062,44 @@ html:lang(zh-CN) .v35-page em,
   display: flex;
   justify-content: center;
 }
+.v35-guide-showcase {
+  padding-block: 64px;
+}
+.v35-guide-showcase-grid {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  max-width: 960px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.v35-guide-showcase-grid li {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+}
+.v35-guide-showcase-grid figure {
+  margin: 0;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--popomo-radius-card);
+  overflow: hidden;
+  border: 1px solid var(--popomo-border);
+  background: var(--popomo-surface);
+  box-shadow: var(--popomo-shadow-sm);
+}
+.v35-guide-showcase-grid img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.v35-guide-showcase-grid span {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--popomo-ink-soft);
+}
 @media (max-width: 767px) {
   .v35-guide-v2-hero {
     padding-bottom: 36px;
@@ -2068,5 +2124,12 @@ html:lang(zh-CN) .v35-page em,
   .v35-guide-v2-steps {
     grid-template-columns: 1fr;
     gap: 14px;
+  }
+  .v35-guide-showcase {
+    padding-block: 44px;
+  }
+  .v35-guide-showcase-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
   }
 }

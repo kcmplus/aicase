@@ -1253,7 +1253,7 @@ function choose() {
     ${activeTab==='text'?textPanel(zh):''}
     ${''/* activeTab==='draw'?drawPanelContent(zh):'' */}
    </div>
-   <div class="editor-next v35-design-bottom"><div class="v35-design-checkout-group">${launchPriceCluster({caseMaterial:state.caseMaterial,lang:locale()})}<button type="button" class="v35-save-draft-btn ${draftSaved?'is-saved':''}" data-action="save-editor-draft" ${photoBusy||passBusy?'disabled':''} aria-label="${zh?'存草稿到我的设计':'Save draft'}"><span aria-hidden="true">${draftSaved?'♥':'♡'}</span><span>${draftSaved?(zh?'已存':'Saved'):(zh?'存草稿':'Save draft')}</span></button><form id="design-form"><button class="button primary full" type="submit" ${photoBusy||passBusy||own&&!hasPhoto?'disabled':''}>${passBusy?(zh?'正在检查设计…':'Checking your design…'):(zh?'去支付打印':'Pay & Print')} ${arrow()}</button></form></div></div>
+   <div class="editor-next v35-design-bottom"><div class="v35-design-checkout-group">${launchPriceCluster({caseMaterial:state.caseMaterial,lang:locale()})}<button type="button" class="v35-save-draft-btn ${draftSaved?'is-saved':''}" data-action="save-editor-draft" ${photoBusy||passBusy?'disabled':''} aria-label="${zh?'存草稿到我的设计':'Save draft'}"><span aria-hidden="true">${draftSaved?'♥':'♡'}</span><span>${draftSaved?(zh?'已存':'Saved'):(zh?'存草稿':'Save draft')}</span></button><form id="design-form"><button class="button primary full" type="submit" ${photoBusy||passBusy||own&&!hasPhoto?'disabled':''}>${passBusy?(zh?'正在检查设计…':'Checking your design…'):(zh?'立即下单':'Order now')} ${arrow()}</button></form></div></div>
   </div>
  </div>`}
  ${canvasEditor()}</section>`;

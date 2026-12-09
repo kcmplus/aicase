@@ -11,7 +11,7 @@ export function accountShowcase(say) {
  return `<popomo-account-showcase class="account-showcase" aria-label="${say('Case design examples', '手机壳成品示例')}">
   <div class="account-showcase-stage" role="group" aria-label="${say('Choose a case design', '选择手机壳款式')}">
    ${slides.map(([title, , image], index) => `<button type="button" class="account-showcase-case" data-position="${positions[index]}" aria-label="${title}" aria-pressed="${index === 0}">
-    <img src="${image}" alt="" width="158" height="311" draggable="false"><span aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="phone-case"><span class="case-art"><img src="${image}" alt="" width="158" height="311" draggable="false"></span><span class="camera" aria-hidden="true"><i></i><i></i><i></i><b></b></span><span class="case-edge" aria-hidden="true"></span></span>
    </button>`).join('')}
   </div>
   <div class="account-showcase-caption">
