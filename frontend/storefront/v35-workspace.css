@@ -3048,25 +3048,74 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
   min-height:0;
   overflow:hidden;
  }
+ .v35-design-editor .choose-layout>.large-preview{
+  container-type:size;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+ }
  .v35-design-editor.is-mobile-sheet-closed .choose-layout>.large-preview{
   flex:1 1 auto;
   min-height:260px;
   height:auto;
-  padding:16px;
+  padding:20px 16px;
  }
  .v35-design-editor.is-mobile-sheet-closed .choose-layout>.large-preview:has(.v35-canvas-top,.v35-lowres-banner){
-  padding:44px 16px 14px;
+  padding:46px 16px 14px;
  }
  .v35-design-editor .large-case.artwork-canvas,
  .v35-design-editor .large-case.artwork-canvas:has(.text-quick-tools){
   left:0;
   margin:0 auto;
  }
- .v35-design-editor.is-mobile-sheet-open .choose-layout>.large-preview{
-  flex:1 1 auto;
-  min-height:200px;
+ .v35-design-editor.is-mobile-sheet-closed .large-case.artwork-canvas{
+  width:min(70cqw,calc((100cqh - 40px) * 300 / 570));
+  max-width:70cqw;
+ }
+ .v35-design-editor.is-mobile-sheet-open .large-case.artwork-canvas{
+  width:min(64cqw,calc((100cqh - 20px) * 300 / 570));
+  max-width:64cqw;
+ }
+ .v35-design-editor .empty-photo-case{
+  inset:0;
+ }
+ .v35-design-editor.is-mobile-sheet-closed .empty-photo-case>.phone-case{
+  width:min(70cqw,calc((100cqh - 40px) * 300 / 570));
+  max-width:70cqw;
   height:auto;
-  padding:14px 12px 10px;
+  max-height:calc(100cqh - 40px);
+  aspect-ratio:300 / 570;
+ }
+ .v35-design-editor.is-mobile-sheet-open .empty-photo-case>.phone-case{
+  width:min(64cqw,calc((100cqh - 20px) * 300 / 570));
+  max-width:64cqw;
+  height:auto;
+  max-height:calc(100cqh - 20px);
+  aspect-ratio:300 / 570;
+ }
+ .v35-design-editor .photo-start{
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+ }
+ .v35-design-editor .v35-floating-layers:not(.is-open){
+  top:10px;
+  right:10px;
+  transform:none;
+ }
+ .v35-design-editor .v35-floating-layers:not(.is-open) .v35-layers-toggle{
+  min-height:32px;
+  padding:5px 10px;
+  font-size:11px;
+  border-radius:999px;
+  border:1px solid rgba(22, 57, 63, 0.12);
+  box-shadow:0 4px 12px rgba(22, 57, 63, .08);
+ }
+ .v35-design-editor.is-mobile-sheet-open .choose-layout>.large-preview{
+  flex:0 0 auto;
+  min-height:210px;
+  height:clamp(210px,38dvh,350px);
+  padding:10px 12px;
  }
  .v35-design-editor.is-mobile-sheet-open .choose-layout>.large-preview:has(.v35-canvas-top,.v35-lowres-banner){
   padding:38px 12px 10px;
@@ -3787,8 +3836,8 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
  .v35-design-editor.is-mobile-sheet-open .choose-layout > .large-preview{
   flex:0 0 auto;
   min-height:0;
-  height:clamp(148px,24dvh,235px);
-  padding:12px;
+  height:clamp(210px,38dvh,350px);
+  padding:10px 12px;
  }
  .v35-design-editor.is-mobile-sheet-open .choose-layout > .large-preview:has(.v35-canvas-top,.v35-lowres-banner){
   padding:36px 12px 10px;
@@ -3814,7 +3863,10 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
 }
 @media(max-width:767px) and (max-height:720px){
  .v35-design-editor.is-mobile-sheet-open .choose-layout > .large-preview{
-  height:clamp(128px,21dvh,175px);
+  height:clamp(165px,30dvh,220px);
+  padding:8px 10px;
+ }
+ .v35-design-editor.is-mobile-sheet-open .choose-layout > .large-preview:has(.v35-canvas-top,.v35-lowres-banner){
   padding:30px 10px 8px;
  }
  .v35-design-editor .v35-design-top{
@@ -3835,7 +3887,9 @@ body:has(.v35-doodle-dialog[open]){overflow:hidden}
  white-space:nowrap;
  gap:4px;
 }
-#164E53;
+.v35-canvas-buttons .v35-safe-guide-btn.is-active{
+ background:#ECF8F7;
+ color:#164E53;
  border-color:rgba(48, 183, 185, .35);
 }
 .large-case.artwork-canvas{
