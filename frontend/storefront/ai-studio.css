@@ -2061,6 +2061,88 @@ body:has(.studio-photo-dialog[open]){overflow:hidden}
  .v35-carousel-arrow[data-carousel-next]{
   right:6px;
  }
+ .v35-ai-inline-stage .v35-carousel-stage{
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+ }
+ .v35-ai-inline-stage .v35-carousel-track{
+  flex:1 1 auto;
+  min-height:0;
+  align-items:center;
+ }
+ .v35-ai-inline-stage .v35-carousel-slide{
+  padding:22px 10px 4px;
+ }
+ .v35-ai-inline-stage .v35-duo-stage{
+  --ai-mob-duo-h:clamp(182px,27dvh,286px);
+  width:min(320px,100%);
+  height:var(--ai-mob-duo-h);
+  margin:0 auto;
+ }
+ .v35-ai-inline-stage .v35-duo-case{
+  height:calc(var(--ai-mob-duo-h) * 0.92);
+  width:calc(var(--ai-mob-duo-h) * 0.92 * 300 / 570);
+  border-radius:calc(var(--ai-mob-duo-h) * 0.095);
+  transform:translateX(calc(var(--ai-mob-duo-h) * -0.175)) translateY(-2px) rotate(-4deg);
+ }
+ .v35-ai-inline-stage .v35-duo-wallpaper{
+  height:calc(var(--ai-mob-duo-h) * 0.87);
+  width:calc(var(--ai-mob-duo-h) * 0.87 * 300 / 570);
+  border-radius:calc(var(--ai-mob-duo-h) * 0.09);
+  border-width:3px;
+  left:50%;
+  right:auto;
+  bottom:calc(var(--ai-mob-duo-h) * 0.03);
+  transform:translateX(calc(-50% + var(--ai-mob-duo-h) * 0.175)) rotate(4deg);
+ }
+ .v35-ai-inline-stage .v35-duo-wallpaper .v35-a3-lockscreen-hud{
+  padding-top:10px;
+  gap:1px;
+ }
+ .v35-ai-inline-stage .v35-duo-wallpaper .v35-a3-lockscreen-notch{
+  width:28px;
+  height:7px;
+  margin-bottom:4px;
+ }
+ .v35-ai-inline-stage .v35-duo-wallpaper .v35-a3-lockscreen-time{
+  font-size:clamp(16px,2.4dvh,23px);
+ }
+ .v35-ai-inline-stage .v35-duo-wallpaper .v35-a3-lockscreen-date{
+  font-size:clamp(6.5px,0.9dvh,8.5px);
+ }
+ .v35-ai-inline-stage .v35-duo-wallpaper .v35-a3-lockscreen-bar{
+  width:34px;
+  height:2.5px;
+  bottom:5px;
+ }
+ .v35-ai-inline-stage .v35-carousel-footer{
+  flex:none;
+  flex-direction:row;
+  align-items:center;
+  justify-content:space-between;
+  padding:2px 12px 7px;
+  gap:8px;
+ }
+ .v35-ai-inline-stage .v35-carousel-caption{
+  font-size:10.5px;
+  text-align:left;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  min-width:0;
+ }
+ .v35-ai-inline-stage .v35-carousel-dots{
+  flex:none;
+ }
+ .v35-ai-inline-stage .v35-carousel-slide .v35-carousel-single-case .v35-ai-case-shell,
+ .v35-ai-inline-stage .v35-carousel-slide .v35-carousel-compare .v35-ai-case-shell{
+  max-width:clamp(104px,16dvh,154px) !important;
+  height:clamp(194px,29dvh,286px) !important;
+  max-height:clamp(194px,29dvh,286px) !important;
+ }
  .v35-duo-stage{
   width:min(320px,100%);
   height:346px;
