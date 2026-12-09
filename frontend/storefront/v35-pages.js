@@ -12,27 +12,24 @@ export function tutorialPage({lang='en-US'}={}){
  const tr=(en,zh)=>say(lang,en,zh);
  const flow=[
   [
-   'is-pink','01','./assets/v35/guide/guide-step-1-pick.jpg',
-   tr('A pet photo turning into a phone case design','宠物照片变成手机壳设计'),
+   'is-pink','01','./assets/v35/guide/guide-ui-1-studio.png',
+   tr('POPOMO AI Studio and custom design workspace screenshot','POPOMO AI 工作室与自定义设计界面实拍'),
    tr('Design your case','选图设计'),
-   tr('Use AI Studio with your photo, or customize with templates, frames, stickers and text.','用 AI 工作室一键变身，或在自定义设计里搭配模板、相框、贴纸和文字。'),
-   `<div class="v35-guide-hud" aria-hidden="true"><span class="v35-guide-hud-pill is-active">✦ ${tr('AI Studio','AI 工作室')}</span><span class="v35-guide-hud-pill">${tr('Custom Design','自定义设计')}</span></div>`
+   tr('Use AI Studio with your photo, or customize with templates, frames, stickers and text.','用 AI 工作室一键变身，或在自定义设计里搭配模板、相框、贴纸和文字。')
   ],
   [
-   'is-teal','02','./assets/v35/guide/guide-step-2-order.jpg',
-   tr('Choosing a case colour and confirming the order','选择壳色并确认下单'),
+   'is-teal','02','./assets/v35/guide/guide-ui-2-review.png',
+   tr('POPOMO design preview and matching lockscreen wallpaper screen','POPOMO 预览确认与同款壁纸解锁界面实拍'),
    tr('Preview & unlock wallpaper','预览并解锁壁纸'),
-   tr('Pick your phone model and Standard or Magnetic finish, check the camera cutout, and unlock a matching lockscreen wallpaper.','选好机型与标准/磁吸款，核对镜头开孔，预览时还能解锁同款高清锁屏壁纸。'),
-   `<div class="v35-guide-hud" aria-hidden="true"><span class="v35-guide-hud-pill">iPhone 16 Pro</span><span class="v35-guide-hud-pill is-ok">✓ ${tr('Cutout aligned','镜头已核对')}</span></div>`
+   tr('Pick your phone model and Standard or Magnetic finish, check the camera cutout, and unlock a matching lockscreen wallpaper.','选好机型与标准/磁吸款，核对镜头开孔，预览时还能解锁同款高清锁屏壁纸。')
   ],
   [
-   'is-ink','03','./assets/v35/guide/guide-step-3-collect.jpg',
-   tr('Scanning a printer QR code, or receiving a parcel at home','扫设备二维码取货，或收快递'),
+   'is-ink','03','./assets/v35/guide/guide-ui-3-checkout.png',
+   tr('POPOMO checkout screen showing nearby station pickup and ship to home','POPOMO 结算页机台自取与快递到家界面实拍'),
    tr('Pick up or ship to home','自取或快递到家'),
-   tr('At checkout, choose Nearby printing at a POPOMO station or free US shipping to your door.','结算时二选一：选择附近 POPOMO 机台现场打印，或免费快递到家（美国地区）。'),
-   `<div class="v35-guide-hud" aria-hidden="true"><span class="v35-guide-hud-pill is-active">${tr('Nearby printing','机台现场自取')}</span><span class="v35-guide-hud-pill">${tr('Ship to home','快递到家')}</span></div>`
+   tr('At checkout, choose Nearby printing at a POPOMO station or free US shipping to your door.','结算时二选一：选择附近 POPOMO 机台现场打印，或免费快递到家（美国地区）。')
   ]
- ].map(([tone,num,src,alt,head,sub,hud])=>`<li><figure><img src="${src}" alt="${alt}" loading="lazy" width="480" height="600"><b class="${tone}">${num}</b>${hud}</figure><div><strong>${head}</strong><span>${sub}</span></div></li>`).join('');
+ ].map(([tone,num,src,alt,head,sub])=>`<li><figure><img src="${src}" alt="${alt}" loading="lazy" width="1280" height="800"><b class="${tone}">${num}</b></figure><div><strong>${head}</strong><span>${sub}</span></div></li>`).join('');
  const stationSteps=[
   ['01',tr('Scan or pick a station','先扫码或选好机台'),tr('Scan the QR code on the POPOMO screen before ordering, or select your station at checkout.','下单前扫描机台屏幕二维码，或在结算页选定目标打印网点。')],
   ['02',tr('Preview & pay','预览确认并付款'),tr('Check your phone model and camera cutout on the preview page, then complete your order.','在预览页核对机型和镜头开孔（可领同款壁纸），确认后完成付款。')],
@@ -86,7 +83,20 @@ export function tutorialPage({lang='en-US'}={}){
     </div>
    </div>
   </section>
-  <section class="v35-guide-band is-canvas v35-guide-faq" id="faq">
+  <section class="v35-guide-band is-canvas v35-guide-showcase" aria-labelledby="v35-guide-showcase-title">
+   <div class="v35-wrap">
+    <div class="v35-guide-v2-section-head">
+     <p class="v35-kicker">${tr('FROM PHOTO TO FINISHED CASE','从照片到成品')}</p>
+     <h2 id="v35-guide-showcase-title">${tr('Made to feel like yours.','每个细节，都如你所见。')}</h2>
+    </div>
+    <ul class="v35-guide-showcase-grid">
+     <li><figure><img src="./assets/v35/guide/guide-step-1-pick.jpg" alt="${tr('Pet photo next to matching custom phone case','宠物拍立得与同款定制手机壳')}" loading="lazy" width="480" height="640"></figure><span>${tr('Your favorite photo','你的专属照片')}</span></li>
+     <li><figure><img src="./assets/v35/guide/guide-step-2-order.jpg" alt="${tr('Glossy custom phone case with precision camera cutout','清透亮面定制手机壳与精准镜头开孔')}" loading="lazy" width="480" height="640"></figure><span>${tr('Glossy finish & exact fit','清透亮面 · 精准贴合')}</span></li>
+     <li><figure><img src="./assets/v35/guide/guide-step-3-collect.jpg" alt="${tr('Custom phone case inside a cream and lavender gift box','装在精品抽屉礼盒里的定制手机壳')}" loading="lazy" width="480" height="640"></figure><span>${tr('Ready to unbox','精致成品 · 随时开箱')}</span></li>
+    </ul>
+   </div>
+  </section>
+  <section class="v35-guide-band is-white v35-guide-faq" id="faq">
    <div class="v35-wrap">
     <h2 class="v35-guide-subtitle">${tr('Good to know','常见问题')}</h2>
     <div class="v35-faq-list">${faq}</div>
