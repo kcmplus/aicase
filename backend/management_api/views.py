@@ -1,6 +1,8 @@
 import uuid
 import warnings
+import json
 from io import BytesIO
+from django.http import HttpResponse
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.models import User, Group
 from django.contrib.auth.password_validation import validate_password
@@ -232,6 +234,34 @@ class OrderViewSet(AuditedViewSet):
         data = progress_payload(order, private=True)
         data['can_refund'] = s.PrintOrderDetailSerializer(context={'request': request}).get_can_refund(order)
         return Response(data)
+
+    @action(detail=True, methods=['get'], url_path='print-file')
+    @method_decorator(never_cache)
+    def print_file(self, request, pk=None):
+        from PIL import Image
+        order = self.get_object()
+        dispatch = getattr(order, 'supplier_order', None)
+        data = bytes(dispatch.print_image) if dispatch and dispatch.print_image else None
+        if not data:
+            return Response({'detail': '此订单尚无留存的推单打印文件。'}, status=404)
+        try:
+            with Image.open(BytesIO(data)) as image:
+                if image.format != 'PNG':
+                    raise ValueError()
+                width, height = image.size
+                # Pillow only populates PNG dpi for pHYs with a physical unit.
+                dpi = image.info.get('dpi')
+                image.verify()
+        except (OSError, SyntaxError, ValueError, Image.DecompressionBombError):
+            return Response({'detail': '留存的打印文件无法解析。'}, status=422)
+        spec = {'width': width, 'height': height, 'dpi': None, 'size_cm': None}
+        if isinstance(dpi, tuple) and len(dpi) == 2 and all(isinstance(axis, (int, float)) and axis > 0 for axis in dpi):
+            spec.update(dpi=dpi, size_cm=[width * 2.54 / dpi[0], height * 2.54 / dpi[1]])
+        response = HttpResponse(data, content_type='image/png')
+        response['X-Print-Spec'] = json.dumps(spec)
+        response['Content-Disposition'] = f'inline; filename="order-{order.reference}-print.png"'
+        response['X-Content-Type-Options'] = 'nosniff'
+        return response
 
     def update(self, request, *args, **kwargs):
         if set(request.data) - {"notes", "shipping_method", "tracking_number"}:
