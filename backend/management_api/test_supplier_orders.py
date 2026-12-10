@@ -7,6 +7,7 @@ from unittest.mock import patch, Mock
 import requests
 from PIL import Image
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.core import signing
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -16,6 +17,7 @@ from django.utils import timezone
 from .ai_service import encrypt_api_key
 from .models import Brand, PhoneModel, DeviceProviderConnection, Device, SupplierProduct, DeviceProduct, PrintOrder, SupplierOrder, PrintRefund
 from .store_catalog import stock_template
+from .phone_templates import ASSET_ROOT, SUPPLIER_PRINT_PROFILE, supplier_print_profile
 from .supplier_orders import dispatch_order, dispatch_pending, file_url
 
 
@@ -60,6 +62,38 @@ class SupplierOrderTests(TestCase):
             {'print_image': self.image(), 'preview_image': self.image()}, **self.headers)
         self.assertEqual(response.status_code, 200, response.content)
         return SupplierOrder.objects.get(order=self.order)
+
+    def test_admin_print_file_reads_frozen_bytes_after_supplier_url_expires(self):
+        row = self.prepare()
+        url = f'/api/v1/admin/orders/{self.order.pk}/print-file/'
+        self.assertEqual(self.client.get(url, **self.headers).status_code, 403)
+        staff = get_user_model().objects.create_user('print-viewer', is_staff=True)
+        self.client.force_login(staff)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        staff.user_permissions.add(Permission.objects.get(codename='view_printorder'))
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response['X-Print-Spec']), {
+            'width': 20, 'height': 40, 'dpi': None, 'size_cm': None})
+        self.assertIn('no-store', response['Cache-Control'])
+
+        source = BytesIO()
+        Image.new('RGBA', (20, 40), 'blue').save(source, 'PNG', dpi=(200, 100))
+        SupplierOrder.objects.filter(pk=row.pk).update(print_image=source.getvalue(), state='submitted',
+            submitted_at=timezone.now()-timedelta(days=4))
+        response = self.client.get(url)
+        self.assertEqual(response.content, source.getvalue())
+        self.assertEqual(response['Content-Type'], 'image/png')
+        spec = json.loads(response['X-Print-Spec'])
+        self.assertAlmostEqual(spec['size_cm'][0], .254, places=3)
+        self.assertAlmostEqual(spec['size_cm'][1], 1.016, places=3)
+        self.assertAlmostEqual(spec['dpi'][0], 200, places=2)
+        self.assertAlmostEqual(spec['dpi'][1], 100, places=2)
+
+        SupplierOrder.objects.filter(pk=row.pk).update(print_image=b'broken')
+        self.assertEqual(self.client.get(url).status_code, 422)
+        SupplierOrder.objects.filter(pk=row.pk).update(print_image=b'')
+        self.assertEqual(self.client.get(url).status_code, 404)
 
     def pay(self):
         self.order.status, self.order.paid_at = 'paid', timezone.now()
@@ -134,6 +168,47 @@ class SupplierOrderTests(TestCase):
         Image.new('RGBA', (20, 40), 'blue').save(output, 'PNG')
         response = self.client.post(self.url+'print-files/', {'print_image': SimpleUploadedFile('x.png', output.getvalue()), 'preview_image': self.image()}, **self.headers)
         self.assertEqual(response.status_code, 409)
+
+    def test_magnetic_print_profile_is_order_scoped_and_validates_sample_geometry(self):
+        profile = SUPPLIER_PRINT_PROFILE
+        model = self.stock.product.phone_model
+        model.name = self.order.model_name = profile['model']
+        model.save()
+        self.stock.product.specs = [{'spec_name': '版本', 'spec_value': '磁吸款'}]
+        self.stock.product.save()
+        self.order.snapshot.update(model=model.name, _template=stock_template(self.stock))
+        self.order.case_material = 'magnetic'
+        self.order.save()
+        row = self.bind()
+        self.assertEqual(self.post('device/', self.target).json()['print_profile'], profile['id'])
+        self.order.case_material = 'standard'
+        self.assertIsNone(supplier_print_profile(self.order, row))
+        self.order.case_material = 'magnetic'
+        row.transport = 'direct_debug'
+        self.assertIsNone(supplier_print_profile(self.order, row))
+
+        def upload(final):
+            return self.client.post(self.url+'print-files/',
+                {'print_image': final, 'preview_image': self.image()}, **self.headers)
+
+        def encode(image, dpi):
+            out = BytesIO()
+            image.save(out, 'PNG', dpi=(dpi, dpi))
+            return SimpleUploadedFile('test.png', out.getvalue(), content_type='image/png')
+
+        self.assertEqual(upload(self.image()).status_code, 400)
+        with Image.open(ASSET_ROOT / profile['mask'].lstrip('/')) as mask:
+            artwork = Image.new('RGBA', mask.size, 'blue')
+            self.assertEqual(upload(encode(artwork, 300)).status_code, 400)
+            artwork.putalpha(mask.getchannel('A'))
+            self.assertEqual(upload(encode(artwork, 96)).status_code, 400)
+            self.assertEqual(upload(encode(artwork, 300)).status_code, 200)
+        row.refresh_from_db()
+        self.assertEqual(row.state, 'prepared')
+        with Image.open(BytesIO(bytes(row.print_image))) as stored:
+            self.assertEqual(stored.size, (2679, 5446))
+        with Image.open(BytesIO(bytes(row.preview_image))) as preview:
+            self.assertEqual(preview.size, (20, 40))
 
     @patch('management_api.supplier_orders.requests.post')
     def test_unpaid_and_test_orders_never_submit(self, remote):

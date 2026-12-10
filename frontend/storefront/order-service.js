@@ -57,7 +57,7 @@ export async function orderRequest(path='',{method='GET',body,fetcher=fetch,key=
   if(!csrf.ok)throw apiError('Your sign-in could not be checked. Please reload and try again.',csrf.status);
   headers['X-CSRFToken']=(await csrf.json()).csrfToken;
  }
- const response=await fetcher('/api/v1/store/orders/'+path,{method,credentials:'same-origin',cache:'no-store',headers,...(body===undefined?{}:{body:multipart?body:JSON.stringify(body)}),signal:AbortSignal.timeout(30000)});
+ const response=await fetcher('/api/v1/store/orders/'+path,{method,credentials:'same-origin',cache:'no-store',headers,...(body===undefined?{}:{body:multipart?body:JSON.stringify(body)}),signal:AbortSignal.timeout(multipart?120000:30000)});
  let data;try{data=await response.json();}catch{throw apiError('Orders are temporarily unavailable. Your design is saved; please retry.',response.status);}
  if(!response.ok)throw apiError(data,response.status);
  return data;
