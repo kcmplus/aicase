@@ -139,9 +139,10 @@ export async function prepareDeviceOrder(order,scope,{save,request=orderRequest,
  }
  if(current.fulfillment?.state==='draft'){
   const design=makePersonalDesign(current.pass);
-  const final=await render(design,current.pass.model,'supplier-print');
+  const simulated=current.fulfillment.simulated===true;
+  const artwork=await render(design,current.pass.model,simulated?'supplier-print':'supplier-artwork');
   const preview=await render(design,current.pass.model,'preview');
-  const files=new FormData();files.append('print_image',final.blob,'print.png');files.append('preview_image',preview.blob,'preview.png');
+  const files=new FormData();files.append(simulated?'print_image':'artwork_image',artwork.blob,'artwork.png');files.append('preview_image',preview.blob,'preview.png');
   await request(order.id+'/print-files/',{method:'POST',body:files});
   current=await save(await request(order.id+'/'));
  }

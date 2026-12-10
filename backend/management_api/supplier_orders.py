@@ -2,6 +2,7 @@
 from .case_materials import stock_material
 import hashlib
 import json
+import math
 import re
 import secrets
 import time
@@ -12,9 +13,10 @@ from io import BytesIO
 from urllib.parse import urlsplit
 
 import requests
-from PIL import Image
+from PIL import Image, ImageChops, ImageOps
 from django.conf import settings
 from django.core import signing
+from django.core.files.storage import default_storage
 from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponse
@@ -171,20 +173,69 @@ class OrderTarget(StoreOrders):
         return Response(public_state(order))
 
 
-def png(upload, dimensions):
-    if not upload or upload.size > 4_000_000:
-        raise serializers.ValidationError('Upload a PNG file up to 4 MB.')
-    content = upload.read(4_000_001)
+MAX_PRINT_BYTES = 32 * 1024 * 1024
+PRINT_DPI = 300
+
+
+def png(upload, dimensions, limit=4_000_000):
+    if not upload or upload.size > limit:
+        raise serializers.ValidationError(f'Upload a PNG file up to {limit:,} bytes.')
+    content = upload.read(limit + 1)
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('error', Image.DecompressionBombWarning)
             with Image.open(BytesIO(content)) as image:
-                if image.format != 'PNG' or image.size != dimensions or image.width * image.height > 16_000_000:
+                if (image.format != 'PNG' or image.size != dimensions or image.width * image.height > 16_000_000
+                        or getattr(image, 'n_frames', 1) != 1):
                     raise ValueError()
                 image.verify()
-    except (OSError, ValueError, Image.DecompressionBombWarning, Image.DecompressionBombError):
+    except (OSError, SyntaxError, ValueError, Image.DecompressionBombWarning, Image.DecompressionBombError):
         raise serializers.ValidationError('The PNG must match the order’s print template dimensions.') from None
     return content
+
+
+def template_density(base):
+    density = base.info.get('dpi')
+    if density:
+        # pHYs stores integer pixels/metre. Recover nominal DPI within half a metadata unit.
+        return tuple(round(axis) if abs(axis - round(axis)) <= 0.0127 else axis for axis in density)
+    exif = base.getexif()
+    unit = exif.get(296)  # ResolutionUnit: inches or cm.
+    if unit in (2, 3) and 282 in exif and 283 in exif:
+        return tuple(float(exif[tag]) * (2.54 if unit == 3 else 1) for tag in (282, 283))
+    return ()
+
+
+def supplier_print_png(artwork, template):
+    # Order snapshots reference the immutable local copy of the original vendor PNG.
+    prefix = default_storage.url('supplier-templates/')
+    overlay = template.get('overlay', '')
+    name = overlay.removeprefix(prefix)
+    if name == overlay or not re.fullmatch(r'[a-f0-9]{64}-overlay(?:_[a-zA-Z0-9]+)?\.png', name):
+        raise Conflict('The original supplier print template is unavailable.')
+    try:
+        with default_storage.open('supplier-templates/' + name, 'rb') as source, Image.open(source) as base:
+            if base.format != 'PNG' or base.size != (template['printWidth'], template['printHeight']):
+                raise Conflict('The original supplier print template does not match the order.')
+            axes = template_density(base)
+            if not axes or any(not math.isfinite(axis) or axis <= 0 for axis in axes):
+                raise Conflict('The supplier template has no physical DPI. Please check the original template.')
+            size = tuple(int(length * PRINT_DPI / axis + 0.5) for length, axis in zip(base.size, axes))
+            if min(size) < 1 or size[0] * size[1] > 16_000_000:
+                raise Conflict('The supplier template exceeds the supported 300 DPI print dimensions.')
+            mask = ImageOps.invert(base.convert('RGBA').getchannel('A'))
+        with Image.open(BytesIO(artwork)) as image:
+            composed = image.convert('RGBA')
+        composed.putalpha(ImageChops.multiply(composed.getchannel('A'), mask))
+        if size != composed.size:
+            composed = composed.resize(size, Image.Resampling.LANCZOS)
+        output = BytesIO()
+        composed.save(output, 'PNG', dpi=(PRINT_DPI, PRINT_DPI))
+    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as exc:
+        raise serializers.ValidationError('Could not read the supplier template or artwork PNG.') from exc
+    if output.tell() > MAX_PRINT_BYTES:
+        raise serializers.ValidationError('The generated supplier print PNG exceeds 32 MiB.')
+    return output.getvalue()
 
 
 @method_decorator(never_cache, name='dispatch')
@@ -202,12 +253,29 @@ class OrderFiles(StoreOrders):
         dimensions = (template.get('printWidth'), template.get('printHeight'))
         if not all(isinstance(n, int) and n > 0 for n in dimensions):
             raise Conflict('The order has no supplier print template.')
-        if set(request.data) != {'print_image', 'preview_image'}:
-            raise serializers.ValidationError('Upload both print_image and preview_image PNG files.')
-        final, preview = png(request.FILES.get('print_image'), dimensions), png(request.FILES.get('preview_image'), dimensions)
+        field = 'print_image' if row.transport == 'direct_debug' else 'artwork_image'
+        # Older clients can replay the exact already-frozen files after an upgrade.
+        if row.image_sha256 and 'print_image' in request.FILES:
+            field = 'print_image'
+        if set(request.data) != {field, 'preview_image'}:
+            raise serializers.ValidationError(f'Upload both {field} and preview_image PNG files.')
+        uploaded = request.FILES.get(field)
+        preview_upload = request.FILES.get('preview_image')
+        if row.image_sha256 and field == 'print_image':
+            for upload, frozen in ((uploaded, row.print_image), (preview_upload, row.preview_image)):
+                if not upload or upload.size != len(frozen) or upload.read(len(frozen) + 1) != bytes(frozen):
+                    raise Conflict('Print files are immutable. Create a new order for a different image.')
+            return Response(public_state(order))
+        preview = png(preview_upload, dimensions)
+        if field == 'artwork_image':
+            final = supplier_print_png(png(uploaded, dimensions, MAX_PRINT_BYTES), template)
+        else:
+            final = png(uploaded, dimensions)
         checksum = hashlib.sha256(final + preview).hexdigest()
-        if row.image_sha256 and row.image_sha256 != checksum:
-            raise Conflict('Print files are immutable. Create a new order for a different image.')
+        if row.image_sha256:
+            if checksum != row.image_sha256:
+                raise Conflict('Print files are immutable. Create a new order for a different image.')
+            return Response(public_state(order))
         row.print_image, row.preview_image, row.image_sha256, row.state = final, preview, checksum, 'prepared'
         row.save()
         return Response(public_state(order))

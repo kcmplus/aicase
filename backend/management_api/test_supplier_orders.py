@@ -1,5 +1,6 @@
 import hashlib
 import json
+from tempfile import TemporaryDirectory
 from datetime import timedelta
 from io import BytesIO
 from unittest.mock import patch, Mock
@@ -7,6 +8,7 @@ from unittest.mock import patch, Mock
 import requests
 from PIL import Image
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.core import signing
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -16,6 +18,7 @@ from django.utils import timezone
 from .ai_service import encrypt_api_key
 from .models import Brand, PhoneModel, DeviceProviderConnection, Device, SupplierProduct, DeviceProduct, PrintOrder, SupplierOrder, PrintRefund
 from .store_catalog import stock_template
+from .supplier_templates import store_png
 from .supplier_orders import dispatch_order, dispatch_pending, file_url
 
 
@@ -31,9 +34,17 @@ class SupplierOrderTests(TestCase):
             base_url='https://shop.widermatrix.cn', api_key_ciphertext=encrypt_api_key('test-vendor-authorization'))
         self.device = Device.objects.create(connection=self.connection, vendor_device_id='401', name='Device')
         product = SupplierProduct.objects.create(connection=self.connection, goods_id='17', product_id='1', phone_model=model, active=True)
+        media = TemporaryDirectory()
+        self.addCleanup(media.cleanup)
+        self.enterContext(override_settings(MEDIA_ROOT=media.name))
+        overlay = Image.new('RGBA', (20, 40))
+        overlay.paste('white', (3, 4, 9, 12))
+        buffer = BytesIO()
+        overlay.save(buffer, 'PNG', dpi=(300, 300))
+        overlay_path = store_png(buffer.getvalue(), 'overlay')
         self.stock = DeviceProduct.objects.create(device=self.device, product=product, stock=3,
             template_url='https://images.example/a.png', template_imported_url='https://images.example/a.png',
-            template_image='overlay.png', template_mask='mask.png', template_width=20, template_height=40,
+            template_image=overlay_path, template_mask='mask.png', template_width=20, template_height=40,
             observed_at=timezone.now())
         self.order = PrintOrder.objects.create(owner_hash=hashlib.sha256(self.key.encode()).hexdigest(),
             mode='airwallex_live', fulfillment_type='pickup', status='pending', amount='1.00', model_name='Phone', snapshot={
@@ -55,11 +66,45 @@ class SupplierOrderTests(TestCase):
         return SimpleUploadedFile('print.png', output.getvalue(), content_type='image/png')
 
     def prepare(self):
-        self.bind()
+        row = self.bind()
+        field = 'print_image' if row.transport == 'direct_debug' else 'artwork_image'
         response = self.client.post(self.url + 'print-files/',
-            {'print_image': self.image(), 'preview_image': self.image()}, **self.headers)
+            {field: self.image(), 'preview_image': self.image()}, **self.headers)
         self.assertEqual(response.status_code, 200, response.content)
         return SupplierOrder.objects.get(order=self.order)
+
+    def test_admin_print_file_reads_frozen_bytes_after_supplier_url_expires(self):
+        row = self.prepare()
+        url = f'/api/v1/admin/orders/{self.order.pk}/print-file/'
+        self.assertEqual(self.client.get(url, **self.headers).status_code, 403)
+        staff = get_user_model().objects.create_user('print-viewer', is_staff=True)
+        self.client.force_login(staff)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        staff.user_permissions.add(Permission.objects.get(codename='view_printorder'))
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        spec = json.loads(response['X-Print-Spec'])
+        self.assertEqual((spec['width'], spec['height']), (20, 40))
+        self.assertAlmostEqual(spec['dpi'][0], 300, places=2)
+        self.assertIn('no-store', response['Cache-Control'])
+
+        source = BytesIO()
+        Image.new('RGBA', (20, 40), 'blue').save(source, 'PNG', dpi=(200, 100))
+        SupplierOrder.objects.filter(pk=row.pk).update(print_image=source.getvalue(), state='submitted',
+            submitted_at=timezone.now()-timedelta(days=4))
+        response = self.client.get(url)
+        self.assertEqual(response.content, source.getvalue())
+        self.assertEqual(response['Content-Type'], 'image/png')
+        spec = json.loads(response['X-Print-Spec'])
+        self.assertAlmostEqual(spec['size_cm'][0], .254, places=3)
+        self.assertAlmostEqual(spec['size_cm'][1], 1.016, places=3)
+        self.assertAlmostEqual(spec['dpi'][0], 200, places=2)
+        self.assertAlmostEqual(spec['dpi'][1], 100, places=2)
+
+        SupplierOrder.objects.filter(pk=row.pk).update(print_image=b'broken')
+        self.assertEqual(self.client.get(url).status_code, 422)
+        SupplierOrder.objects.filter(pk=row.pk).update(print_image=b'')
+        self.assertEqual(self.client.get(url).status_code, 404)
 
     def pay(self):
         self.order.status, self.order.paid_at = 'paid', timezone.now()
@@ -126,7 +171,7 @@ class SupplierOrderTests(TestCase):
 
     def test_files_validate_dimensions_and_cannot_be_replaced(self):
         self.bind()
-        response = self.client.post(self.url+'print-files/', {'print_image': self.image(21), 'preview_image': self.image()}, **self.headers)
+        response = self.client.post(self.url+'print-files/', {'artwork_image': self.image(21), 'preview_image': self.image()}, **self.headers)
         self.assertEqual(response.status_code, 400)
         row = self.prepare()
         self.assertEqual(row.state, 'prepared')
@@ -134,6 +179,50 @@ class SupplierOrderTests(TestCase):
         Image.new('RGBA', (20, 40), 'blue').save(output, 'PNG')
         response = self.client.post(self.url+'print-files/', {'print_image': SimpleUploadedFile('x.png', output.getvalue()), 'preview_image': self.image()}, **self.headers)
         self.assertEqual(response.status_code, 409)
+
+    def test_supplier_uses_frozen_overlay_density_and_alpha_for_every_model(self):
+        from .supplier_orders import supplier_print_png
+        template = self.order.snapshot['_template']
+        overlay = Image.new('RGBA', (595, 1210))
+        overlay.paste('white', (50, 60, 170, 220))
+        artwork = self.image(595, 1210).read()
+        for dpi, size in [((200, 200), (893, 1815)), ((300, 300), (595, 1210)),
+                          ((400, 400), (446, 908)), ((200, 400), (893, 908))]:
+            with self.subTest(dpi=dpi):
+                source = BytesIO()
+                overlay.save(source, 'PNG', dpi=dpi)
+                path = store_png(source.getvalue(), 'overlay')
+                data = supplier_print_png(artwork, {**template, 'overlay': '/media/' + path,
+                                          'printWidth': 595, 'printHeight': 1210})
+                with Image.open(BytesIO(data)) as result:
+                    self.assertEqual(result.size, size)
+                    self.assertEqual(result.mode, 'RGBA')
+                    self.assertTrue(all(abs(v-300) < 0.01 for v in result.info['dpi']))
+                    self.assertEqual(result.getpixel((size[0]//5, size[1]//10))[3], 0)
+                    self.assertEqual(result.getpixel((size[0]//2, size[1]//2)), (255, 0, 0, 255))
+
+    def test_template_without_density_does_not_prepare_or_dispatch(self):
+        path = store_png(self.image().read(), 'overlay')
+        self.stock.template_image = path
+        self.stock.save()
+        self.order.snapshot['_template'] = stock_template(self.stock)
+        self.order.save()
+        row = self.bind()
+        response = self.client.post(self.url + 'print-files/',
+            {'artwork_image': self.image(), 'preview_image': self.image()}, **self.headers)
+        self.assertEqual(response.status_code, 409, response.content)
+        self.assertIn('DPI', str(response.data))
+        row.refresh_from_db()
+        self.assertEqual(row.state, 'draft')
+        self.assertFalse(row.image_sha256)
+
+    def test_supplier_upload_replay_keeps_frozen_files(self):
+        row = self.prepare()
+        self.assertEqual(self.prepare().image_sha256, row.image_sha256)
+        response = self.client.post(self.url + 'print-files/', {
+            'print_image': SimpleUploadedFile('final.png', bytes(row.print_image)),
+            'preview_image': self.image()}, **self.headers)
+        self.assertEqual(response.status_code, 200)
 
     @patch('management_api.supplier_orders.requests.post')
     def test_unpaid_and_test_orders_never_submit(self, remote):

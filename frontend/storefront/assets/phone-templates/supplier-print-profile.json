@@ -1,0 +1,11 @@
+{
+  "id": "iphone-18-pro-magnetic-v1",
+  "model": "iPhone 18 Pro",
+  "caseMaterial": "magnetic",
+  "width": 2679,
+  "height": 5446,
+  "dpi": 300,
+  "mask": "/assets/phone-templates/iphone-18-pro-magnetic-v1-mask.png",
+  "alphaSha256": "8e12f678a2156dfec35064fff4f87e95f09399cbb4d57e20b9f5b75c656fbab7",
+  "maxBytes": 33554432
+}

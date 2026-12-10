@@ -42,7 +42,7 @@ test('binding freezes the server template before rendering and uploading files',
   calls.push([path,options]);
   if(path.endsWith('/device/'))current={...current,fulfillment:{state:'draft',device_id:'401',shop_id:'146'}};
   if(path.endsWith('/print-files/')){
-   assert.ok(options.body instanceof FormData);assert.equal(options.body.get('print_image').type,'image/png');
+   assert.ok(options.body instanceof FormData);assert.equal(options.body.get('artwork_image').type,'image/png');
    current={...current,fulfillment:{...current.fulfillment,state:'prepared'}};
   }
   return current;
@@ -51,7 +51,7 @@ test('binding freezes the server template before rendering and uploading files',
   fetcher:async()=>({ok:true,json:async()=>({models:[{name:template.model,inventoryItemId:1}],templates:[template]})}),
   render:async(design,model,kind)=>{renders.push(kind);assert.equal(design.phoneTemplateId,template.id);return {blob:new Blob(['png'],{type:'image/png'})};}});
  assert.equal(result.fulfillment.state,'prepared');
- assert.deepEqual(renders,['supplier-print','preview']);
+ assert.deepEqual(renders,['supplier-artwork','preview']);
  assert.equal(calls[0][0],'order-1/device/');
  assert.equal(calls[0][1].body.accept_template,true);
 });

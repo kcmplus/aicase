@@ -117,6 +117,7 @@ async function drawArtwork(design,w,h){
  ctx.save();filter(ctx,design.image||design.art!=='solid'?photoEffect(design):'none');
  const zoom=(design.zoom||100)/100;
  ctx.translate(w/2,h/2);ctx.scale(zoom,zoom);ctx.drawImage(base,-w/2,-h/2);ctx.restore();
+ base.width=1; base.height=1;
  await document.fonts.ready;
  for(const layer of design.layers||[]){
   const width=w*layer.size/100;
@@ -151,7 +152,7 @@ export function crc32(bytes){
 }
 // Canvas normally writes 96 DPI. Replace pHYs, including its CRC, rather than
 // merely renaming the file or relying on CSS/display dimensions.
-export function pngWithDpi(bytes,dpi=300){
+function pngChunksWithDpi(bytes,dpi){
  const signature=[137,80,78,71,13,10,26,10];
  if(!signature.every((v,i)=>bytes[i]===v)||!Number.isFinite(dpi)||dpi<=0)throw Error('Invalid PNG export.');
  const physical=new Uint8Array(21),v=new DataView(physical.buffer),ppm=Math.round(dpi/.0254);
@@ -167,6 +168,10 @@ export function pngWithDpi(bytes,dpi=300){
   offset=end;if(type==='IEND'){ended=true;break;}
  }
  if(!ended)throw Error('Invalid PNG export.');
+ return chunks;
+}
+export function pngWithDpi(bytes,dpi=300){
+ const chunks=pngChunksWithDpi(bytes,dpi);
  const result=new Uint8Array(chunks.reduce((n,c)=>n+c.length,0));let offset=0;
  for(const chunk of chunks){result.set(chunk,offset);offset+=chunk.length;}
  return result;
@@ -175,20 +180,24 @@ export async function exportCase(design,model,kind='print'){
  const template=phoneTemplate(model,design.phoneTemplateId);
  if(!template)throw Error('A print template is not available for this model yet.');
  if(template.previewOnly&&kind==='print')throw Error('This template is available for preview. Print dimensions have not been confirmed.');
- // Supplier contract consumes its native pixel canvas. This does not assert
- // physical DPI or turn a preview template into a calibrated local-print file.
- if(kind==='supplier-print'&&!template.id.startsWith('supplier-'))throw Error('A supplier print template is required.');
- if(!['print','preview','supplier-print'].includes(kind))throw Error('Invalid export type.');
+ const supplierArtwork=kind==='supplier-artwork';
+ if((supplierArtwork||kind==='supplier-print')&&!template.id.startsWith('supplier-'))throw Error('A supplier print template is required.');
+ if(!['print','preview','supplier-print','supplier-artwork'].includes(kind))throw Error('Invalid export type.');
  const frozen=kind==='preview'&&design.phoneColor?frozenPhoneColor(design.phoneColor):null;
  const color=frozen?.resource&&frozen.resource.templateId===template.id&&frozen.resource.width===template.sourceWidth&&frozen.resource.height===template.sourceHeight?frozen:null;
- const {printWidth:w,printHeight:h}=template;
- const [{output,effectiveDpi},mask]=await Promise.all([drawArtwork(design,w,h),loadImage(color?.resource.mask||template.mask)]);
- const ctx=output.getContext('2d');ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0,w,h);ctx.globalCompositeOperation='source-over';
+ const {printWidth:w,printHeight:h,dpi}=template;
+ const {output,effectiveDpi}=await drawArtwork(design,w,h);
+ const ctx=output.getContext('2d');
+ if(!supplierArtwork){
+  const mask=await loadImage(color?.resource.mask||template.mask);
+  ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0,w,h);ctx.globalCompositeOperation='source-over';
+ }
  if(kind==='preview'){
   ctx.drawImage(await loadImage(color?.resource.overlay||template.previewOverlay),0,0,w,h);
   ctx.globalCompositeOperation='destination-over';ctx.fillStyle='white';ctx.fillRect(0,0,w,h);ctx.globalCompositeOperation='source-over';
  }
  const raw=await new Promise((resolve,reject)=>output.toBlob(b=>b?resolve(b):reject(Error('Image export failed. Try again.')),'image/png'));
- const blob=template.dpi?new Blob([pngWithDpi(new Uint8Array(await raw.arrayBuffer()),template.dpi)],{type:'image/png'}):raw;
- return {blob,filename:`${template.id}-${kind}${template.dpi?'-'+template.dpi+'dpi':''}.png`,template,effectiveDpi};
+ if(supplierArtwork){output.width=1;output.height=1;}
+ const blob=dpi?new Blob(pngChunksWithDpi(new Uint8Array(await raw.arrayBuffer()),dpi),{type:'image/png'}):raw;
+ return {blob,filename:`${template.id}-${kind}${dpi?'-'+dpi+'dpi':''}.png`,template,effectiveDpi};
 }
