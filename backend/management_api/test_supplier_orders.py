@@ -7,6 +7,7 @@ from unittest.mock import patch, Mock
 import requests
 from PIL import Image
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.core import signing
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -60,6 +61,38 @@ class SupplierOrderTests(TestCase):
             {'print_image': self.image(), 'preview_image': self.image()}, **self.headers)
         self.assertEqual(response.status_code, 200, response.content)
         return SupplierOrder.objects.get(order=self.order)
+
+    def test_admin_print_file_reads_frozen_bytes_after_supplier_url_expires(self):
+        row = self.prepare()
+        url = f'/api/v1/admin/orders/{self.order.pk}/print-file/'
+        self.assertEqual(self.client.get(url, **self.headers).status_code, 403)
+        staff = get_user_model().objects.create_user('print-viewer', is_staff=True)
+        self.client.force_login(staff)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        staff.user_permissions.add(Permission.objects.get(codename='view_printorder'))
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response['X-Print-Spec']), {
+            'width': 20, 'height': 40, 'dpi': None, 'size_cm': None})
+        self.assertIn('no-store', response['Cache-Control'])
+
+        source = BytesIO()
+        Image.new('RGBA', (20, 40), 'blue').save(source, 'PNG', dpi=(200, 100))
+        SupplierOrder.objects.filter(pk=row.pk).update(print_image=source.getvalue(), state='submitted',
+            submitted_at=timezone.now()-timedelta(days=4))
+        response = self.client.get(url)
+        self.assertEqual(response.content, source.getvalue())
+        self.assertEqual(response['Content-Type'], 'image/png')
+        spec = json.loads(response['X-Print-Spec'])
+        self.assertAlmostEqual(spec['size_cm'][0], .254, places=3)
+        self.assertAlmostEqual(spec['size_cm'][1], 1.016, places=3)
+        self.assertAlmostEqual(spec['dpi'][0], 200, places=2)
+        self.assertAlmostEqual(spec['dpi'][1], 100, places=2)
+
+        SupplierOrder.objects.filter(pk=row.pk).update(print_image=b'broken')
+        self.assertEqual(self.client.get(url).status_code, 422)
+        SupplierOrder.objects.filter(pk=row.pk).update(print_image=b'')
+        self.assertEqual(self.client.get(url).status_code, 404)
 
     def pay(self):
         self.order.status, self.order.paid_at = 'paid', timezone.now()
