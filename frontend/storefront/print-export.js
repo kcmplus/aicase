@@ -1,3 +1,4 @@
+import supplierProfile from './assets/phone-templates/supplier-print-profile.json' with {type:'json'};
 import {phoneTemplate} from './phone-templates.js';
 import {caseFrameUrl} from './case-frames.js';
 import {frozenPhoneColor} from './phone-colors.js';
@@ -117,6 +118,7 @@ async function drawArtwork(design,w,h){
  ctx.save();filter(ctx,design.image||design.art!=='solid'?photoEffect(design):'none');
  const zoom=(design.zoom||100)/100;
  ctx.translate(w/2,h/2);ctx.scale(zoom,zoom);ctx.drawImage(base,-w/2,-h/2);ctx.restore();
+ base.width=1; base.height=1;
  await document.fonts.ready;
  for(const layer of design.layers||[]){
   const width=w*layer.size/100;
@@ -171,24 +173,27 @@ export function pngWithDpi(bytes,dpi=300){
  for(const chunk of chunks){result.set(chunk,offset);offset+=chunk.length;}
  return result;
 }
-export async function exportCase(design,model,kind='print'){
+export async function exportCase(design,model,kind='print',profileId=null){
  const template=phoneTemplate(model,design.phoneTemplateId);
  if(!template)throw Error('A print template is not available for this model yet.');
  if(template.previewOnly&&kind==='print')throw Error('This template is available for preview. Print dimensions have not been confirmed.');
- // Supplier contract consumes its native pixel canvas. This does not assert
- // physical DPI or turn a preview template into a calibrated local-print file.
+ // The server selects an explicit supplier print profile for supported case styles.
  if(kind==='supplier-print'&&!template.id.startsWith('supplier-'))throw Error('A supplier print template is required.');
  if(!['print','preview','supplier-print'].includes(kind))throw Error('Invalid export type.');
  const frozen=kind==='preview'&&design.phoneColor?frozenPhoneColor(design.phoneColor):null;
  const color=frozen?.resource&&frozen.resource.templateId===template.id&&frozen.resource.width===template.sourceWidth&&frozen.resource.height===template.sourceHeight?frozen:null;
- const {printWidth:w,printHeight:h}=template;
- const [{output,effectiveDpi},mask]=await Promise.all([drawArtwork(design,w,h),loadImage(color?.resource.mask||template.mask)]);
+ if(profileId&&(kind!=='supplier-print'||profileId!==supplierProfile.id||model!==supplierProfile.model))throw Error('Unknown supplier print profile.');
+ const profile=profileId?supplierProfile:null;
+ const w=profile?.width??template.printWidth,h=profile?.height??template.printHeight;
+ const dpi=profile?.dpi??template.dpi;
+ const [{output,effectiveDpi},mask]=await Promise.all([drawArtwork(design,w,h),loadImage(profile?.mask||color?.resource.mask||template.mask)]);
+ if(profile&&(mask.naturalWidth!==w||mask.naturalHeight!==h))throw Error('Invalid supplier print mask.');
  const ctx=output.getContext('2d');ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0,w,h);ctx.globalCompositeOperation='source-over';
  if(kind==='preview'){
   ctx.drawImage(await loadImage(color?.resource.overlay||template.previewOverlay),0,0,w,h);
   ctx.globalCompositeOperation='destination-over';ctx.fillStyle='white';ctx.fillRect(0,0,w,h);ctx.globalCompositeOperation='source-over';
  }
  const raw=await new Promise((resolve,reject)=>output.toBlob(b=>b?resolve(b):reject(Error('Image export failed. Try again.')),'image/png'));
- const blob=template.dpi?new Blob([pngWithDpi(new Uint8Array(await raw.arrayBuffer()),template.dpi)],{type:'image/png'}):raw;
- return {blob,filename:`${template.id}-${kind}${template.dpi?'-'+template.dpi+'dpi':''}.png`,template,effectiveDpi};
+ const blob=dpi?new Blob([pngWithDpi(new Uint8Array(await raw.arrayBuffer()),dpi)],{type:'image/png'}):raw;
+ return {blob,filename:`${template.id}-${kind}${dpi?'-'+dpi+'dpi':''}.png`,template,effectiveDpi};
 }

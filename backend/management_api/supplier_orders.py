@@ -30,6 +30,7 @@ from rest_framework.response import Response
 
 from .customer_auth import customer_for
 from .device_provider import DeviceProvider
+from .phone_templates import supplier_print_profile
 from .models import PrintOrder, SupplierOrder, PrintRefund, AuditLog
 from .orders import StoreOrders, StrictSerializer, Conflict, owner
 from .store_catalog import available_stocks, stock_template
@@ -82,7 +83,8 @@ def public_state(order):
     from .direct_terminal import enabled_for
     direct = row.transport == 'direct_debug'
     release_available = enabled_for(row.device_id) if direct else cloud_release_available()
-    return {'state': row.state, 'device_id': identity['device_id'],
+    profile = supplier_print_profile(order, row) if row.state == 'draft' else None
+    return {'print_profile': profile['id'] if profile else None, 'state': row.state, 'device_id': identity['device_id'],
             'simulated': direct,
             'can_retry_dispatch': can_retry_dispatch(row, order), 'submitted_at': row.submitted_at,
             'shop_id': identity['shop_id'], 'device_name': identity['name'],
@@ -171,18 +173,29 @@ class OrderTarget(StoreOrders):
         return Response(public_state(order))
 
 
-def png(upload, dimensions):
-    if not upload or upload.size > 4_000_000:
-        raise serializers.ValidationError('Upload a PNG file up to 4 MB.')
-    content = upload.read(4_000_001)
+def png(upload, dimensions, profile=None):
+    limit = profile['maxBytes'] if profile else 4_000_000
+    if not upload or upload.size > limit:
+        raise serializers.ValidationError(f'Upload a PNG file up to {limit:,} bytes.')
+    content = upload.read(limit + 1)
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('error', Image.DecompressionBombWarning)
             with Image.open(BytesIO(content)) as image:
                 if image.format != 'PNG' or image.size != dimensions or image.width * image.height > 16_000_000:
                     raise ValueError()
+                if profile:
+                    density = image.info.get('dpi')
+                    if (image.mode != 'RGBA' or getattr(image, 'n_frames', 1) != 1 or not isinstance(density, tuple)
+                            or any(abs(axis - profile['dpi']) > 0.01 for axis in density)):
+                        raise serializers.ValidationError('The supplier print file must be a transparent 300 DPI PNG.')
                 image.verify()
-    except (OSError, ValueError, Image.DecompressionBombWarning, Image.DecompressionBombError):
+            if profile:
+                with Image.open(BytesIO(content)) as image:
+                    alpha = image.getchannel('A')
+                    if hashlib.sha256(alpha.tobytes()).hexdigest() != profile['alphaSha256']:
+                        raise serializers.ValidationError('The print file must match the supplier corner and camera mask.')
+    except (OSError, SyntaxError, ValueError, Image.DecompressionBombWarning, Image.DecompressionBombError):
         raise serializers.ValidationError('The PNG must match the order’s print template dimensions.') from None
     return content
 
@@ -204,10 +217,19 @@ class OrderFiles(StoreOrders):
             raise Conflict('The order has no supplier print template.')
         if set(request.data) != {'print_image', 'preview_image'}:
             raise serializers.ValidationError('Upload both print_image and preview_image PNG files.')
-        final, preview = png(request.FILES.get('print_image'), dimensions), png(request.FILES.get('preview_image'), dimensions)
+        final_upload = request.FILES.get('print_image')
+        preview_upload = request.FILES.get('preview_image')
+        if row.image_sha256:
+            # A repeat upload may be from a client that prepared the files before a profile update.
+            for upload, frozen in ((final_upload, row.print_image), (preview_upload, row.preview_image)):
+                if not upload or upload.size != len(frozen) or upload.read(len(frozen) + 1) != bytes(frozen):
+                    raise Conflict('Print files are immutable. Create a new order for a different image.')
+            return Response(public_state(order))
+        profile = supplier_print_profile(order, row)
+        print_dimensions = (profile['width'], profile['height']) if profile else dimensions
+        final = png(final_upload, print_dimensions, profile)
+        preview = png(preview_upload, dimensions)
         checksum = hashlib.sha256(final + preview).hexdigest()
-        if row.image_sha256 and row.image_sha256 != checksum:
-            raise Conflict('Print files are immutable. Create a new order for a different image.')
         row.print_image, row.preview_image, row.image_sha256, row.state = final, preview, checksum, 'prepared'
         row.save()
         return Response(public_state(order))
