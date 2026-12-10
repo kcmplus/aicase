@@ -25,7 +25,7 @@
 | 接口 | 参数与作用 |
 | --- | --- |
 | `POST /api/v1/store/orders/{reference}/device/` | 仅 pickup 订单。 JSON：`device_id`、`shop_id` 字符串，`inventory_item_id` 整数。必须与机型和有效库存匹配。`accept_template:true` 表示客户已确认设备机型预览，允许首次绑定时冻结该设备模板；后续必须按服务端模板渲染。重复绑定同一设备返回原记录。 |
-| `POST /api/v1/store/orders/{reference}/print-files/` | multipart：`print_image`、`preview_image`。两张 PNG 均须匹配订单模板画布尺寸，各最多 4 MB。重复上传相同文件允许，禁止替换已交付文件。 |
+| `POST /api/v1/store/orders/{reference}/print-files/` | multipart 上传模板原始画布上的设计稿 `artwork_image`（最大 32 MiB）及效果预览 `preview_image`（最大 4,000,000 字节）。服务端生成推单打印图。重复上传相同文件允许，禁止替换已交付文件。 |
 | `GET /api/v1/store/orders/{reference}/` | 返回 `fulfillment_type`，并含 `fulfillment`：状态、设备、提示、历史确认、能否放行及 `release_available`。能否确认由真实付款、商家／设备归属、退款、取消状态及服务端开关共同决定；云端原始状态和最近核实时间独立保存。无设备绑定时为 null。 |
 | `POST /api/v1/store/orders/{reference}/confirm-print/` | JSON：`{"confirm":true}`。先校验现场自取、归属、付款、退款与推单状态；开关关闭时返回 503；开启后以服务端订单号／金额进行单次自营支付登记，重复或超时不重放。客户端不可传 `pay_money`、`trade_no` 或 `pay_type`。 |
 | `POST /api/v1/store/orders/{reference}/fulfillment/` | JSON：`{"fulfillment_type":"pickup","confirmed":true}`。仅将未绑定供应商订单、未进入设备流程、无有效退款的 pending／paid 历史未分类订单明确确认为自取；同值重复返回原记录。已推单等历史订单须人工核实。 |
@@ -38,9 +38,11 @@
 
 后台订单详情的「推单打印原图」使用订单留存的 `SupplierOrder.print_image`，通过具有订单查看权限的后台会话读取。预览和下载使用同一份原始 PNG，历史订单也不依赖供应商链接的有效期。待推送、已推送供应商、结果待核实等状态沿用推单记录。文件像素和横纵 DPI 从 PNG 读取，按各自方向换算厘米。没有有效物理分辨率时显示尺寸未知。设备实际采用的缩放、底片规格和校准结果需要单独核对。
 
-### iPhone 18 Pro 磁吸款推单文件
+### 供应商底图与推单分辨率
 
-供应商链路中，此款订单准备新文件时使用 `iphone-18-pro-magnetic-v1`。打印画布为 2679 × 5446 px 的单帧 RGBA PNG，横纵均为 300 DPI。版本化遮罩仅保存供应商正常单的透明通道，包含四角和镜头孔。服务端按订单机型及款式核对尺寸、PNG 分辨率和完整透明通道，打印图最大 32 MiB。预览图使用绑定底图的像素尺寸，上限 4,000,000 字节。已准备的订单继续使用原文件。
+手机按订单保存的原图、裁切、滤镜和图层渲染设计稿。服务端读取订单冻结的供应商原始 PNG，使用底图透明通道的反相作为打印遮罩，在原始画布上合成，再按每轴「底图像素 × 300 ÷ 底图实际 DPI」取整并重采样，保存横纵 300 DPI 的单帧 RGBA PNG。预览图保留原画布。底图缺少有效物理分辨率时返回错误，订单保留在待准备状态。
+
+设备 791 的已核图样例使用 595 × 1210 px、200 DPI 的磁吸款底图，输出 893 × 1815 px。400 DPI 底图对应 0.75 倍，300 DPI 底图保留原尺寸。新文件按每张底图计算，包括此前使用固定画布的 iPhone 18 Pro 磁吸款。已准备的历史订单和手动重推沿用冻结文件。单张成图上限为 16,000,000 像素和 32 MiB。
 
 发布时同步该环境 `nginx.locations.conf` 中的 `print-files` 路由到生效的 Nginx include，检查配置并重载。该路由的 multipart 请求上限为 40 MiB。应用发布包与 Nginx include 分开安装。设备 791 的导入尺寸、孔位和四角仍待线下对位确认。
 

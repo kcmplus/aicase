@@ -4,15 +4,6 @@ from pathlib import Path
 
 ASSET_ROOT = Path(__file__).resolve().parents[2] / 'frontend/storefront'
 PHONE_TEMPLATES = json.loads((ASSET_ROOT / 'assets/phone-templates/templates.json').read_text())
-SUPPLIER_PRINT_PROFILE = json.loads((ASSET_ROOT / 'assets/phone-templates/supplier-print-profile.json').read_text())
-
-
-def supplier_print_profile(order, dispatch):
-    profile = SUPPLIER_PRINT_PROFILE
-    if (dispatch.transport == 'supplier' and order.model_name == profile['model']
-            and order.case_material == profile['caseMaterial']):
-        return profile
-    return None
 
 
 def bundled_template(model, template_id=None):
