@@ -1,4 +1,5 @@
 import {homeAI,handleHomeControl} from './v35-home.js';
+import {PRINT_PRICE} from './simple-pricing.js';
 // V35 presentation only. Identity, inventory, uploads and orders stay in their services.
 const text=(lang,en,zh)=>lang==='zh-CN'?zh:en;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -8,7 +9,7 @@ const safeAvatar=src=>{
  return /^(?:\.\/|\/(?!\/)|data:image\/)/.test(value)?value:defaultAvatar;
 };
 const supportEmail='13342827869@163.com';
-const mark='<span>POPOM<span class="v35-logo-o">O</span></span><sup>®</sup>';
+const mark='<img class="v35-logo-img" src="./assets/v35/popomo-logo.png" alt="POPOMO" width="1024" height="195" decoding="async">';
 const symbols={user:'<circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',upload:'<path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',spark:'<path d="m12 3 2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3z"/>'};
 const svg=name=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${symbols[name]}</svg>`;
 export function shellHeader({lang='en-US',authenticated=false,language='',route='home',displayName='',avatar=''}={}){
@@ -19,11 +20,13 @@ export function shellHeader({lang='en-US',authenticated=false,language='',route=
  const label=esc(trimmedName||say('Account','我的账号'));
  const accountAvatar=esc(safeAvatar(avatar));
  const accountContent=authenticated
-  ?`<img class="v35-account-avatar" src="${accountAvatar}" alt="" width="26" height="26"><span class="v35-account-name" translate="no">${label}</span>`
+  ?`<img class="v35-account-avatar" src="${accountAvatar}" alt="" width="26" height="26"><span class="v35-account-name" translate="no">${label}</span><svg class="v35-account-caret" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></svg>`
   :`<span>${say('Sign in','登录')}</span>`;
- const accountTrigger=`<a class="v35-account${authenticated?' is-auth':''}" href="#account"${route==='account'?' aria-current="page"':''} aria-label="${say(authenticated?'My account':'Sign in',authenticated?'我的账户':'登录')}">${accountContent}</a>`;
+ const accountTrigger=authenticated
+  ?`<button type="button" class="v35-account is-auth" data-shell-account aria-haspopup="menu" aria-expanded="false" aria-controls="v35-account-dropdown"${route==='account'?' aria-current="page"':''} aria-label="${say('Account menu','账号菜单')}">${accountContent}</button>`
+  :`<a class="v35-account" href="#account"${route==='account'?' aria-current="page"':''} aria-label="${say('Sign in','登录')}">${accountContent}</a>`;
  const accountSlot=authenticated
-  ?`<div class="v35-account-menu">${accountTrigger}<div class="v35-account-dropdown" role="menu" aria-label="${say('Account menu','账号菜单')}"><a role="menuitem" href="#account"${route==='account'?' aria-current="page"':''}>${say('My account','个人中心')}</a><a role="menuitem" href="#my-designs"${route==='my-designs'?' aria-current="page"':''}>${say('My designs','我的设计')}</a><a role="menuitem" href="#orders"${route==='orders'?' aria-current="page"':''}>${say('My orders','我的订单')}</a><hr><button type="button" role="menuitem" class="v35-account-dropdown-signout" data-customer-action="logout">${say('Sign out','退出登录')}</button></div></div>`
+  ?`<div class="v35-account-menu">${accountTrigger}<div id="v35-account-dropdown" class="v35-account-dropdown" role="menu" aria-label="${say('Account menu','账号菜单')}"><a role="menuitem" href="#account"${route==='account'?' aria-current="page"':''}>${say('My account','个人中心')}</a><a role="menuitem" href="#my-designs"${route==='my-designs'?' aria-current="page"':''}>${say('My designs','我的设计')}</a><a role="menuitem" href="#orders"${route==='orders'?' aria-current="page"':''}>${say('My orders','我的订单')}</a><hr><button type="button" role="menuitem" class="v35-account-dropdown-signout" data-customer-action="logout">${say('Sign out','退出登录')}</button></div></div>`
   :accountTrigger;
  return `<div class="v35-topbar"><span>${say('Your moments. Made yours.','把每个瞬间，做成你的专属。')}</span><div>${link('#orders','My orders','我的订单')}${link('#my-designs','My designs','我的设计')}${language}</div></div><header class="v35-header"><a class="v35-wordmark" href="#home" aria-label="${say('POPOMO home','POPOMO 首页')}">${mark}</a><nav class="v35-desktop-nav" aria-label="${say('Main navigation','主导航')}">${links()}</nav>${accountSlot}<button class="v35-menu-button" type="button" data-shell-menu aria-controls="v35-menu" aria-expanded="false" aria-label="${say('Open menu','打开菜单')}">${svg('menu')}</button><button class="v35-contact" type="button" data-shell-info="contact">${say('Contact us','联系我们')} ↗</button></header><dialog id="v35-menu" class="v35-menu" aria-labelledby="v35-menu-title"><div class="v35-dialog-head"><h2 id="v35-menu-title" class="v35-wordmark">${mark}</h2><button type="button" data-shell-close aria-label="${say('Close menu','关闭菜单')}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><nav aria-label="${say('Mobile navigation','手机导航')}">${links()}</nav><div class="v35-menu-bottom"><div class="v35-menu-language"><span>${say('Language','语言')}</span><div class="v35-language-options" role="group" aria-label="${say('Language','语言')}"><button type="button" data-shell-language="zh-CN" aria-pressed="${lang==='zh-CN'}">中文</button><button type="button" data-shell-language="en-US" aria-pressed="${lang==='en-US'}">English</button></div></div><p>${say('A little more you.','多一点你的风格。')}</p></div></dialog>`;
 }
@@ -43,8 +46,9 @@ export function homePresentation({lang='en-US',busy=false,gallery='',station=''}
   ['./assets/plan-f/case-pastel-clouds.png','Pastel Clouds sunset case','粉紫晚霞云朵壳','is-mid-right','#choose'],
   ['./assets/plan-f/case-monogram-cream.png','Monogram Cream classic case','奶油缎带字母壳','is-far-right','#choose']
  ];
- const fanHtml=fanCases.map(([src,en,zh,pos,href])=>`<a class="v35-v4-fan-item ${pos}" href="${href}" aria-label="${say(en,zh)}"><div class="v35-v4-clearcase"><div class="v35-v4-case-art"><img src="${src}" alt="${say(en,zh)}" ${pos==='is-center'?'fetchpriority="high"':''} loading="eager" decoding="async" width="190" height="350"><span class="v35-v4-case-gloss" aria-hidden="true"></span><span class="v35-v4-cam-guard" aria-hidden="true"><span class="v35-v4-cam-plate"><i></i><i></i><i></i><b></b><em></em></span></span></div></div></a>`).join('');
- return `<div class="v35-home" data-home-variant="plan-f"><section class="v35-hero v35-hero-v4" aria-labelledby="v35-hero-title"><div class="v35-wrap"><div class="v35-v4-head"><p class="v35-v4-kicker"><span aria-hidden="true">✦</span> ${say('YOUR IMAGINATION. YOUR CASE.','你的想象，你的专属手机壳。')}</p><h1 id="v35-hero-title">${say('A little imagination.<br>A case like <em>no other.</em>','一点点想象，<br>做出<em>独一无二</em>的壳。')}</h1><p class="v35-intro">${say('Turn your favorite photos, pets, and everyday moments into a glossy custom phone case.','把喜欢的照片、萌宠写真和日常瞬间，做成清透亮面的专属手机壳。')}</p><div class="v35-entries v35-v4-actions" role="group" aria-label="${say('Choose your creative starting point','选择你的创作方式')}"><a class="v35-entry v35-primary" data-action="home-ai" href="#choose?source=photo&studio=1">${svg('spark')}<span>${say('AI design studio','AI 创作设计')}</span></a><button class="v35-entry v35-secondary" type="button" data-action="home-photo" ${busyAttrs}><span>${busy?say('Reading your photo…','正在读取照片…'):say('Upload photo DIY','上传照片 DIY')}</span></button><a class="v35-entry v35-tertiary" href="#home-collection" data-home-collection><span>${say('Curated designs','精选作品')}</span></a></div><p class="v35-v4-deal">${say('Launch Deal $12.90 · Matching HD wallpaper included','首发特惠 $12.90 · 附赠同款锁屏壁纸')}</p></div><div class="v35-v4-fan-stage" aria-label="${say('Custom phone case showcase','专属手机壳展示')}"><div class="v35-v4-fan">${fanHtml}</div></div></div><div class="v35-v4-horizon" aria-hidden="true"></div></section>${station}<section class="v35-studio v35-wrap"><div><p class="v35-kicker">${say('A LITTLE MORE YOU.','多一点你的风格')}</p><h2>${say('Your life. Your<br><em>inspiration.</em>','你的生活，<br>就是<em>灵感库。</em>')}</h2></div><div class="v35-studio-body"><p class="v35-small">${say('Designed for your everyday carry. Upload a favorite memory, style it effortlessly, and preview your custom case live in seconds.','为每天随身携带而设计。上传喜欢的一瞬，自由搭配风格，几秒即可实时预览专属手机壳。')}</p><a class="v35-tutorial" href="#how-it-works"><span class="v35-tutorial-image" aria-hidden="true"><span class="v35-tutorial-mini-case"><img src="./assets/plan-f/case-satin-bow.png" alt="" loading="lazy" width="60" height="110"><span class="v35-tutorial-mini-cam"></span></span></span><span>${say('Watch how it works','看看如何创作')} ↗</span></a></div></section>${gallery}${homeAI(lang)}<section class="v35-faq"><div class="v35-wrap"><div><p class="v35-kicker">${say('A FEW THINGS TO KNOW','创作前的小贴士')}</p><h2>${say('A few things before<br>you start.','开始前，<br>你可能想知道。')}</h2></div><div>${[['What kind of photo works best?','用什么照片，效果会更好？','Use a clear original and leave space around your subject. Check the camera cutout when previewing.','建议使用清晰原图，主体周围留有空间，预览时检查镜头开孔是否遮挡。'],['Can I preview before deciding?','可以先看效果，再决定吗？','Yes. Upload a photo and adjust the composition before continuing to your order.','可以。先上传照片调整构图，确认效果后再继续下单。'],['Is my phone model supported?','我的手机型号支持定制吗？','Before scanning, you can design any published model. Scan a station to check its stock and templates. Choose the exact model in your phone settings.','未扫码可设计全部已发布机型；扫码后按该设备的库存和模板筛选。请按手机设置中的准确型号选择。']].map(([en,zh,answer,zhAnswer])=>`<details><summary>${say(en,zh)}</summary><p>${say(answer,zhAnswer)}</p></details>`).join('')}</div></div></section></div>`;
+ const fanHtml=fanCases.map(([src,en,zh,pos,href],i)=>`<a class="v35-v4-fan-item v35-fan-case ${pos}" style="--fan-index:${i}" data-fan-slot="${i}" href="${href}" draggable="false" aria-label="${say(en,zh)}"><div class="v35-v4-clearcase phone-case"><div class="v35-v4-case-art case-art"><img src="${src}" alt="${say(en,zh)}" ${pos==='is-center'?'fetchpriority="high" ':''}loading="eager" decoding="sync" draggable="false" width="190" height="350"></div><div class="camera" aria-hidden="true"><i></i><i></i><i></i><b></b></div><span class="case-edge" aria-hidden="true"></span></div></a>`).join('');
+ const fanControls=`<button type="button" class="v35-v4-fan-arrow is-prev" data-shell-fan="-1" aria-label="${say('Previous case','上一款')}">‹</button><button type="button" class="v35-v4-fan-arrow is-next" data-shell-fan="1" aria-label="${say('Next case','下一款')}">›</button>`;
+ return `<div class="v35-home" data-home-variant="plan-f"><section class="v35-hero v35-hero-v4" aria-labelledby="v35-hero-title"><div class="v35-wrap"><div class="v35-v4-head"><p class="v35-v4-kicker"><span aria-hidden="true">✦</span> ${say('YOUR IMAGINATION. YOUR CASE.','你的想象，你的专属手机壳。')}</p><h1 id="v35-hero-title">${say('A little imagination.<br>A case like <em>no other.</em>','一点点想象，<br>做出<em>独一无二</em>的壳。')}</h1><p class="v35-intro">${say('Turn your favorite photos, pets, and everyday moments into a glossy custom phone case.','把喜欢的照片、萌宠写真和日常瞬间，做成清透亮面的专属手机壳。')}</p><div class="v35-entries v35-v4-actions" role="group" aria-label="${say('Choose your creative starting point','选择你的创作方式')}"><a class="v35-entry v35-primary" data-action="home-ai" href="#choose?source=photo&studio=1">${svg('spark')}<span>${say('AI design studio','AI 创作设计')}</span></a><button class="v35-entry v35-secondary" type="button" data-action="home-photo" ${busyAttrs}><span>${busy?say('Reading your photo…','正在读取照片…'):say('Upload photo DIY','上传照片 DIY')}</span></button><a class="v35-entry v35-tertiary" href="#home-collection" data-home-collection><span>${say('Curated designs','精选作品')}</span></a></div></div><div class="v35-v4-fan-stage" aria-label="${say('Custom phone case showcase','专属手机壳展示')}">${fanControls}<div class="v35-v4-fan v35-fan" data-step="0">${fanHtml}</div></div></div><div class="v35-v4-horizon" aria-hidden="true"></div></section>${station}<section class="v35-studio v35-wrap"><div><p class="v35-kicker">${say('A LITTLE MORE YOU.','多一点你的风格')}</p><h2>${say('Your life. Your<br><em>inspiration.</em>','你的生活，<br>就是<em>灵感库。</em>')}</h2></div><div class="v35-studio-body"><p class="v35-small">${say('Designed for your everyday carry. Upload a favorite memory, style it effortlessly, and preview your custom case live in seconds.','为每天随身携带而设计。上传喜欢的一瞬，自由搭配风格，几秒即可实时预览专属手机壳。')}</p><a class="v35-tutorial" href="#how-it-works"><span class="v35-tutorial-image" aria-hidden="true"><span class="v35-tutorial-mini-case phone-case"><span class="case-art"><img src="./assets/plan-f/case-satin-bow.png" alt="" loading="lazy" width="60" height="110"></span><span class="camera"><i></i><i></i><i></i><b></b></span><span class="case-edge"></span></span></span><span>${say('Watch how it works','看看如何创作')} ↗</span></a></div></section>${gallery}${homeAI(lang)}<section class="v35-faq"><div class="v35-wrap"><div><p class="v35-kicker">${say('A FEW THINGS TO KNOW','创作前的小贴士')}</p><h2>${say('A few things before<br>you start.','开始前，<br>你可能想知道。')}</h2></div><div>${[['What kind of photo works best?','用什么照片，效果会更好？','Use a clear original and leave space around your subject. Check the camera cutout when previewing.','建议使用清晰原图，主体周围留有空间，预览时检查镜头开孔是否遮挡。'],['Can I preview before deciding?','可以先看效果，再决定吗？','Yes. Upload a photo and adjust the composition before continuing to your order.','可以。先上传照片调整构图，确认效果后再继续下单。'],['Is my phone model supported?','我的手机型号支持定制吗？','Before scanning, you can design any published model. Scan a station to check its stock and templates. Choose the exact model in your phone settings.','未扫码可设计全部已发布机型；扫码后按该设备的库存和模板筛选。请按手机设置中的准确型号选择。']].map(([en,zh,answer,zhAnswer])=>`<details><summary>${say(en,zh)}</summary><p>${say(answer,zhAnswer)}</p></details>`).join('')}</div></div></section></div>`;
 }
 export function shellInfo(kind,lang='en-US'){
  const say=(en,zh)=>text(lang,en,zh);
@@ -139,31 +143,70 @@ export function mountShell(root,{lang='en-US',onLanguage=()=>{}}={}){
   languagePicker.addEventListener('focusout',leaveLanguage);
   languagePicker.addEventListener('keydown',languageKey);
  }
+ const accountMenu=root.querySelector('.v35-account-menu');
+ const accountButton=root.querySelector('[data-shell-account]');
+ const showAccount=open=>{
+  if(!accountMenu||!accountButton)return;
+  accountMenu.classList.toggle('is-open',open);
+  accountButton.setAttribute('aria-expanded',String(open));
+ };
+ const leaveAccount=event=>{
+  if(!accountMenu?.classList.contains('is-open'))return;
+  const next=event.type==='focusout'?event.relatedTarget:event.target;
+  if(!accountMenu.contains(next))showAccount(false);
+ };
+ const accountKey=event=>{
+  if(event.key==='Escape'&&accountMenu?.classList.contains('is-open')){
+   event.preventDefault();showAccount(false);accountButton?.focus({preventScroll:true});
+  }
+ };
+ if(accountMenu&&accountButton){
+  if(typeof document.addEventListener==='function')document.addEventListener('click',leaveAccount);
+  accountMenu.addEventListener('keydown',accountKey);
+ }
  let focusTarget=opener;
  const fan=root.querySelector('.v35-fan');
  const rotateFan=direction=>{
+  if(!fan)return;
   const items=[...fan.querySelectorAll('.v35-fan-case')];
+  if(!items.length)return;
   const step=((Number(fan.dataset.step)||0)+direction+items.length)%items.length;fan.dataset.step=step;
-  for(let i=0;i<items.length;i++)items[i].style.setProperty('--fan-index',(i-step+items.length)%items.length);
+  for(let i=0;i<items.length;i++){
+   const slot=(i-step+items.length)%items.length;
+   items[i].style.setProperty('--fan-index',slot);
+   items[i].dataset.fanSlot=String(slot);
+  }
  };
  let start=null,suppressClick=false;
  const down=e=>{if(e.button!==0||e.target.closest('button'))return;start={x:e.clientX,y:e.clientY};suppressClick=false;};
- const up=e=>{if(!start)return;const x=e.clientX-start.x,y=e.clientY-start.y;start=null;if(Math.abs(x)>35&&Math.abs(x)>Math.abs(y)){rotateFan(x<0?1:-1);suppressClick=true;}};
+ const up=e=>{if(!start)return;const x=e.clientX-start.x,y=e.clientY-start.y;start=null;if(Math.abs(x)>32&&Math.abs(x)>Math.abs(y)){rotateFan(x<0?1:-1);suppressClick=true;}};
  const cancel=()=>{start=null;};
- const click=e=>{if(suppressClick){suppressClick=false;e.preventDefault();e.stopImmediatePropagation();}};
+ const click=e=>{
+  if(suppressClick){suppressClick=false;e.preventDefault();e.stopImmediatePropagation();return;}
+  if(fan?.dataset.fanClickFocus==='1'){
+   const card=e.target.closest('.v35-fan-case');
+   if(!card)return;
+   const items=fan.querySelectorAll('.v35-fan-case');
+   const slot=Number(card.dataset.fanSlot);
+   const center=Math.floor(items.length/2);
+   if(Number.isFinite(slot)&&slot!==center){e.preventDefault();rotateFan(slot-center);}
+  }
+ };
  const drag=e=>e.preventDefault();
- if(fan?.querySelectorAll){fan.addEventListener('pointerdown',down);fan.addEventListener('pointerup',up);fan.addEventListener('pointercancel',cancel);fan.addEventListener('click',click,true);fan.addEventListener('dragstart',drag);}
+ if(fan?.querySelectorAll){fan.addEventListener('pointerdown',down);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',cancel);fan.addEventListener('click',click,true);fan.addEventListener('dragstart',drag);}
 
  const closeMenu=()=>{if(menu.open)menu.close();};
  const reset=()=>{opener.setAttribute('aria-expanded','false');document.body.classList.remove('v35-menu-open');};
  menu.addEventListener('close',()=>{reset();if(focusTarget?.isConnected)focusTarget.focus({preventScroll:true});});
  root.addEventListener('click',handle);
  function handle(event){
-  const el=event.target.closest('#language,[data-shell-menu],[data-shell-close],[data-shell-info],[data-shell-language],[data-shell-fan],[data-home-filter],[data-home-look],[data-home-collection],#v35-menu a');if(!el)return;
+  const el=event.target.closest('#language,[data-shell-account],.v35-account-dropdown a,.v35-account-dropdown button,[data-shell-menu],[data-shell-close],[data-shell-info],[data-shell-language],[data-shell-fan],[data-home-filter],[data-home-look],[data-home-collection],#v35-menu a');if(!el)return;
   if(el.matches('[data-home-filter],[data-home-look],[data-home-collection]')){event.preventDefault();handleHomeControl(root,el,lang);}
-  else if(el.matches('[data-shell-menu]')){showLanguage(false);menu.showModal();document.body.classList.add('v35-menu-open');opener.setAttribute('aria-expanded','true');menu.querySelector('[data-shell-close]').focus();}
+  else if(el.matches('[data-shell-account]')){event.preventDefault();showLanguage(false);showAccount(!accountMenu?.classList.contains('is-open'));}
+  else if(el.matches('.v35-account-dropdown a,.v35-account-dropdown button')){showAccount(false);}
+  else if(el.matches('[data-shell-menu]')){showLanguage(false);showAccount(false);menu.showModal();document.body.classList.add('v35-menu-open');opener.setAttribute('aria-expanded','true');menu.querySelector('[data-shell-close]').focus();}
   else if(el.matches('[data-shell-close],#v35-menu a'))closeMenu();
-  else if(hasLanguagePopover&&el===languageButton){showLanguage(languagePanel.hidden);}
+  else if(hasLanguagePopover&&el===languageButton){showAccount(false);showLanguage(languagePanel.hidden);}
   else if(el.dataset.shellLanguage){
    const returnFocus=el.closest?.('#v35-menu')?'[data-shell-menu]':'#language';
    closeMenu();showLanguage(false);onLanguage(el.dataset.shellLanguage,returnFocus);
@@ -191,5 +234,5 @@ export function mountShell(root,{lang='en-US',onLanguage=()=>{}}={}){
    dialog.addEventListener('close',()=>{dialog.remove();if(focusTarget?.isConnected)focusTarget.focus({preventScroll:true});},{once:true});dialog.showModal();
   }
  }
- return ()=>{root.removeEventListener('click',handle);if(hasLanguagePopover){if(typeof document.removeEventListener==='function')document.removeEventListener('click',leaveLanguage);languagePicker.removeEventListener('focusout',leaveLanguage);languagePicker.removeEventListener('keydown',languageKey);}if(fan?.querySelectorAll){fan.removeEventListener('pointerdown',down);fan.removeEventListener('pointerup',up);fan.removeEventListener('pointercancel',cancel);fan.removeEventListener('click',click,true);fan.removeEventListener('dragstart',drag);}reset();};
+ return ()=>{root.removeEventListener('click',handle);if(hasLanguagePopover){if(typeof document.removeEventListener==='function')document.removeEventListener('click',leaveLanguage);languagePicker.removeEventListener('focusout',leaveLanguage);languagePicker.removeEventListener('keydown',languageKey);}if(accountMenu&&accountButton){if(typeof document.removeEventListener==='function')document.removeEventListener('click',leaveAccount);accountMenu.removeEventListener('keydown',accountKey);}if(fan?.querySelectorAll){fan.removeEventListener('pointerdown',down);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',cancel);fan.removeEventListener('click',click,true);fan.removeEventListener('dragstart',drag);}reset();};
 }

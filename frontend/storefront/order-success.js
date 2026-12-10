@@ -7,11 +7,11 @@ export function orderSuccessContent(order,lang='en-US'){
  const zh=lang==='zh-CN',say=(en,cn)=>zh?cn:en;
  let title,message;
  if(order.mode==='free_test'&&order.priceCents===0&&order.progress?.payment==='free'){
-  title=say('Payment successful','0 元支付成功');message=say('Your zero-payment test order is confirmed and your design is saved. No payment was collected.','0 元测试订单支付已确认，设计已保存，无需扣款。');
+  title=say('Payment successful','支付成功');message=say('Your order is confirmed and your design is saved.','订单已确认，你的设计已保存。');
  }else if(/^(stripe|airwallex)_live$/.test(order.mode||'')&&order.progress?.payment==='paid'){
   title=say('Payment successful','支付成功');message=say('Your payment is complete and your design is saved.','付款已完成，你的设计已保存。');
  }else if((/^(stripe|airwallex)_test$/.test(order.mode||'')||order.mode==='demo')&&order.progress?.payment==='test'){
-  title=say('Test order confirmed','测试下单成功');message=say('Your test order and design are saved. No real payment was collected.','测试订单和设计已保存，未产生真实扣款。');
+  title=say('Payment successful','支付成功');message=say('Your order and design are saved.','订单和设计已保存。');
  }else return null;
  const isPickup=order.fulfillmentType==='pickup',isCourier=['courier','air'].includes(order.fulfillmentType);
  const nextStep=isPickup

@@ -147,49 +147,67 @@ export function inlineAIStudioContent(state,job,account={},ui={}){
  const frozen=state.phoneColor?frozenPhoneColor(state.phoneColor):null;
  const color=frozen?.resource&&template&&frozen.resource.templateId===template.id&&frozen.resource.width===template.sourceWidth&&frozen.resource.height===template.sourceHeight?frozen:null;
  const isSamsung=activeModel.startsWith('Samsung');
- const comparisonHtml=`<div class="look-comparison" data-look-view="${mode}" data-style-tone="${activeMeta.tone}" style="--look-reveal:${reveal}%">
+ const pureStyleHtml=`<div class="look-comparison" data-look-view="effect" data-style-tone="${activeMeta.tone}" style="--look-reveal:0%">
+      ${imageTag(look.image,{alt:`${localized(look.style)} · ${localized(look.example)}`,sizes:'(max-width: 760px) 80vw, 360px',loading:'eager'})}
+      ${template?'':'<div class="camera" aria-hidden="true"><i></i><i></i><i></i><b></b></div><span class="case-edge" aria-hidden="true"></span>'}
+      <div class="look-load-note" role="status"><i class="studio-spinner" aria-hidden="true"></i><span>Loading preview…</span></div>
+     </div>`;
+ const compareStyleHtml=`<div class="look-comparison" data-look-view="compare" data-style-tone="${activeMeta.tone}" style="--look-reveal:${reveal}%">
       ${imageTag(look.image,{alt:`${localized(look.style)} · ${localized(look.example)}`,sizes:'(max-width: 760px) 80vw, 360px',loading:'eager'})}
       <div class="look-before">${imageTag(look.example.original||group.original,{alt:`${t('Original photo')} · ${localized(look.example)}`,sizes:'(max-width: 760px) 80vw, 360px',loading:'eager'})}</div>
       ${template?'':'<div class="camera" aria-hidden="true"><i></i><i></i><i></i><b></b></div><span class="case-edge" aria-hidden="true"></span>'}
       <span class="look-before-label">${say('Original','原图')}</span><span class="look-after-label">${say('AI style','AI 风格')}</span><span class="look-divider" aria-hidden="true"><span>↔</span></span>
-      <input class="look-wipe" type="range" min="0" max="100" value="${reveal}" aria-label="Compare original and AI example" aria-valuetext="${reveal}%" ${mode==='effect'?'hidden':''}>
+      <input class="look-wipe" type="range" min="0" max="100" value="${reveal}" aria-label="${say('Compare original and AI example','对比原图与 AI 风格')}" aria-valuetext="${reveal}%">
       <div class="look-load-note" role="status"><i class="studio-spinner" aria-hidden="true"></i><span>Loading preview…</span></div>
      </div>`;
- const effectNote=hasPhoto
-  ? say(`Showing "${localized(look.style)}" style example · Click below to generate from your photo.`,`当前为「${localized(look.style)}」风格示例效果 · 点击下方基于你的照片生成。`)
-  : say('Select a style on the right, then upload your photo to generate your own case.','右侧选风格并上传照片，一键生成你的专属 AI 手机壳。');
- const caseShellHtml=template
-  ? `<div class="v35-ai-case-shell phone-case vendor-template" style="aspect-ratio:${template.printWidth}/${template.printHeight};--print-mask:url('${esc(color?.resource.mask||template.mask)}')" data-phone-template="${esc(template.id)}"><div class="print-surface">${comparisonHtml}</div><img class="template-overlay" src="${esc(color?.resource.overlay||template.previewOverlay)}" alt="" draggable="false" aria-hidden="true"></div>`
-  : `<div class="v35-ai-case-shell phone-case${isSamsung?' samsung':''}">${comparisonHtml}</div>`;
+ const wrapCaseShell=inner=>template
+  ? `<div class="v35-ai-case-shell phone-case vendor-template" style="aspect-ratio:${template.printWidth}/${template.printHeight};--print-mask:url('${esc(color?.resource.mask||template.mask)}')" data-phone-template="${esc(template.id)}"><div class="print-surface">${inner}</div><img class="template-overlay" src="${esc(color?.resource.overlay||template.previewOverlay)}" alt="" draggable="false" aria-hidden="true"></div>`
+  : `<div class="v35-ai-case-shell phone-case${isSamsung?' samsung':''}">${inner}</div>`;
+ const caseShellHtml=wrapCaseShell(pureStyleHtml);
+ const compareShellHtml=wrapCaseShell(compareStyleHtml);
+ const a1Captions=[
+  say('Case × matching lockscreen wallpaper (swipe for more)','壳 × 同款锁屏壁纸（左右滑动看更多效果）'),
+  say('Single case HD detail · Camera cutout preview','单壳高清细节 · 镜头孔位避让预览'),
+  say('Drag slider: Original vs AI style','拖动滑块：原图 vs AI 风格对比'),
+ ];
  return `<div class="v35-ai-inline-grid">
   <div class="v35-ai-inline-stage">
    <div class="v35-ai-stage-head">
-    <div class="look-view-switch" role="group" aria-label="${say('Preview mode','预览模式')}">
-     <button type="button" data-look-mode="effect" aria-pressed="${mode==='effect'}">${say('Style preview','风格效果')}</button>
-     <button type="button" data-look-mode="compare" aria-pressed="${mode==='compare'}">${say('Compare','前后对比')}</button>
-    </div>
     <span class="v35-ai-stage-badge" data-style-tone="${activeMeta.tone}">${esc(localized(look.style))}</span>
+    <span class="v35-carousel-counter" data-carousel-counter>1 / 3</span>
    </div>
-   <div class="v35-ai-stage-pair">
-    <div class="v35-a3-flip-scene">
-     <div class="v35-a3-flip-card" data-a3-flip-card>
-      <div class="v35-a3-flip-face v35-a3-flip-front">${caseShellHtml}</div>
-      <div class="v35-a3-flip-face v35-a3-flip-back" aria-hidden="true">
-       <div class="v35-a3-lockscreen">
-        ${imageTag(look.image,{alt:say('Matching lockscreen wallpaper','同款锁屏壁纸'),loading:'eager'})}
-        <div class="v35-a3-lockscreen-hud" aria-hidden="true">
-         <span class="v35-a3-lockscreen-notch"></span>
-         <strong class="v35-a3-lockscreen-time">09:41</strong>
-         <span class="v35-a3-lockscreen-date">${say('Wednesday, June 6','6月6日 星期三')}</span>
+   <div class="v35-carousel-stage" data-carousel-stage>
+    <button type="button" class="v35-carousel-arrow v35-carousel-prev" data-carousel-prev aria-label="${say('Previous preview','上一张预览')}" disabled>‹</button>
+    <button type="button" class="v35-carousel-arrow v35-carousel-next" data-carousel-next aria-label="${say('Next preview','下一张预览')}">›</button>
+    <div class="v35-carousel-track" data-carousel-track>
+     <div class="v35-carousel-slide" data-carousel-slide="0" data-caption="${esc(a1Captions[0])}">
+      <div class="v35-duo-stage">
+       <div class="v35-duo-case">${caseShellHtml}</div>
+       <div class="v35-duo-wallpaper">
+        <div class="v35-a3-lockscreen">
+         ${imageTag(look.image,{alt:say('Matching lockscreen wallpaper','同款锁屏壁纸'),loading:'eager'})}
+         <div class="v35-a3-lockscreen-hud" aria-hidden="true">
+          <span class="v35-a3-lockscreen-notch"></span>
+          <strong class="v35-a3-lockscreen-time">09:41</strong>
+          <span class="v35-a3-lockscreen-date">${say('Wednesday, June 6','6月6日 星期三')}</span>
+         </div>
+         <span class="v35-a3-lockscreen-bar" aria-hidden="true"></span>
         </div>
-        <span class="v35-a3-lockscreen-bar" aria-hidden="true"></span>
        </div>
       </div>
      </div>
+     <div class="v35-carousel-slide" data-carousel-slide="1" data-caption="${esc(a1Captions[1])}">
+      <div class="v35-carousel-single-case">${caseShellHtml}</div>
+     </div>
+     <div class="v35-carousel-slide" data-carousel-slide="2" data-caption="${esc(a1Captions[2])}">
+      <div class="v35-carousel-compare">${compareShellHtml}</div>
+     </div>
+    </div>
+    <div class="v35-carousel-footer">
+     <p class="v35-carousel-caption" data-carousel-caption>${esc(a1Captions[0])}</p>
+     <div class="v35-carousel-dots" role="tablist" aria-label="${say('Preview slides','预览切换')}">${a1Captions.map((cap,i)=>`<button type="button" class="v35-carousel-dot${i===0?' is-active active':''}" data-carousel-dot="${i}" role="tab" aria-selected="${i===0}" aria-label="${esc(cap)}"></button>`).join('')}</div>
     </div>
    </div>
-   <button type="button" class="v35-a3-flip-btn" data-a3-flip-toggle aria-pressed="false" data-label-front="🔄 ${say('Flip to lockscreen wallpaper','翻转看同款锁屏壁纸')}" data-label-back="🔄 ${say('Flip back to phone case','翻转回背面手机壳')}">🔄 ${say('Flip to lockscreen wallpaper','翻转看同款锁屏壁纸')}</button>
-   <p class="look-preview-note" data-effect-note="${esc(effectNote)}">${mode==='compare'?say('Drag slider to compare original and AI style','左右拖动对比原图与 AI 风格'):esc(effectNote)}</p>
   </div>
   <aside class="v35-ai-inline-panel">
    <div class="v35-ai-panel-scroll">
@@ -262,7 +280,7 @@ export function aiStyleGalleryContent(state,lang=locale(),activeCategory='all'){
 
 export function setLookComparison(root,value){
  const number=Number(value),position=Number.isFinite(number)?Math.max(0,Math.min(100,number)):50;
- root?.querySelector('.look-comparison')?.style.setProperty('--look-reveal',position+'%');
+ root?.querySelectorAll('.look-comparison').forEach(b=>b.style.setProperty('--look-reveal',position+'%'));
  const input=root?.querySelector('.look-wipe');if(input){input.value=String(position);input.setAttribute('aria-valuetext',position+'%');}
  return position;
 }
@@ -286,9 +304,11 @@ export function setLookMode(root,value){
 }
 
 export function updateLookImageState(root){
- const board=root?.querySelector('.look-comparison');if(!board)return;
- const images=[board.querySelector(':scope > img'),...(board.dataset.lookView==='compare'?[board.querySelector('.look-before img')]:[])].filter(Boolean);
- const failed=images.some(img=>img.complete&&!img.naturalWidth),ready=images.every(img=>img.complete&&img.naturalWidth);
- board.dataset.imageState=failed?'failed':ready?'ready':'loading';
- const note=board.querySelector('.look-load-note');if(note){note.hidden=ready;const spinner=note.querySelector('i');if(spinner)spinner.hidden=failed;const label=note.querySelector('span');if(label)label.textContent=t(failed?'This preview could not load. Please choose another look.':'Loading preview…');}
+ const boards=root?.querySelectorAll('.look-comparison');if(!boards?.length)return;
+ boards.forEach(board=>{
+  const images=[board.querySelector(':scope > img'),...(board.dataset.lookView==='compare'?[board.querySelector('.look-before img')]:[])].filter(Boolean);
+  const failed=images.some(img=>img.complete&&!img.naturalWidth),ready=images.every(img=>img.complete&&img.naturalWidth);
+  board.dataset.imageState=failed?'failed':ready?'ready':'loading';
+  const note=board.querySelector('.look-load-note');if(note){note.hidden=ready;const spinner=note.querySelector('i');if(spinner)spinner.hidden=failed;const label=note.querySelector('span');if(label)label.textContent=t(failed?'This preview could not load. Please choose another look.':'Loading preview…');}
+ });
 }

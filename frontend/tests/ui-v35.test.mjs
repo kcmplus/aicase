@@ -84,7 +84,7 @@ test('shell menu updates its expanded state and restores focus when closed',()=>
  const classes=new Set();
  const originalDocument=globalThis.document;
  globalThis.document={body:{classList:{add:value=>classes.add(value),remove:value=>classes.delete(value)}}};
- const root={querySelector(selector){return selector==='#v35-menu'?menu:opener;},addEventListener(type,fn){listeners[type]=fn;},removeEventListener(type){delete listeners[type];}};
+ const root={querySelector(selector){return {'#v35-menu':menu,'[data-shell-menu]':opener}[selector]??null;},addEventListener(type,fn){listeners[type]=fn;},removeEventListener(type){delete listeners[type];}};
  const click=selector=>listeners.click({target:{closest(){return {matches(value){return value.split(',').includes(selector);},dataset:{}};}}});
  try{
   const cleanup=mountShell(root);
@@ -105,7 +105,8 @@ test('Works center searches existing templates and filters the AI samples',()=>{
  assert.match(empty,/No matching designs/);
  for(const lang of ['en-US','zh-CN']){
   const all=worksPage({works:designs,preview,lang});
-  for(const work of designs)assert.ok(all.includes('#choose?design='+work.id+'&amp;from=works&amp;studio=1'));
+  for(const work of designs)assert.ok(all.includes(`href="#choose?design=${work.id}&amp;from=works&amp;studio=0"`),`Custom Design link for ${work.id} in ${lang}`);
+  assert.match(all,lang==='zh-CN'?/aria-label="打开自定义设计：/:/aria-label="Open in Custom Design: /);
   assert.match(all,/type="search"/);assert.match(all,/name="q"/);
   assert.match(all,/href="#designs\?category=ai"/);assert.match(all,/role="status"/);
   assert.match(all,/class="works-center-grid"/);assert.match(all,/href="#my-designs"/);
@@ -113,12 +114,14 @@ test('Works center searches existing templates and filters the AI samples',()=>{
  const ai=worksPage({works:designs,preview,params:new URLSearchParams({category:'ai',q:'Pet'})});
  assert.equal((ai.match(/class="works-center-ai"/g)||[]).length,2);
  assert.doesNotMatch(ai,/data-template=/);assert.match(ai,/category=ai&amp;q=Pet" aria-current="true"/);
+ assert.match(ai,/href="#choose\?design=ai-pet-toy&amp;from=works&amp;studio=1"/);
+ assert.match(ai,/aria-label="Open in AI Studio: /);
  assert.match(ai,/Oil Pastel Pet/);assert.match(ai,/Pet Pop Stickers/);assert.doesNotMatch(ai,/Painted Miniature/);
 });
 test('Work details preserve the search route and link to the editor',()=>{
  const html=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'popomo-bloom',category:'nature',q:'flower'})});
  assert.match(html,/data-template="bloom"/);
- assert.match(html,/href="#choose\?design=bloom&amp;from=works&amp;studio=1"/);
+ assert.match(html,/href="#choose\?design=bloom&amp;from=works&amp;studio=0"/);
  assert.match(html,/href="#designs\?category=nature&amp;q=flower"/);
  assert.doesNotMatch(html,/sessionStorage|data-like|data-use="print"|quantity/);
  const sample=workDetailPage({works:designs,preview,params:new URLSearchParams({id:'ai-pet-toy',category:'ai'})});
@@ -130,16 +133,25 @@ test('Work details preserve the search route and link to the editor',()=>{
 test('Tutorial and about retain real destinations and explain the current printing boundaries in both languages',()=>{
  for(const lang of ['en-US','zh-CN']){
   const html=tutorialPage({lang});
-  for(const section of ['steps','save','print'])assert.match(html,new RegExp(`id="${section}"`));
-  for(const target of ['#choose?source=photo','#designs','#orders','#locations'])assert.ok(html.includes(`href="${target}"`));
-  assert.match(html,/data-shell-info="tutorial"/);
-  assert.doesNotMatch(html,/3–4|US\$4|保存.{0,4}二维码|save the QR|data-action="advance-print"/);
+  for(const section of ['steps','save','print']){
+   const destination=new URL(publicPageDestination(`https://example.test/how-to.html#${section}`));
+   assert.equal(destination.hash,`#how-it-works?section=${section}`);
+   assert.match(html,new RegExp(`id="${section}"`));
+  }
+  for(const target of ['#choose?source=photo&amp;studio=1','#designs','#orders','#locations'])assert.ok(html.includes(`href="${target}"`),`Missing ${target} in ${lang}`);
+  assert.doesNotMatch(html,/\b(in|within) minutes\b|几分钟|3–4|US\$4|free (?:US )?shipping|免运费|保存.{0,4}二维码|save the QR|data-action="advance-print"/i);
   assert.match(aboutPage({lang}),/id="our-story"/);
  }
- assert.match(tutorialPage(),/Dispensed does not mean collected/);
- assert.match(tutorialPage({lang:'zh-CN'}),/暂无物流轨迹/);
- assert.doesNotMatch(tutorialPage({lang:'zh-CN'}),/附近机台|几分钟即可取走|约 3 分钟/);
+ const en=tutorialPage();
+ const zh=tutorialPage({lang:'zh-CN'});
+ assert.match(en,/Scanning only selects the printer in front of you\. Payment and printing always require your confirmation on your phone\./);
+ assert.match(zh,/扫码仅用于选择眼前的设备。付款与开始打印都需要你在手机上手动确认。/);
+ assert.match(en,/Once the printer dispenses your case, collect it from the tray\./);
+ assert.match(zh,/设备出货后，请从取货口取走手机壳。/);
+ assert.match(en,/Parcel tracking numbers are not shown in-app yet/);
+ assert.match(zh,/暂未接入实时物流轨迹/);
  assert.match(shellInfo('tutorial','zh-CN')[1],/确认已付订单/);
+ assert.equal(shellInfo('tutorial')[2],'#how-it-works?section=steps');
  assert.equal(shellInfo('station')[2],'#locations');
 });
 const station={device_id:'123',shop_id:'351',name:'Verified <device>',location:'Actual address',number:'A-1',models:[{name:'iPhone 17',brand:'Apple'}],inventory:{availability:'ready'},coordinates:{coordinate_type:'WGS84',latitude:10,longitude:20}};
@@ -353,7 +365,7 @@ test('local design pages expose distinct empty/loading/error states and bilingua
   const populated=myDesignsPage({lang,guest:true,rows:[{id:'"><script>',pass:{model:'<Synthetic>'},updatedAt:1234},{id:'d2',pass:{model:'M2'},updatedAt:1233},{id:'d3',pass:{model:'M3'},updatedAt:1232},{id:'d4',pass:{model:'M4'},updatedAt:1231}],preview:()=>'<div>SYNTHETIC PREVIEW</div>'});
   assert.match(populated,/data-action="restore-design"/);assert.match(populated,/data-action="delete-design"/);assert.match(populated,/data-action="design-filter"/);assert.match(populated,/SYNTHETIC PREVIEW/);assert.match(populated,/&lt;Synthetic&gt;/);assert.doesNotMatch(populated,/<script>/);
   const preview=designReview({pass:syntheticPass(),preview:()=>'<div>SYNTHETIC PREVIEW</div>',lang,busy:true});
-  assert.match(preview,/<section .*aria-labelledby="v35-review-title"/);assert.doesNotMatch(preview,/<dialog|physical verification|print command/);assert.match(preview,/data-review-view="cutout"/);assert.match(preview,/data-action="save-local-design" disabled/);assert.match(preview,/data-action="continue-design-checkout" disabled/);assert.match(preview,/data-action="close-design-review"/);
+  assert.match(preview,/<section .*aria-labelledby="v35-review-title"/);assert.doesNotMatch(preview,/<dialog|physical verification|print command/);assert.match(preview,/data-carousel-slide="1"[^>]*>[\s\S]*v35-cutout-guide/);assert.match(preview,/data-action="share-review-wallpaper" disabled/);assert.match(preview,/data-action="continue-design-checkout" disabled/);assert.match(preview,/data-action="close-design-review"/);
   assert.doesNotMatch(preview,/Design saved on this browser/);assert.match(designReview({pass:syntheticPass(),preview:()=>'',lang,saved:true}),/role="status"/);
   assert.doesNotMatch(preview,/sessionStorage|pay_status|QRCode|setTimeout|data-action="confirm-device-print"/);
  }
@@ -1057,7 +1069,7 @@ test('prototype checkout dock preserves consent, loading, fulfillment and availa
   courierAddressForm:()=>'<form id="courier-address-form"></form>',pickupStationPanel:()=>'',pickupCheckoutReady:()=>true,singlePrintNotice:()=>'',deliveryOptions:(_type,_lang,{pickupDetails,courierDetails})=>pickupDetails+courierDetails,deliveryLabel:()=> 'Courier delivery',scannedStation:null,
   quoteBreakdown:()=>'',checkoutEmailField:()=>'',membership:{},devicePrinting:{simulated:false}};
  const html=extra=>vm.runInNewContext(declarations+'\ncheckoutPage()',{...base,...extra});
- const normal=html({});assert.match(normal,/id="print-checkout-form"/);assert.match(normal,/name="accepted" type="checkbox" required/);assert.match(normal,/type="submit"/);assert.match(normal,/\$12.34/);
+ const normal=html({});assert.match(normal,/id="print-checkout-form"/);assert.match(normal,/name="accepted" type="checkbox" required/);assert.match(normal,/type="submit"/);assert.match(normal,/\$12.34/);assert.match(normal,/class="v35-pay-trust"/);
  for(const extra of [{paymentLoading:true},{paymentConfig:{available:false}},{paymentError:'Unavailable'},{PRINT_AVAILABLE:false},{checkoutDraft:{...base.checkoutDraft,fulfillmentType:'air'}}]){
   const rendered=html(extra);assert.doesNotMatch(rendered,/id="print-checkout-form"/);
   assert.equal((rendered.match(/class="checkout-pay-dock"/g)||[]).length,1);
@@ -1072,7 +1084,7 @@ test('prototype checkout dock preserves consent, loading, fulfillment and availa
  const free=html({paymentConfig:{available:true,provider:'free_test',zero_price_test:true},PRINT_PRICE:'$0.00'});
  assert.match(free,/Confirm free order/);assert.doesNotMatch(free,/Awaiting payment/);
  const freeCourier=html({devicePrinting:{simulated:true},checkoutDraft:courierDraft,paymentConfig:{...courierConfig,provider:'free',mode:'test',zero_price_test:true,quote:{...courierConfig.quote,print_amount:'0.00',shipping_amount:'0.00',total_amount:'0.00'}}});
- assert.match(freeCourier,/Confirm free order/);assert.match(freeCourier,/no-charge delivery test order/);assert.doesNotMatch(freeCourier,/Confirm at the station/);
+ assert.match(freeCourier,/Confirm free order/);assert.match(freeCourier,/No-charge test/);assert.doesNotMatch(freeCourier,/Confirm at the station|v35-pay-trust/);
 
 });
 
@@ -1292,4 +1304,82 @@ test('scanned draft selects available material on startup and refresh without ov
  assert.equal(JSON.parse(editor.get(key)).phoneTemplateId,data.templates[0].id);
  data.models[0].styles[0].available=false;
  await session.controller.refresh();assert.equal(session.controller.state.caseMaterial,'');assert.equal(session.controller.state.phoneTemplateId,undefined);
+});
+
+test('editing courier address keeps checkout submit enabled and non-local payment errors never fabricate localMock',async()=>{
+ const source=await readFile(new URL('../storefront/simple-app.js',import.meta.url),'utf8');
+ const payButton={disabled:false};
+ const statusEl={textContent:''};
+ const form={querySelector:s=>s==='.address-status'?statusEl:null};
+ const context={
+  checkoutDraft:{editId:null,deliveryAddressSaved:true,deliveryAddress:null},
+  FormData:function(){return [['recipient','Alice'],['phone','1234567']];},
+  locale:()=>'zh-CN',
+  document:{querySelector:s=>s==='#print-checkout-form button'?payButton:null},
+  kiosk:{active:false},isLocalPreviewHost:false,localMockBackend:false,navigationId:1,
+  paymentConfig:null,paymentError:'',paymentLoading:false,PRINT_PRICE_CENTS:60,
+  getPaymentConfig:async()=>{throw Error('Payment settings could not be loaded.');},
+  syncAIAccount:async()=>({authenticated:false}),
+  render:()=>{},setInterval:()=>{},fetch:()=>{},
+ };
+ vm.createContext(context);
+ vm.runInContext([appFunction(source,'markCourierAddressChanged'),appFunction(source,'loadCheckoutPaymentConfig')].join('\n'),context);
+ context.markCourierAddressChanged(form);
+ assert.equal(context.checkoutDraft.deliveryAddressSaved,false);
+ assert.equal(payButton.disabled,false);
+ assert.match(statusEl.textContent,/自动保存/);
+ await context.loadCheckoutPaymentConfig('courier',1);
+ assert.equal(context.localMockBackend,false);
+ assert.equal(context.paymentConfig,null);
+ assert.match(context.paymentError,/could not be loaded/);
+});
+
+test('persistCourierAddress saves to addressBook for same-browser reuse and syncCheckoutPricingUI keeps address form intact',async()=>{
+ const source=await readFile(new URL('../storefront/simple-app.js',import.meta.url),'utf8');
+ const {createAddressBook,parseCourierAddress,validateAddressForm}=await import('../storefront/address-book.js');
+ const mem=new Map();
+ const workspace={
+  check:()=>{},
+  read:async k=>mem.get(k),
+  update:async(k,fn,fallback)=>{const next=fn(mem.has(k)?mem.get(k):fallback);mem.set(k,next);return next;},
+ };
+ const addressBook=createAddressBook(workspace,{now:()=>100,id:()=>'id-1'});
+ const addrFormData={recipient:'Alice',phone:'13800138000',country:'United States',state:'CA',region:'San Francisco',street:'123 Market St',apt:'',postal:'94105'};
+ const form={
+  querySelector:()=>null,
+ };
+ const writes=[];
+ const quoteEl={innerHTML:'old-quote'},statusEl={innerHTML:'old-status'},summaryEl={innerHTML:'old-summary'},hintEl={textContent:'old-hint'};
+ const nextQuote={innerHTML:'new-quote'},nextStatus={innerHTML:'new-status'},nextSummary={innerHTML:'new-summary'},nextHint={textContent:'new-hint'};
+ const nextRoot={querySelector:s=>({'.v35-checkout-quote-card':nextQuote,'.checkout-heading .checkout-status':nextStatus,'.checkout-summary':nextSummary,'.v35-checkout-tab[data-delivery="courier"] small':nextHint})[s]||null};
+ const liveRoot={querySelector:s=>({'.v35-checkout-quote-card':quoteEl,'.checkout-heading .checkout-status':statusEl,'.checkout-summary':summaryEl,'.v35-checkout-tab[data-delivery="courier"] small':hintEl})[s]||null};
+ const context={
+  checkoutDraft:{editId:null,fulfillmentType:'courier',deliveryAddress:null,deliveryAddressSaved:false},
+  savedAddresses:[],selectedAddressId:'',
+  addressBook,workspace,
+  parseCourierAddress:()=>({address:{...addrFormData,region:'San Francisco, CA, United States'},valid:true}),
+  validateAddressForm:()=>true,
+  privateWrite:async(k,v)=>{writes.push([k,v]);},
+  locale:()=>'en-US',
+  render:()=>{throw Error('render should not replace form');},
+  checkoutPage:()=>'<div></div>',
+  app:{querySelector:s=>s==='.v35-checkout-unified'?liveRoot:null,addEventListener:()=>{}},
+  document:{createElement:()=>({innerHTML:'',content:{querySelector:()=>nextRoot}}),querySelector:()=>({addEventListener:()=>{}}),addEventListener:()=>{}},
+  startVisiblePolling:()=>{},
+  FormData:function(){return Object.entries(addrFormData);},
+ };
+ vm.createContext(context);
+ vm.runInContext([appFunction(source,'persistCourierAddress'),appFunction(source,'syncCheckoutPricingUI')].join('\n'),context);
+ const ok=await context.persistCourierAddress(form,{rerender:false});
+ assert.equal(ok,true);
+ assert.equal(context.savedAddresses.length,1);
+ assert.equal(context.savedAddresses[0].recipient,'Alice');
+ assert.equal(context.selectedAddressId,context.savedAddresses[0].id);
+ assert.equal(context.checkoutDraft.deliveryAddressSaved,true);
+ assert.equal(writes.length,1);
+ context.syncCheckoutPricingUI();
+ assert.equal(quoteEl.innerHTML,'new-quote');
+ assert.equal(statusEl.innerHTML,'new-status');
+ assert.equal(summaryEl.innerHTML,'new-summary');
+ assert.equal(hintEl.textContent,'new-hint');
 });

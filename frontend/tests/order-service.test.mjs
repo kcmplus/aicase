@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {providerOrderRoute,requireDisplayedOrder,orderAccessKey,orderRequest,savedOrder,checkoutBody,checkoutEmailField,getPaymentConfig,stripeCheckoutUrl} from '../storefront/order-service.js';
+import {providerOrderRoute,requireDisplayedOrder,orderAccessKey,orderRequest,savedOrder,checkoutBody,checkoutAddress,checkoutEmailField,getPaymentConfig,stripeCheckoutUrl} from '../storefront/order-service.js';
 import {createPersonalPass} from '../storefront/simple-core.js';
 import {phone} from '../storefront/art.js';
 import {makePersonalDesign} from '../storefront/simple-personalize.js';
@@ -35,6 +35,7 @@ test('order network failures never fabricate a paid result',async()=>{
  await assert.rejects(orderRequest('',{key:'a'.repeat(64),fetcher:async()=>({ok:false,status:409,json:async()=>({detail:'Price changed'})})}),/Price changed/);
  await assert.rejects(orderRequest('',{key:'a'.repeat(64),fetcher:async()=>({json:async()=>{throw Error()}})}),/temporarily unavailable/);
 });
+
 test('order writes carry customer session and CSRF while retaining browser ownership',async()=>{
  const calls=[];await orderRequest('example/',{key:'b'.repeat(64),method:'PATCH',body:{revision:1},fetcher:async(url,options)=>{calls.push({url,...options});return {ok:true,json:async()=>({csrfToken:'test-csrf'})}}});
  const [csrf,sent]=calls;assert.equal(csrf.url,'/api/v1/auth/csrf/');assert.equal(csrf.credentials,'same-origin');
@@ -208,6 +209,9 @@ test('courier checkout transmits its saved address and preserves the frozen serv
  const body=checkoutBody(draft,{accepted:true,amount:'14.00',provider:'stripe',mode:'test'});
  assert.deepEqual(body.delivery_address,deliveryAddress);assert.equal(body.expected_amount,'14.00');assert.equal(body.fulfillment_type,'courier');
  assert.equal('delivery_address' in checkoutBody({...draft,fulfillmentType:'pickup'},{accepted:true,amount:'10.00'}),false);
+ const uiAddress={...deliveryAddress,country:'United States',state:'CA',city:'San Francisco',apt:'Apt 2',streetLine:'123 Synthetic Street',id:'addr-1',isDefault:true,updatedAt:12345};
+ assert.deepEqual(checkoutAddress(uiAddress),deliveryAddress);
+ assert.deepEqual(checkoutBody({...draft,deliveryAddress:uiAddress},{accepted:true,amount:'14.00',provider:'stripe',mode:'test'}).delivery_address,deliveryAddress);
  const shippingQuote={version:1,currency:'USD',print_amount:'10.00',shipping_amount:'4.00',total_amount:'14.00'};
  const saved=savedOrder({reference:'courier',snapshot:draft.pass,amount:'14.00',fulfillment_type:'courier',delivery_address:deliveryAddress,shipping_quote:shippingQuote});
  assert.deepEqual(saved.deliveryAddress,deliveryAddress);assert.deepEqual(saved.shippingQuote,shippingQuote);assert.equal(saved.priceCents,1400);

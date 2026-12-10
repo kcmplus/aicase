@@ -81,7 +81,8 @@ export function worksListHref(params){
 }
 
 function editHref(work){
- return `#choose?${new URLSearchParams({design:work.id,from:'works',studio:'1'})}`;
+ const params={design:work.id,from:'works',studio:work.source==='ai'?'1':'0'};
+ return `#choose?${new URLSearchParams(params)}`;
 }
 
 function artwork(work,preview){
@@ -91,11 +92,12 @@ function artwork(work,preview){
 function workCard(work,{preview,lang,index=0}){
  const name=nameFor(work,lang);
  const studio=esc(editHref(work));
+ const editorLabel=work.source==='ai'?tr(lang,'Open in AI Studio: ','打开 AI 工作室：'):tr(lang,'Open in Custom Design: ','打开自定义设计：');
  const author=work.author||'POPOMO';
  return `<article class="works-center-card" style="--work-color:${work.color}">
   <div class="works-center-media">
    ${work.source==='ai'?'<span class="works-center-ai">✦ AI</span>':''}
-   <a href="${studio}" aria-label="${esc(tr(lang,'Open in AI Studio: ','打开 AI 工作室：')+name)}"><div aria-hidden="true">${artwork(work,preview)}</div></a>
+   <a href="${studio}" aria-label="${esc(editorLabel+name)}"><div aria-hidden="true">${artwork(work,preview)}</div></a>
   </div>
   <div class="works-center-card-body">
    <h2><a href="${studio}"><span class="works-center-index" aria-hidden="true">${String(index+1).padStart(2,'0')}</span> ${esc(name)}</a></h2>
