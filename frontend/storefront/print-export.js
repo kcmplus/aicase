@@ -153,7 +153,7 @@ export function crc32(bytes){
 }
 // Canvas normally writes 96 DPI. Replace pHYs, including its CRC, rather than
 // merely renaming the file or relying on CSS/display dimensions.
-export function pngWithDpi(bytes,dpi=300){
+function pngChunksWithDpi(bytes,dpi){
  const signature=[137,80,78,71,13,10,26,10];
  if(!signature.every((v,i)=>bytes[i]===v)||!Number.isFinite(dpi)||dpi<=0)throw Error('Invalid PNG export.');
  const physical=new Uint8Array(21),v=new DataView(physical.buffer),ppm=Math.round(dpi/.0254);
@@ -169,6 +169,10 @@ export function pngWithDpi(bytes,dpi=300){
   offset=end;if(type==='IEND'){ended=true;break;}
  }
  if(!ended)throw Error('Invalid PNG export.');
+ return chunks;
+}
+export function pngWithDpi(bytes,dpi=300){
+ const chunks=pngChunksWithDpi(bytes,dpi);
  const result=new Uint8Array(chunks.reduce((n,c)=>n+c.length,0));let offset=0;
  for(const chunk of chunks){result.set(chunk,offset);offset+=chunk.length;}
  return result;
@@ -194,6 +198,9 @@ export async function exportCase(design,model,kind='print',profileId=null){
   ctx.globalCompositeOperation='destination-over';ctx.fillStyle='white';ctx.fillRect(0,0,w,h);ctx.globalCompositeOperation='source-over';
  }
  const raw=await new Promise((resolve,reject)=>output.toBlob(b=>b?resolve(b):reject(Error('Image export failed. Try again.')),'image/png'));
- const blob=dpi?new Blob([pngWithDpi(new Uint8Array(await raw.arrayBuffer()),dpi)],{type:'image/png'}):raw;
+ // The encoded PNG now owns the pixels. Release the large supplier canvas
+ // before assembling its density metadata and rendering the small preview.
+ if(profile){output.width=1;output.height=1;}
+ const blob=dpi?new Blob(pngChunksWithDpi(new Uint8Array(await raw.arrayBuffer()),dpi),{type:'image/png'}):raw;
  return {blob,filename:`${template.id}-${kind}${dpi?'-'+dpi+'dpi':''}.png`,template,effectiveDpi};
 }
