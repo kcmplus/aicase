@@ -21,7 +21,7 @@ import {stationScanPrompt,previewStationPanel,openStationScanner} from './statio
 import {stationEntry} from './station-entry.js';
 import {loadDeviceInfo,deviceInfoErrorMessage} from './device-info-service.js';
 import {fulfillmentConfig,prepareDeviceOrder,fulfillmentView,stationOrderNotice,scopeIds,scanScope,stationIdentity,isPickup,deliveryOptions,deliveryLabel,deliveryStatusPanel,courierAddressForm} from './fulfillment-service.js';
-import {createAddressBook,openAddressPicker,parseCourierAddress,addressSummaryLine,syncAddressCountryFields,mountAddressCascader,validateAddressForm} from './address-book.js';
+import {createAddressBook,openAddressPicker,parseCourierAddress,addressSummaryLine,syncAddressCountryFields,mountAddressCascader,validateAddressForm,isValidCourierAddress} from './address-book.js';
 import {paymentState} from './payment-state.js';
 import {createOrderSuccessTracker,orderSuccessContent,openOrderSuccess} from './order-success.js';
 import {openAirwallexCheckout} from './airwallex-checkout.js';
@@ -171,15 +171,23 @@ await syncProfileAvatar();
 const cachedPaymentKey=fType=>`${workspace.owner}:${fType||'pickup'}`;
 function applySavedAddressSelection(){
  if(!savedAddresses.length){selectedAddressId='';return;}
- const byId=selectedAddressId&&savedAddresses.find(a=>a.id===selectedAddressId);
+ const validList=savedAddresses.filter(a=>isValidCourierAddress(a));
+ const pool=validList.length?validList:savedAddresses;
+ const byId=selectedAddressId&&pool.find(a=>a.id===selectedAddressId);
  const da=checkoutDraft?.deliveryAddress;
- const matchedDraft=da&&savedAddresses.find(a=>a.recipient===da.recipient&&a.phone===da.phone&&a.street===da.street&&a.region===da.region);
- const chosen=byId||matchedDraft||savedAddresses.find(a=>a.isDefault)||savedAddresses[0];
+ const matchedDraft=da&&pool.find(a=>a.recipient===da.recipient&&a.phone===da.phone&&a.street===da.street&&a.region===da.region);
+ const chosen=byId||matchedDraft||pool.find(a=>a.isDefault)||pool[0];
  selectedAddressId=chosen?.id||'';
- if(chosen&&checkoutDraft&&!checkoutDraft.editId&&(checkoutDraft.fulfillmentType||'pickup')==='courier'&&(!checkoutDraft.deliveryAddressSaved||!checkoutDraft.deliveryAddress?.street)){
-  checkoutDraft.deliveryAddress={...chosen};
-  checkoutDraft.deliveryAddressSaved=true;
-  void privateWrite('checkout-draft',checkoutDraft).catch(()=>{});
+ const hasUnsavedDraft=Boolean(da&&!checkoutDraft?.deliveryAddressSaved&&(da.recipient||da.phone||da.street||da.streetLine||da.region||da.postal));
+ if(chosen&&checkoutDraft&&!checkoutDraft.editId&&(checkoutDraft.fulfillmentType||'pickup')==='courier'&&!hasUnsavedDraft&&(!checkoutDraft.deliveryAddressSaved||!checkoutDraft.deliveryAddress?.street)){
+  if(isValidCourierAddress(chosen)){
+   checkoutDraft.deliveryAddress={...chosen};
+   checkoutDraft.deliveryAddressSaved=true;
+   void privateWrite('checkout-draft',checkoutDraft).catch(()=>{});
+  }else{
+   checkoutDraft.deliveryAddress={...chosen};
+   checkoutDraft.deliveryAddressSaved=false;
+  }
  }
 }
 async function syncSavedAddresses(currentNavId){
@@ -191,12 +199,13 @@ async function syncSavedAddresses(currentNavId){
   applySavedAddressSelection();
  }catch{}
 }
-function showAddressPicker(initialMode='list',{fromAccount=false}={}){
+function showAddressPicker(initialMode='list',{fromAccount=false,editId=''}={}){
  if(addressPicker||(!fromAccount&&(!checkoutDraft||checkoutDraft.editId)))return;
  const currentDefaultId=(savedAddresses.find(a=>a.isDefault)||savedAddresses[0])?.id||'';
  addressPicker=openAddressPicker({
   addresses:savedAddresses,
   selectedId:fromAccount?currentDefaultId:selectedAddressId,
+  initialEditId:editId,
   lang:locale(),
   initialMode,
   fromAccount,
@@ -1664,16 +1673,18 @@ function checkoutPage(){
  const actionLabel=editId?say('Save changes','保存修改'):paidCheckout?(pickup?say('Pay & Print at Kiosk','支付并到机台打印'):say('Pay & Ship to Home','支付并安排快递')):paymentConfig?.zero_price_test?say('Confirm free order','确认免付订单'):say('Confirm test order','确认测试订单');
  const addrList=typeof savedAddresses!=='undefined'&&Array.isArray(savedAddresses)?savedAddresses:[];
  const activeAddr=addrList.length?(addrList.find(a=>typeof selectedAddressId!=='undefined'&&a.id===selectedAddressId)||addrList.find(a=>a.isDefault)||addrList[0]):null;
- const useSavedCard=Boolean(courier&&!editId&&activeAddr&&checkoutDraft.deliveryAddressSaved);
- const savedCardHtml=useSavedCard?`<div class="v35-address-card" data-address-card><div class="v35-addr-card-head"><span class="v35-addr-eyebrow">${say('DELIVERY ADDRESS','收货地址')}</span>${activeAddr.isDefault?`<span class="v35-addr-badge">${say('Default','默认')}</span>`:''}</div><div class="v35-addr-card-who"><strong>${esc(activeAddr.recipient)}</strong><span>${esc(activeAddr.phone)}</span></div><p class="v35-addr-card-line">${esc([activeAddr.street,activeAddr.region,activeAddr.postal].filter(Boolean).join(', '))}</p><div class="v35-addr-card-actions"><button type="button" class="button secondary v35-addr-btn" data-action="open-address-picker">${addrList.length>1?say(`Change (${addrList.length})`,`切换地址（${addrList.length}）`):say('Change / Manage','切换 / 管理地址')} ↗</button><button type="button" class="text-button" data-action="add-address">＋ ${say('Add new','新增地址')}</button></div></div>`:'';
- const courierPanelHtml=courier&&!editId?(useSavedCard?savedCardHtml:courierAddressForm(checkoutDraft,locale())):'';
+ const activeValid=typeof isValidCourierAddress==='function'?isValidCourierAddress(activeAddr):true;
+ const useSavedCard=Boolean(courier&&!editId&&activeAddr&&checkoutDraft.deliveryAddressSaved&&activeValid);
+ const savedCardHtml=useSavedCard?`<div class="v35-address-card" data-address-card><div class="v35-addr-card-head"><span class="v35-addr-eyebrow">${say('DELIVERY ADDRESS','收货地址')}</span>${activeAddr.isDefault?`<span class="v35-addr-badge">${say('Default','默认')}</span>`:''}</div><div class="v35-addr-card-who"><strong>${esc(activeAddr.recipient)}</strong><span>${esc(activeAddr.phone)}</span></div><p class="v35-addr-card-line">${esc([activeAddr.street,activeAddr.region,activeAddr.postal].filter(Boolean).join(', '))}</p><div class="v35-addr-card-actions"><button type="button" class="button secondary v35-addr-btn" data-action="open-address-picker">${addrList.length>1?say(`Change (${addrList.length})`,`切换地址（${addrList.length}）`):say('Change / Manage','切换 / 管理地址')} ↗</button><button type="button" class="text-button" data-action="edit-address" data-addr-id="${esc(activeAddr.id)}">${say('Edit','编辑')}</button><button type="button" class="text-button" data-action="add-address">＋ ${say('Add new','新增地址')}</button></div></div>`:'';
+ const quickPickHtml=!useSavedCard&&addrList.length?`<div class="v35-addr-quick-bar"><button type="button" class="text-button v35-addr-quick-btn" data-action="open-address-picker">${say(`Choose from saved addresses (${addrList.length})`,`从已保存地址选择（${addrList.length}）`)} ↗</button></div>`:'';
+ const courierPanelHtml=courier&&!editId?(useSavedCard?savedCardHtml:`${quickPickHtml}${courierAddressForm(checkoutDraft,locale())}`):'';
  const ownerKey=typeof workspace!=='undefined'&&workspace?.owner?workspace.owner:'guest';
- const courierCached=typeof checkoutPaymentCache!=='undefined'&&checkoutPaymentCache instanceof Map?checkoutPaymentCache.get(`${ownerKey}:courier`):null;
+ const courierCached=typeof checkoutPaymentCache!=='undefined'&&typeof checkoutPaymentCache?.get==='function'?checkoutPaymentCache.get(`${ownerKey}:courier`):null;
  const shipAmt=(courier?paymentConfig?.quote?.shipping_amount:null)||courierCached?.quote?.shipping_amount||'';
  const shipNum=shipAmt!==''?Number(shipAmt):0;
  const shippingHint=shipAmt!==''
   ?(shipNum===0?(zh?'免运费 · 快递包邮':'Free shipping'):(zh?`+$${shipAmt} 固定运费`:`+$${shipAmt} fixed shipping`))
-  :(zh?'免运费 · 快递包邮':'Free shipping');
+  :(zh?'每单固定运费':'Fixed shipping per order');
  const promoOpen=typeof promoExpanded!=='undefined'&&promoExpanded;
  const promoBoxHtml=!editId&&hasQuote?`<div class="v35-promo-fold"><button type="button" class="text-button v35-promo-toggle" data-action="toggle-promo-box" aria-expanded="${promoOpen}">${promoOpen?`− ${say('Hide promo code','收起优惠码')}`:`＋ ${say('Use promo code','使用优惠码')}`}</button><div class="v35-promo-box" ${promoOpen?'':'hidden'}><label for="checkout-promo-code" class="sr-only">${say('Promo code','优惠码')}</label><div class="v35-promo-row"><input id="checkout-promo-code" class="v35-promo-input" type="text" maxlength="32" autocomplete="off" placeholder="${say('Code (e.g. POPOMO5)','输入优惠码（如 POPOMO5）')}"><button type="button" class="button v35-promo-btn" data-action="apply-promo-code">${say('Apply','使用')}</button></div><p class="v35-promo-note" data-promo-status role="status" aria-live="polite"></p></div></div>`:'';
  const consentCopy=say('I confirm that the design and phone model are correct. The design will be saved with this order.','我已确认设计图案与手机型号无误，设计将随订单保存。');
@@ -2033,18 +2044,28 @@ function syncCheckoutPricingUI(){
 }
 function markCourierAddressChanged(form){
  if(!form||!checkoutDraft||checkoutDraft.editId)return;
- checkoutDraft.deliveryAddress=Object.fromEntries(new FormData(form));
+ const next=Object.fromEntries(new FormData(form));
+ const stateEl=form.querySelector?.('[data-combo-input="state"]');
+ if(stateEl)next.stateText=stateEl.value;
+ checkoutDraft.deliveryAddress=next;
  checkoutDraft.deliveryAddressSaved=false;
  const st=form.querySelector('.address-status');
- if(st)st.textContent=locale()==='zh-CN'?'地址有变更，可先保存或继续提交自动保存。':'Address changed. Save or continue to submit to auto-save.';
+ if(st){
+  st.classList?.remove('is-error');
+  st.textContent=locale()==='zh-CN'?'地址有变更，可先保存或继续提交自动保存。':'Address changed. Save or continue to submit to auto-save.';
+ }
 }
 async function persistCourierAddress(form,{rerender=true}={}){
  const status=form.querySelector('.address-status'),button=form.querySelector('button[type="submit"]');
  const {address,valid}=parseCourierAddress(form);
  if(!validateAddressForm(form,locale())||!valid){
-  if(status)status.textContent=locale()==='zh-CN'?'请先完善标红的必填项。':'Please fix the highlighted fields above.';
+  if(status){
+   status.classList?.add('is-error');
+   status.textContent=locale()==='zh-CN'?'请先完善标红的必填项。':'Please fix the highlighted fields above.';
+  }
   return false;
  }
+ if(status)status.classList?.remove('is-error');
  if(button)button.disabled=true;
  const draft=checkoutDraft;
  try{
@@ -2062,10 +2083,16 @@ async function persistCourierAddress(form,{rerender=true}={}){
   if(checkoutDraft!==draft)return false;
   draft.deliveryAddressSaved=true;
   if(rerender)render(true);
-  if(status)status.textContent=locale()==='zh-CN'?'收货地址已保存。':'Address saved.';
+  if(status){
+   status.classList?.remove('is-error');
+   status.textContent=locale()==='zh-CN'?'收货地址已保存。':'Address saved.';
+  }
   return true;
  }catch{
-  if(status)status.textContent=locale()==='zh-CN'?'地址未能保存，请重试。':'Could not save your address. Please try again.';
+  if(status){
+   status.classList?.add('is-error');
+   status.textContent=locale()==='zh-CN'?'地址未能保存，请重试。':'Could not save your address. Please try again.';
+  }
   return false;
  }finally{if(button)button.disabled=false;}
 }
@@ -2085,7 +2112,8 @@ app.addEventListener('submit',async event=>{
   }
 
   if(event.target.id==='print-checkout-form'){event.preventDefault();if(passBusy||!checkoutDraft)return;passBusy=true;
-    const button=event.target.querySelector('button');button.disabled=true;button.textContent=t('Saving your order…');
+    const button=event.target.querySelector('button'),prevButtonText=button.textContent;let preserveCheckoutForm=false;
+    button.disabled=true;button.textContent=t('Saving your order…');
     try{
       await syncAIAccount();workspace.check();
       const values=new FormData(event.target),accepted=values.has('accepted'),existing=orderBook.orders[checkoutDraft.editId];let order;
@@ -2095,16 +2123,19 @@ app.addEventListener('submit',async event=>{
       if(kiosk.active&&(!scannedStation||existing||checkoutDraft.fulfillmentType!=='pickup'||!kioskPaymentAvailable(paymentConfig,devicePrinting.simulated))){
         throw Error(locale()==='zh-CN'?'当前设备或支付渠道暂时不可用，请重新核对后再试。':'Station payment is unavailable. Verify the station and try again.');
       }
-      if(!existing&&!['pickup','courier'].includes(checkoutDraft.fulfillmentType||'pickup'))throw Error('Choose nearby printing or courier delivery.');
+      if(!existing&&!['pickup','courier'].includes(checkoutDraft.fulfillmentType||'pickup'))throw Error(t('Choose nearby printing or courier delivery.'));
       if(!existing&&checkoutDraft.fulfillmentType==='courier'){
         if(!checkoutDraft.deliveryAddressSaved){
           const addrForm=document.querySelector('#courier-address-form');
           if(addrForm){
             const saved=await persistCourierAddress(addrForm,{rerender:false});
-            if(!saved)throw Error(locale()==='zh-CN'?'请先完善收货地址必填项后再支付。':'Please complete the required delivery address fields before payment.');
+            if(!saved){
+              preserveCheckoutForm=true;
+              throw Error(locale()==='zh-CN'?'请先完善收货地址必填项后再支付。':'Please complete the required delivery address fields before payment.');
+            }
           }
         }
-        if(!checkoutDraft.deliveryAddressSaved||paymentConfig?.fulfillment_type!=='courier')throw Error('Save your delivery address and reload courier pricing before payment.');
+        if(!checkoutDraft.deliveryAddressSaved||paymentConfig?.fulfillment_type!=='courier')throw Error(t('Save your delivery address and reload courier pricing before payment.'));
       }
       if(!existing&&checkoutDraft.fulfillmentType!=='courier'){
         if(!pickupCheckoutReady()&&pickupCheckoutReady({allowStale:true}))await stationFinder.refresh();
@@ -2137,7 +2168,16 @@ app.addEventListener('submit',async event=>{
       state.pass=order.pass;state.job=null;state.editOrderId=null;checkoutDraft=null;await privateWrite('checkout-draft',null);save();
       if(isProviderOrder(order)){paymentOrder=order;go('payment?order='+order.id);if(order.status==='pending'&&!order.localMock){render(true);await openPaymentCheckout(order.id);}}else go('pass');
     }
-    catch(error){if(paymentOrder)paymentError=error.message;if(error.reason==='Your sign-in changed. Reload checkout to review your email.'){paymentError=error.message;paymentConfig=null;}notify(error.message);}finally{passBusy=false;render(true);}return;
+    catch(error){
+      if(paymentOrder)paymentError=error.message;
+      if(error.reason==='Your sign-in changed. Reload checkout to review your email.'){paymentError=error.message;paymentConfig=null;preserveCheckoutForm=false;}
+      else if(checkoutDraft&&!paymentOrder&&!paymentError&&document.querySelector('#print-checkout-form'))preserveCheckoutForm=true;
+      notify(error.message);
+    }finally{
+      passBusy=false;
+      if(preserveCheckoutForm&&button?.isConnected){button.disabled=false;button.textContent=prevButtonText;}
+      else render(true);
+    }return;
   }
   if(event.target.id==='design-form'){
     event.preventDefault();if(passBusy||photoBusy)return;
@@ -2639,6 +2679,10 @@ app.addEventListener('click',async event=>{
   try {
     if(['refresh-stations','more-stations'].includes(el.dataset.action)){syncStationFinder();await stationFinder.refresh(el.dataset.action==='more-stations');return;}
     if(el.dataset.action==='open-station-picker'){showStationPicker();return;}
+    if(el.dataset.action==='open-address-picker'){event.preventDefault();showAddressPicker('list');return;}
+    if(el.dataset.action==='add-address'){event.preventDefault();showAddressPicker('form');return;}
+    if(el.dataset.action==='edit-address'){event.preventDefault();showAddressPicker('form',{editId:el.dataset.addrId||selectedAddressId});return;}
+    if(el.dataset.action==='toggle-promo-box'){event.preventDefault();promoExpanded=!promoExpanded;syncCheckoutPricingUI();document.querySelector('[data-action="toggle-promo-box"]')?.focus({preventScroll:true});return;}
     if(el.dataset.action==='locate-stations'){await requestStationLocation({force:true});return;}
     if(el.dataset.action==='scan-station'){
       if(kiosk.active)return;
@@ -2751,6 +2795,7 @@ async function loadCheckoutPaymentConfig(fType,currentNavId,{background=false}={
  }else if(config.status==='fulfilled'&&(config.value?.available||!(typeof isLocalPreviewHost!=='undefined'&&isLocalPreviewHost))){
   paymentConfig=config.value;
   paymentError=account.status==='rejected'?account.reason.message:'';
+  if(typeof checkoutPaymentCache!=='undefined'&&typeof checkoutPaymentCache?.set==='function')checkoutPaymentCache.set(cachedPaymentKey(fType),config.value);
  }else if(typeof isLocalPreviewHost!=='undefined'&&isLocalPreviewHost&&(!config.reason?.status||config.reason.status>=500||config.reason.status===404)){
   localMockBackend=true;
   const printAmt=(PRINT_PRICE_CENTS/100).toFixed(2),shipAmt='0.00',totalAmt=printAmt;
@@ -2965,6 +3010,7 @@ function lockPrivateWorkspace(){
  // Keep committed data in its original namespace while removing private views.
  Object.assign(state,{photo:'',frame:'none',phoneColor:null,pass:null,job:null,ai:null,aiJobId:null,artworkLayouts:{},photoArtwork:[],photoPlacement:null,editOrderId:null});
  activeFrame='none';passFrames={};
+ if(typeof checkoutPaymentCache!=='undefined'&&typeof checkoutPaymentCache?.clear==='function')checkoutPaymentCache.clear();
  reviewPass=null;reviewSaved=false;checkoutDraft=null;aiJob=null;localDesigns=[];localPhotoDrafts=[];if(typeof myDesignsUI==='object'&&myDesignsUI)myDesignsUI={filter:'all',query:'',visibleCount:typeof DESIGNS_PAGE_SIZE==='number'?DESIGNS_PAGE_SIZE:12,selectMode:false,selectedKeys:new Set()};orderRows=[];paymentOrder=null;orderBook=freshOrders();
  membership={...freshMembership(),server:true,authenticated:false,customer:null};
  Object.assign(customerUI,{email:'',codeSent:false,unavailable:true,ledger:[],ledgerNext:null,ledgerOpen:false});

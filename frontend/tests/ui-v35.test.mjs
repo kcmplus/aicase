@@ -1383,3 +1383,202 @@ test('persistCourierAddress saves to addressBook for same-browser reuse and sync
  assert.equal(summaryEl.innerHTML,'new-summary');
  assert.equal(hintEl.textContent,'new-hint');
 });
+
+test('parseCourierAddress, validateAddressForm, and mountAddressCascader handle state aliases, city-state token collisions, full-width digits, and blur sync',async()=>{
+ const {parseCourierAddress,validateAddressForm,mountAddressCascader,courierAddressFieldsHtml,isValidCourierAddress}=await import('../storefront/address-book.js');
+ const makeForm=(entries,{stateVisible=''}={})=>{
+  const els=new Map();
+  const fieldNames=['recipient','phone','country','state','region','street','apt','postal'];
+  for(const [k,v] of entries)els.set(k,{name:k,value:v,classList:{toggle(){},remove(){}},setAttribute(){},focus(){},scrollIntoView(){}});
+  const stateCombo={dataset:{comboInput:'state'},value:stateVisible,classList:{toggle(){},remove(){}},setAttribute(){},focus(){},scrollIntoView(){}};
+  return {
+   _entries:entries,
+   querySelector:s=>{
+    if(s==='[data-combo-input="state"]')return stateCombo;
+    const m=s.match(/^\[name="([^"]+)"\]$/);
+    if(m)return els.get(m[1])||null;
+    if(s.startsWith('[data-field-error="'))return {textContent:'',hidden:true};
+    return null;
+   },
+   [Symbol.iterator]:function*(){for(const [k,v] of entries)if(fieldNames.includes(k))yield [k,els.get(k)?.value??v];}
+  };
+ };
+ const origFormData=globalThis.FormData;
+ globalThis.FormData=function(form){return form[Symbol.iterator]();};
+ try{
+  // 1) Visible state resolution when hidden state is stale/empty
+  for(const visible of ['NY','New York','纽约','纽约州','纽约州 (New York)','New York (NY)']){
+   const parsed=parseCourierAddress(makeForm([
+    ['recipient','Alice'],['phone','+1 415 555 0199'],['country','United States'],
+    ['state',''],['region','Brooklyn'],['street','123 Main St'],['apt',''],['postal','11201']
+   ],{stateVisible:visible}));
+   assert.equal(parsed.valid,true,`state visible=${visible}`);
+   assert.equal(parsed.address.state,'NY');
+   assert.equal(parsed.address.region,'Brooklyn, NY, United States');
+  }
+  // 2) City names containing 2-letter state substrings must retain state code
+  for(const [state,city] of [['CA','Santa Monica'],['OR','Portland'],['IN','Indianapolis'],['LA','New Orleans'],['OK','Oklahoma City'],['CO','Colorado Springs'],['RI','Providence']]){
+   const parsed=parseCourierAddress(makeForm([
+    ['recipient','Bob'],['phone','4155550100'],['country','United States'],
+    ['state',state],['region',city],['street','100 First Ave'],['apt',''],['postal','90401']
+   ]));
+   assert.equal(parsed.valid,true);
+   assert.equal(parsed.address.region,`${city}, ${state}, United States`);
+  }
+  // 3) Full-width digits / hyphen normalization + phone digit minimum + combined street length limit
+  const fw=parseCourierAddress(makeForm([
+   ['recipient','Carol'],['phone','＋１ ４１５－５５５－０１８８'],['country','United States'],
+   ['state','CA'],['region','旧金山 (San Francisco)'],['street','500 Market St'],['apt','Apt 2'],['postal','９４１０５ - １２３４']
+  ]));
+  assert.equal(fw.valid,true);
+  assert.equal(fw.address.phone,'+1 415-555-0188');
+  assert.equal(fw.address.postal,'94105-1234');
+  assert.equal(fw.address.region,'San Francisco, CA, United States');
+  const badPhone=makeForm([['recipient','Carol'],['phone','------'],['country','United States'],['state','CA'],['region','San Francisco'],['street','500 Market St'],['postal','94105']]);
+  assert.equal(validateAddressForm(badPhone,'zh-CN'),false);
+  const longStreet=makeForm([['recipient','Carol'],['phone','4155550188'],['country','United States'],['state','CA'],['region','San Francisco'],['street','A'.repeat(200)],['apt','B'.repeat(55)],['postal','94105']]);
+  assert.equal(parseCourierAddress(longStreet).valid,false);
+  assert.equal(validateAddressForm(longStreet,'zh-CN'),false);
+  // 4) Legacy non-US saved address renders US-only notice without Chinese province labels and fails isValidCourierAddress
+  const legacy={recipient:'张三',phone:'13800138000',country:'China',state:'Beijing',city:'朝阳区',street:'建国路 88 号',region:'朝阳区, Beijing, China',postal:'100022'};
+  assert.equal(isValidCourierAddress(legacy),false);
+  assert.equal(isValidCourierAddress({recipient:'Alice',phone:'4155550100',country:'United States',state:'CA',street:'123 Main St',region:'San Francisco, CA, United States',postal:'94105'}),true);
+  const legacyHtml=courierAddressFieldsHtml(legacy,'zh-CN');
+  assert.match(legacyHtml,/目前仅支持美国境内配送/);
+  assert.doesNotMatch(legacyHtml,/北京市 \(Beijing\)|200000/);
+  // 5) mountAddressCascader live state sync on input, exact rank on OR/IN/MA, and blur sync after outside mousedown closed list
+  const mkNode=(attrs={})=>{
+   const listeners=new Map();
+   return {
+    value:'',hidden:false,innerHTML:'',listeners,
+    classList:{toggle(){},remove(){}},
+    setAttribute(){},removeAttribute(){},select(){},focus(){},scrollIntoView(){},
+    addEventListener(ev,fn){if(!listeners.has(ev))listeners.set(ev,[]);listeners.get(ev).push(fn);},
+    removeEventListener(ev,fn){listeners.set(ev,(listeners.get(ev)||[]).filter(f=>f!==fn));},
+    dispatch(ev,e={}){for(const fn of [...(listeners.get(ev)||[])])fn({target:this,preventDefault(){},stopPropagation(){},...e});},
+    querySelectorAll(){return [];},querySelector(){return null;},
+    closest(){return null;},
+    ...attrs
+   };
+  };
+  const origDoc=globalThis.document;
+  const docListeners=new Map();
+  globalThis.document={
+   addEventListener(ev,fn){if(!docListeners.has(ev))docListeners.set(ev,[]);docListeners.get(ev).push(fn);},
+   removeEventListener(ev,fn){docListeners.set(ev,(docListeners.get(ev)||[]).filter(f=>f!==fn));}
+  };
+  try{
+   const countryHidden=mkNode({name:'country',value:'United States'});
+   const stateHidden=mkNode({name:'state',value:'CA'});
+   const stateInput=mkNode({value:'加利福尼亚州 (California)',dataset:{comboInput:'state'}});
+   const stateList=mkNode({hidden:true});
+   const cityInput=mkNode({name:'region',value:'',dataset:{comboInput:'city'}});
+   const cityList=mkNode({hidden:true});
+   const postalInput=mkNode({name:'postal',value:''});
+   const cascaderForm=mkNode({
+    querySelector(s){
+     return ({
+      'input[name="country"]':countryHidden,'input[name="state"]':stateHidden,
+      '[data-combo-input="state"]':stateInput,'[data-combo-list="state"]':stateList,
+      '[data-combo-input="city"]':cityInput,'[data-combo-list="city"]':cityList,
+      'input[name="postal"]':postalInput,'[data-state-label]':null,'[data-combo-input="country"]':null,'[data-combo-list="country"]':null
+     })[s]||null;
+    }
+   });
+   let changes=0;
+   const cleanup=mountAddressCascader(cascaderForm,{lang:'zh-CN',onChange:()=>{changes++;}});
+   // Typing 'OR' and pressing Enter selects Oregon (OR), not California (CA)
+   stateInput.dispatch('focus');
+   stateInput.value='OR';
+   stateInput.dispatch('input');
+   assert.equal(stateHidden.value,'OR');
+   stateInput.dispatch('keydown',{key:'Enter'});
+   assert.equal(stateHidden.value,'OR');
+   assert.equal(stateInput.value,'俄勒冈州 (Oregon)');
+   // Typing '纽约' then clicking outside (closing dropdown via document mousedown) still resolves on blur without losing city
+   stateInput.dispatch('focus');
+   stateInput.value='纽约';
+   stateInput.dispatch('input');
+   assert.equal(stateHidden.value,'NY');
+   cityInput.value='Brooklyn';
+   for(const fn of docListeners.get('mousedown')||[])fn({target:{closest:()=>null}});
+   assert.equal(stateList.hidden,true);
+   stateInput.dispatch('blur');
+   await new Promise(r=>setTimeout(r,220));
+   assert.equal(stateHidden.value,'NY');
+   assert.equal(stateInput.value,'纽约州 (New York)');
+   assert.equal(cityInput.value,'Brooklyn');
+   cleanup();
+  }finally{globalThis.document=origDoc;}
+ }finally{globalThis.FormData=origFormData;}
+});
+
+test('checkout shipping hint avoids premature free-shipping claim, caches real quote, wires picker/promo actions, and preserves invalid address highlights on submit',async()=>{
+ const source=await readFile(new URL('../storefront/simple-app.js',import.meta.url),'utf8');
+ const declarations=['checkoutDesignCard','checkoutDock','checkoutPage'].map(name=>appFunction(source,name)).join('\n');
+ const {isValidCourierAddress}=await import('../storefront/address-book.js');
+ const cache=new Map();
+ const base={
+  checkoutDraft:{quantity:1,step:'delivery',fulfillmentType:'pickup',pass:{source:'photo',model:'Synthetic phone',caseMaterial:'standard'}},
+  orderBook:{orders:{}},locale:()=>'zh-CN',PRINT_PRICE:'$10.00',PRINT_AVAILABLE:true,
+  paymentConfig:{available:true,provider:'stripe',mode:'test'},paymentError:'',paymentLoading:false,passBusy:false,
+  providerName:()=>'Stripe',money:()=>'10.00',esc,caseMaterialLabel,phoneColorName,passPreview:()=>'',passName:()=>'My design',arrow:()=>'→',
+  courierAddressForm:()=>'<form id="courier-address-form"></form>',pickupStationPanel:()=>'',pickupCheckoutReady:()=>true,singlePrintNotice:()=>'',
+  deliveryOptions:(selected,lang,{shippingHint,courierDetails=''})=>`${selected}:${shippingHint}:${courierDetails}`,deliveryLabel:()=>'快递配送',scannedStation:null,
+  quoteBreakdown:()=>'<section class="print-quote"></section>',checkoutEmailField:()=>'',membership:{},devicePrinting:{simulated:false},
+  kiosk:{active:false},stationFinder:{state:{busy:false}},workspace:{owner:'guest'},checkoutPaymentCache:cache,
+  savedAddresses:[{id:'a1',recipient:'Alice',phone:'4155550100',country:'United States',state:'CA',street:'123 Market St',region:'San Francisco, CA, United States',postal:'94105',isDefault:true}],
+  selectedAddressId:'a1',isValidCourierAddress,promoExpanded:false
+ };
+ // Before courier quote is cached, pickup tab shows neutral fixed shipping (not free shipping)
+ const renderCheckout=(extra={})=>vm.runInNewContext(declarations+'\ncheckoutPage()',{...base,...extra});
+ const beforeQuote=renderCheckout();
+ assert.match(beforeQuote,/每单固定运费/);
+ assert.doesNotMatch(beforeQuote,/免运费 · 快递包邮/);
+ // After quote is cached, tab shows actual fee
+ cache.set('guest:courier',{quote:{shipping_amount:'6.00',total_amount:'16.00',print_amount:'10.00',currency:'USD'}});
+ const afterQuote=renderCheckout();
+ assert.match(afterQuote,/\+\$6\.00 固定运费/);
+ // Saved address card renders working action identifiers including edit-address
+ const savedCardHtml=renderCheckout({checkoutDraft:{...base.checkoutDraft,fulfillmentType:'courier',deliveryAddressSaved:true}});
+ assert.match(savedCardHtml,/data-action="open-address-picker"/);
+ assert.match(savedCardHtml,/data-action="edit-address"/);
+ assert.match(savedCardHtml,/data-action="add-address"/);
+ assert.match(savedCardHtml,/data-action="toggle-promo-box"/);
+
+ // Submit failure on invalid courier address keeps inline validation intact without calling render(true)
+ let submitFn,renders=0,notices=[];
+ const payBtn={disabled:false,textContent:'支付并安排快递',isConnected:true};
+ const addrFormNode={id:'courier-address-form'};
+ const context={
+  app:{addEventListener:(ev,fn)=>{if(ev==='submit')submitFn=fn;}},
+  sessionCheckBusy:false,passBusy:false,photoBusy:false,aiBusy:false,
+  checkoutDraft:{quantity:1,fulfillmentType:'courier',deliveryAddressSaved:false,pass:{model:'Phone'}},
+  orderBook:{orders:{}},kiosk:{active:false},devicePrinting:{simulated:false},membership:{authenticated:false},
+  paymentConfig:{available:true,provider:'stripe',mode:'test',fulfillment_type:'courier',quote:{total_amount:'14.00'}},
+  paymentOrder:null,paymentError:'',
+  syncAIAccount:async()=>{},workspace:{check(){}},
+  persistCourierAddress:async()=>false,
+  locale:()=>'zh-CN',t:s=>s,
+  notify:msg=>notices.push(msg),
+  render:()=>{renders++;},
+  document:{querySelector:s=>s==='#courier-address-form'?addrFormNode:s==='#print-checkout-form'?{}:null},
+  FormData:function(){return new Map();}
+ };
+ const submitStart=source.indexOf("app.addEventListener('submit',async event=>{");
+ const clickStart=source.indexOf("app.addEventListener('click',async event=>{",submitStart);
+ vm.createContext(context);
+ vm.runInContext(source.slice(submitStart,clickStart),context);
+ await submitFn({target:{id:'print-checkout-form',querySelector:()=>payBtn},preventDefault(){}});
+ assert.equal(renders,0,'render(true) must not wipe inline address validation errors');
+ assert.equal(payBtn.disabled,false);
+ assert.equal(payBtn.textContent,'支付并安排快递');
+ assert.equal(context.passBusy,false);
+ assert.match(notices[0],/完善收货地址/);
+
+ // Wire-up check for checkout picker/promo click handlers in simple-app.js
+ assert.match(source,/el\.dataset\.action==='open-address-picker'/);
+ assert.match(source,/el\.dataset\.action==='add-address'/);
+ assert.match(source,/el\.dataset\.action==='edit-address'/);
+ assert.match(source,/el\.dataset\.action==='toggle-promo-box'/);
+});
