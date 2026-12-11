@@ -251,4 +251,9 @@ test('admin validation uses Chinese while the customer locale is English',async(
  assert.match(apiError(data,400,{admin:true}).message,/缺货/);
  assert.match(apiError(data,400).message,/out of stock/);
  assert.equal(apiError({detail:'只有快递订单可以登记物流信息。'},400,{admin:true}).message,'只有快递订单可以登记物流信息。');
+ try{
+  setLocale('zh-CN');
+  assert.match(apiError({delivery_address:{non_field_errors:['Unsupported delivery address fields.']}},400).message,/不支持的字段/);
+  assert.match(apiError({detail:'Configure an online payment channel before accepting courier orders.'},409).message,/在线支付渠道/);
+ }finally{setLocale('en-US');}
 });

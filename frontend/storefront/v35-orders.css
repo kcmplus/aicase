@@ -4259,6 +4259,34 @@ body[data-v35-route="my-designs"] {
   font-weight: 700;
 }
 
+.v35-checkout .address-status.is-error {
+  color: #C8235A;
+}
+
+.v35-addr-legacy-note {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #FFF6FA;
+  border: 1px solid rgba(200, 35, 90, 0.2);
+  color: #A61C4C !important;
+  font-size: 12.5px !important;
+  font-weight: 600;
+  line-height: 1.45 !important;
+}
+
+.v35-addr-quick-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+
+.v35-addr-quick-btn {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #164E53;
+}
+
 .pickup-choice {
   margin-top: 18px;
   padding-top: 20px;
@@ -6895,6 +6923,11 @@ dialog.v35-address-picker .v35-addr-modal-body {
   color: #103D41;
   font-size: 11px;
   font-weight: 800;
+}
+
+.v35-addr-badge.is-warn {
+  background: #FFEEF8;
+  color: #A61C4C;
 }
 
 .v35-addr-card-who {

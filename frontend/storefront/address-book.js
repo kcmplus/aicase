@@ -18,6 +18,37 @@ export const US_STATES=[
 const US_STATE_CODES=new Set(US_STATES.map(([code])=>code));
 const US_ZIP_RE=/^\d{5}(?:-\d{4})?$/;
 const US_STATE_ZH_ALIASES={CA:'加州 加利福尼亚 洛杉矶 旧金山',NY:'纽约 纽约州',TX:'德州 德克萨斯 休斯顿 达拉斯',FL:'佛州 佛罗里达 迈阿密',WA:'华盛顿州 西雅图',IL:'伊利诺伊 芝加哥',MA:'麻省 马萨诸塞 波士顿',NJ:'新泽西',GA:'佐治亚 亚特兰大',NV:'内华达 拉斯维加斯',CO:'科罗拉多 丹佛',PA:'宾夕法尼亚 宾州 费城',AZ:'亚利桑那 凤凰城',OR:'俄勒冈 波特兰',NC:'北卡',SC:'南卡',VA:'弗吉尼亚',MI:'密歇根 底特律',OH:'俄亥俄',MD:'马里兰',DC:'华盛顿特区 华盛顿'};
+const US_STATE_EXACT_ALIASES={
+ '加州':'CA','加利福尼亚':'CA','纽约':'NY','德州':'TX','德克萨斯':'TX','得克萨斯':'TX','得克萨斯州':'TX',
+ '佛州':'FL','佛罗里达':'FL','华州':'WA','华盛顿特区':'DC','哥伦比亚特区':'DC','washingtondc':'DC','washingtond.c.':'DC',
+ '伊利诺':'IL','伊利诺伊':'IL','伊利诺州':'IL','麻省':'MA','麻州':'MA','马萨诸塞':'MA','新泽西':'NJ',
+ '佐治亚':'GA','乔治亚':'GA','乔治亚州':'GA','内华达':'NV','科罗拉多':'CO','宾州':'PA','宾夕法尼亚':'PA',
+ '亚利桑那':'AZ','俄勒冈':'OR','北卡':'NC','北卡罗来纳':'NC','南卡':'SC','南卡罗来纳':'SC',
+ '弗吉尼亚':'VA','维吉尼亚':'VA','密歇根':'MI','密执安':'MI','俄亥俄':'OH','马里兰':'MD',
+ '印第安纳':'IN','田纳西':'TN','密苏里':'MO','康涅狄格':'CT','康州':'CT','威斯康星':'WI','威斯康辛':'WI',
+ '明尼苏达':'MN','明州':'MN','路易斯安那':'LA','阿拉巴马':'AL','肯塔基':'KY','犹他':'UT',
+ '夏威夷':'HI','阿拉斯加':'AK','新墨西哥':'NM','密西西比':'MS','阿肯色':'AR','艾奥瓦':'IA','爱荷华':'IA',
+ '堪萨斯':'KS','内布拉斯加':'NE','俄克拉荷马':'OK','爱达荷':'ID','新罕布什尔':'NH','缅因':'ME',
+ '罗德岛':'RI','蒙大拿':'MT','特拉华':'DE','南达科他':'SD','北达科他':'ND','佛蒙特':'VT','西弗吉尼亚':'WV','怀俄明':'WY'
+};
+
+function toAsciiPunct(value){
+ return String(value||'').replace(/[\uFF10-\uFF19]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0))
+  .replace(/\uFF0B/g,'+').replace(/[\uFF0D\u2010-\u2014]/g,'-');
+}
+function normalizeZipInput(value){
+ const ascii=toAsciiPunct(value).trim();
+ const match=ascii.match(/^(\d{5})\s*-\s*(\d{4})$/);
+ return match?`${match[1]}-${match[2]}`:ascii;
+}
+function countDigits(value){
+ return String(value||'').replace(/\D/g,'').length;
+}
+function hasRegionToken(text,token){
+ if(!text||!token)return false;
+ const escaped=token.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ return new RegExp(`(?:^|[\\s,/·()-])${escaped}(?:$|[\\s,/·()-])`,'i').test(text);
+}
 const CA_PROVINCES=[['AB','Alberta'],['BC','British Columbia'],['MB','Manitoba'],['NB','New Brunswick'],['NL','Newfoundland and Labrador'],['NS','Nova Scotia'],['NT','Northwest Territories'],['NU','Nunavut'],['ON','Ontario'],['PE','Prince Edward Island'],['QC','Quebec'],['SK','Saskatchewan'],['YT','Yukon']];
 const AU_STATES=[['NSW','New South Wales'],['VIC','Victoria'],['QLD','Queensland'],['WA','Western Australia'],['SA','South Australia'],['TAS','Tasmania'],['ACT','Australian Capital Territory'],['NT','Northern Territory']];
 
@@ -264,6 +295,52 @@ function stateDisplayFor(country,stateCode,zh){
  return found?formatStateLabel(found,meta,zh):stateCode;
 }
 
+function buildStateOption(entry,meta,zh){
+ const [code,enName,zhName,extra]=entry;
+ const usAlias=meta.value==='United States'?(US_STATE_ZH_ALIASES[code]||''):'';
+ return {
+  value:code,
+  enName,
+  zhName:zhName||'',
+  label:formatStateLabel(entry,meta,zh),
+  search:`${code} ${enName} ${zhName||''} ${extra||''} ${usAlias}`.toLowerCase()
+ };
+}
+
+function resolveStateOption(country,raw,zh=false){
+ const meta=countryMeta(country);
+ if(!meta.states)return null;
+ const cleaned=String(raw||'').trim().replace(/\s+/g,' ');
+ if(!cleaned)return null;
+ const q=cleaned.toLowerCase();
+ const compact=q.replace(/[\s.]/g,'');
+ const opts=meta.states.map(entry=>buildStateOption(entry,meta,zh));
+ const direct=opts.find(o=>{
+  const code=o.value.toLowerCase(),en=o.enName.toLowerCase(),zhN=o.zhName.toLowerCase();
+  const zhLabel=zhN?`${zhN} (${o.enName})`.toLowerCase():'';
+  const enLabel=meta.hasCode?(o.value===o.enName?en:`${o.enName} (${o.value})`.toLowerCase()):en;
+  return o.label.toLowerCase()===q||code===q||code===compact||en===q||(zhN&&(zhN===q||(zhN.endsWith('州')&&zhN.slice(0,-1)===q)))||zhLabel===q||enLabel===q;
+ });
+ if(direct)return direct;
+ if(meta.value==='United States'){
+  const aliasCode=US_STATE_EXACT_ALIASES[q]||US_STATE_EXACT_ALIASES[compact];
+  if(aliasCode)return opts.find(o=>o.value===aliasCode)||null;
+  const paren=cleaned.match(/\(([^()]{2,40})\)\s*$/);
+  if(paren){
+   const inner=resolveStateOption(country,paren[1],zh);
+   if(inner)return inner;
+  }
+  const dash=cleaned.match(/^([A-Za-z]{2})\s*[-–—,/]\s*(.+)$/)||cleaned.match(/^(.+?)\s*[-–—,/]\s*([A-Za-z]{2})$/);
+  if(dash){
+   const byFirst=resolveStateOption(country,dash[1],zh),bySecond=resolveStateOption(country,dash[2],zh);
+   if(byFirst&&bySecond&&byFirst.value===bySecond.value)return byFirst;
+   if(byFirst&&/^[A-Za-z]{2}$/.test(dash[1]))return byFirst;
+   if(bySecond&&/^[A-Za-z]{2}$/.test(dash[2]))return bySecond;
+  }
+ }
+ return null;
+}
+
 function formatCityLabel(entry,country,zh){
  if(!Array.isArray(entry))return String(entry||'');
  const [enName,zhName]=entry;
@@ -304,21 +381,51 @@ function cityPlaceholderFor(meta,zh){
  return zh?(meta.cityPhZh||meta.cityPhEn||'搜索或输入城市 / 区'):(meta.cityPhEn||'Search or type city');
 }
 
+/** Check whether an address satisfies all US courier checkout requirements. */
+export function isValidCourierAddress(a){
+ if(!a||typeof a!=='object')return false;
+ const recipient=String(a.recipient||'').trim();
+ const phone=toAsciiPunct(a.phone||'').trim();
+ const street=String(a.street||'').trim();
+ const region=String(a.region||'').trim();
+ const postal=normalizeZipInput(a.postal||'');
+ const country=String(a.country||'United States').trim()||'United States';
+ if(country!=='United States')return false;
+ if(a.state!==undefined&&a.state!==''&&!US_STATE_CODES.has(String(a.state).trim()))return false;
+ if(!recipient||recipient.length>60)return false;
+ if(phone.length<6||phone.length>24||countDigits(phone)<6)return false;
+ if(!street||street.length>250)return false;
+ if(!region||region.length>150)return false;
+ if(!US_ZIP_RE.test(postal))return false;
+ return true;
+}
+
 /** Extract and validate delivery address fields from a shipping form element. */
 export function parseCourierAddress(form){
  const raw=Object.fromEntries([...new FormData(form)].map(([key,value])=>[key,String(value).trim()]));
  const meta=countryMeta(raw.country||'United States');
  const country=meta.value;
- const stateVal=raw.state||raw.us_state||raw.state_other||'';
+ const isUS=country==='United States';
+ let stateVal=raw.state||raw.us_state||raw.state_other||'';
+ const stateComboInput=typeof form?.querySelector==='function'?form.querySelector('[data-combo-input="state"]'):null;
+ if(stateComboInput){
+  const visibleState=String(stateComboInput.value||'').trim();
+  if(!stateVal||(isUS&&!US_STATE_CODES.has(stateVal))){
+   const resolved=resolveStateOption(country,visibleState);
+   if(resolved)stateVal=resolved.value;
+   else if(!isUS&&visibleState)stateVal=visibleState;
+  }
+ }
  const city=normalizeCityForSubmit(country,stateVal,raw.region||''),streetLine=raw.street||'',apt=raw.apt||'';
  const regionParts=[city];
- if(stateVal&&!city.toLowerCase().includes(stateVal.toLowerCase()))regionParts.push(stateVal);
- if(country&&country!=='Other'&&!city.toLowerCase().includes(country.toLowerCase()))regionParts.push(country);
- const address={recipient:raw.recipient||'',phone:raw.phone||'',country,state:stateVal,city,apt,streetLine,region:regionParts.filter(Boolean).join(', '),street:apt?`${streetLine}, ${apt}`:streetLine,postal:raw.postal||''};
- const isUS=country==='United States';
+ if(stateVal&&!hasRegionToken(city,stateVal))regionParts.push(stateVal);
+ if(country&&country!=='Other'&&!hasRegionToken(city,country))regionParts.push(country);
+ const phone=toAsciiPunct(raw.phone||'').trim();
+ const postal=normalizeZipInput(raw.postal||'');
+ const address={recipient:raw.recipient||'',phone,country,state:stateVal,city,apt,streetLine,region:regionParts.filter(Boolean).join(', '),street:apt?`${streetLine}, ${apt}`:streetLine,postal};
  const stateOk=!isUS||US_STATE_CODES.has(stateVal);
  const postalOk=!isUS||US_ZIP_RE.test(address.postal);
- const valid=['recipient','phone','region','street'].every(key=>address[key])&&Boolean(city&&streetLine)&&address.phone.length>=6&&stateOk&&postalOk;
+ const valid=['recipient','phone','region','street'].every(key=>address[key])&&Boolean(city&&streetLine)&&address.recipient.length<=60&&address.phone.length>=6&&address.phone.length<=24&&countDigits(address.phone)>=6&&address.street.length<=250&&address.region.length<=150&&stateOk&&postalOk;
  return {address,valid,setDefault:raw.is_default==='on'};
 }
 
@@ -349,11 +456,11 @@ export function validateAddressForm(form,lang='en-US'){
  const {address}=parseCourierAddress(form);
  const isUS=address.country==='United States';
  const checks=[
-  ['recipient',!address.recipient?say('Enter recipient name','请填写收件人姓名'):''],
-  ['phone',!address.phone?say('Enter phone number','请填写联系电话'):address.phone.length<6?say('Enter at least 6 digits','联系电话至少需要 6 位'):''],
+  ['recipient',!address.recipient?say('Enter recipient name','请填写收件人姓名'):address.recipient.length>60?say('Recipient name is too long (max 60 characters)','收件人姓名不能超过 60 个字符'):''],
+  ['phone',!address.phone?say('Enter phone number','请填写联系电话'):(address.phone.length<6||countDigits(address.phone)<6)?say('Enter at least 6 digits','联系电话至少需要 6 位数字'):address.phone.length>24?say('Phone number is too long (max 24 characters)','联系电话不能超过 24 个字符'):''],
   ['state',isUS&&!US_STATE_CODES.has(address.state)?say('Select a valid US state','请选择有效的美国州'):''],
-  ['region',!address.city?say('Select or enter a city','请选择或输入城市 / 区'):''],
-  ['street',!address.streetLine?say('Enter street address','请填写详细街道地址'):''],
+  ['region',!address.city?say('Select or enter a city','请选择或输入城市 / 区'):address.region.length>150?say('City name is too long','城市 / 区名称过长，请精简后重试'):''],
+  ['street',!address.streetLine?say('Enter street address','请填写详细街道地址'):address.street.length>250?say('Street and apartment combined must be 250 characters or fewer','街道地址与单元信息合计不能超过 250 个字符'):''],
   ['postal',isUS?(!address.postal?say('Enter ZIP code','请填写 5 位美国邮政编码'):!US_ZIP_RE.test(address.postal)?say('Enter a valid 5-digit US ZIP code (e.g. 94105)','请填写有效的 5 位美国邮编（如 94105）'):''):'']
  ];
  let firstInvalid=null;
@@ -371,7 +478,10 @@ export function validateAddressForm(form,lang='en-US'){
    errEl.hidden=!invalid;
   }
  }
- if(firstInvalid)firstInvalid.focus({preventScroll:true});
+ if(firstInvalid){
+  firstInvalid.focus({preventScroll:true});
+  firstInvalid.scrollIntoView?.({block:'nearest',behavior:'smooth'});
+ }
  return !firstInvalid;
 }
 
@@ -387,19 +497,20 @@ function clearFieldError(form,name){
 /** Render reusable shipping address form fields with searchable 3-level cascading comboboxes. */
 export function courierAddressFieldsHtml(a={},lang='en-US',{showDefaultOption=false,isDefault=true}={}){
  const zh=lang==='zh-CN',say=(en,cn)=>zh?cn:en;
- const meta=countryMeta(COUNTRIES.includes(a.country)?a.country:'United States');
- const countryDisplay=zh?meta.zh:meta.en;
- const stateValue=a.state||(a.country?'':(meta.value==='United States'?'CA':''));
- const stateDisplay=stateDisplayFor(meta.value,stateValue,zh);
- const cityVal=cityDisplayFor(meta.value,stateValue,a.city??a.region??'',zh);
+ const meta=countryMeta('United States');
+ const isLegacyNonUS=Boolean(a.country&&a.country!=='United States');
+ const stateValue=US_STATE_CODES.has(a.state)?a.state:(a.country?'':'CA');
+ const stateDisplay=stateValue?stateDisplayFor(meta.value,stateValue,zh):String(a.stateText||'');
+ const rawCity=isLegacyNonUS?(a.city??''):(a.city??a.region??'');
+ const cityVal=cityDisplayFor(meta.value,stateValue,rawCity,zh);
  const field=(name,label,autocomplete,{type='text',max=150,required=true,min=0,placeholder='',val}={})=>`<label>${label}<input name="${name}" type="${type}" autocomplete="shipping ${autocomplete}" maxlength="${max}" ${min?`minlength="${min}"`:''} ${placeholder?`placeholder="${esc(placeholder)}"`:''} ${required?'required':''} value="${esc(val??a[name]??'')}">${required?`<span class="v35-field-error" data-field-error="${name}" role="alert" hidden></span>`:''}</label>`;
  const caret='<span class="v35-combo-caret" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M5.5 7.5L10 12l4.5-4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
- return `<div class="address-pair">${field('recipient',say('Recipient (required)','收件人（必填）'),'name',{max:60})}${field('phone',say('Phone (required)','联系电话（必填）'),'tel',{type:'tel',max:24,min:6})}</div>
+ return `${isLegacyNonUS?`<p class="v35-addr-legacy-note" role="status">${say('Shipping is currently available to US addresses only. Please update the state, city, and ZIP code below.','目前仅支持美国境内配送，请重新选择或填写美国州、城市和 5 位邮编。')}</p>`:''}<div class="address-pair">${field('recipient',say('Recipient (required)','收件人（必填）'),'name',{max:60})}${field('phone',say('Phone (required)','联系电话（必填）'),'tel',{type:'tel',max:24,min:6})}</div>
   <div class="v35-combo-field" data-combo="country">
    <label><span data-country-label>${say('Country / Region','国家 / 地区')}</span>
     <div class="v35-combo-input-wrap">
      <input type="hidden" name="country" value="United States">
-     <input type="text" readonly aria-readonly="true" value="${say('United States (US shipping only)','美国（目前仅支持美国境内配送）')}" style="background:#F7F4FC;color:#5E4D6B;cursor:default;">
+     <input type="text" readonly aria-readonly="true" value="${say('United States (US shipping only)','美国（目前仅支持美国境内配送）')}">
     </div>
    </label>
    <ul class="v35-combo-list" role="listbox" data-combo-list="country" hidden></ul>
@@ -485,17 +596,7 @@ export function mountAddressCascader(form,{lang='en-US',onChange}={}){
   getOptions(){
    const meta=countryMeta(countryHidden.value);
    if(!meta.states)return [];
-   return meta.states.map(entry=>{
-    const [code,enName,zhName,extra]=entry;
-    const usAlias=meta.value==='United States'?(US_STATE_ZH_ALIASES[code]||''):'';
-    return {
-     value:code,
-     enName,
-     zhName:zhName||'',
-     label:formatStateLabel(entry,meta,zh),
-     search:`${code} ${enName} ${zhName||''} ${extra||''} ${usAlias}`.toLowerCase()
-    };
-   });
+   return meta.states.map(entry=>buildStateOption(entry,meta,zh));
   },
   getSelectedValue:()=>stateHidden.value,
   select(opt){
@@ -509,20 +610,43 @@ export function mountAddressCascader(form,{lang='en-US',onChange}={}){
     onChange?.();
    }
   },
+  onInput(){
+   const raw=stateInput.value.trim();
+   if(!raw){
+    if(stateHidden.value){stateHidden.value='';onChange?.();}
+    return;
+   }
+   const exact=resolveStateOption(countryHidden.value,raw,zh);
+   if(exact){
+    const changed=stateHidden.value!==exact.value;
+    stateHidden.value=exact.value;
+    clearFieldError(form,'state');
+    if(changed)onChange?.();
+   }else if(countryHidden.value==='United States'){
+    if(stateHidden.value){stateHidden.value='';onChange?.();}
+   }else if(stateHidden.value!==raw){
+    stateHidden.value=raw;
+    onChange?.();
+   }
+  },
   onBlur(){
    const raw=stateInput.value.trim();
    if(!raw){
     if(stateHidden.value){stateHidden.value='';onChange?.();}
     return;
    }
-   const q=raw.toLowerCase();
-   const opts=this.getOptions();
-   const exact=opts.find(o=>o.label.toLowerCase()===q||o.value.toLowerCase()===q||(o.enName&&o.enName.toLowerCase()===q)||(o.zhName&&o.zhName.toLowerCase()===q));
-   if(exact){this.select(exact);}
-   else if(countryHidden.value==='United States'){
+   const exact=resolveStateOption(countryHidden.value,raw,zh);
+   if(exact){
+    if(stateHidden.value===exact.value&&stateInput.value===exact.label)return;
+    if(stateHidden.value===exact.value){
+     stateInput.value=exact.label;
+     clearFieldError(form,'state');
+     return;
+    }
+    this.select(exact);
+   }else if(countryHidden.value==='United States'){
     if(stateHidden.value){stateHidden.value='';onChange?.();}
-   }
-   else if(stateHidden.value!==raw){
+   }else if(stateHidden.value!==raw){
     stateHidden.value=raw;
     onChange?.();
    }
@@ -577,7 +701,22 @@ export function mountAddressCascader(form,{lang='en-US',onChange}={}){
   const c=combos[name];
   const all=c.getOptions();
   const q=filterQuery.trim().toLowerCase();
-  const filtered=q?all.filter(o=>o.search.includes(q)||o.label.toLowerCase().includes(q)):all;
+  const filtered=q
+   ?all
+     .map((o,idx)=>{
+      const v=String(o.value||'').toLowerCase(),l=String(o.label||'').toLowerCase();
+      const en=String(o.enName||'').toLowerCase(),zhN=String(o.zhName||'').toLowerCase();
+      let rank=-1;
+      if(v===q||en===q||zhN===q||l===q)rank=0;
+      else if(v.startsWith(q)||en.startsWith(q)||zhN.startsWith(q)||l.startsWith(q))rank=1;
+      else if(o.search.split(/\s+/).some(tok=>tok===q||tok.startsWith(q)))rank=2;
+      else if(o.search.includes(q)||l.includes(q))rank=3;
+      return rank>=0?{o,rank,idx}:null;
+     })
+     .filter(Boolean)
+     .sort((a,b)=>a.rank-b.rank||a.idx-b.idx)
+     .map(x=>x.o)
+   :all;
   c.items=filtered;
   const selectedVal=c.getSelectedValue();
   if(!filtered.length){
@@ -615,26 +754,38 @@ export function mountAddressCascader(form,{lang='en-US',onChange}={}){
   let listPointerDown=false;
   for(const name of Object.keys(combos)){
   const c=combos[name];
+  let selectOnMouseUp=false;
   const pickOption=e=>{
    const opt=e.target.closest('[data-combo-opt]');
-   if(!opt||!c.open)return false;
-   const idx=Number(opt.dataset.comboOpt);
-   if(Number.isFinite(idx)&&c.items[idx]){c.select(c.items[idx]);return true;}
+   if(opt&&c.open){
+    const idx=Number(opt.dataset.comboOpt);
+    if(Number.isFinite(idx)&&c.items[idx]){c.select(c.items[idx]);return true;}
+   }
+   if(e.target.closest('.v35-combo-empty')&&c.open){closeCombo(name);return true;}
    return false;
   };
   bind(c.input,'focus',()=>{
    closeAll(name);
    renderList(name,'');
-   if(name!=='city')c.input.select?.();
+   if(name!=='city'){c.input.select?.();selectOnMouseUp=true;}
+  });
+  bind(c.input,'mouseup',e=>{
+   if(selectOnMouseUp){selectOnMouseUp=false;if(c.input.value){e.preventDefault();c.input.select?.();}}
   });
   bind(c.input,'click',()=>{
    if(!c.open){closeAll(name);renderList(name,'');}
   });
   bind(c.input,'input',()=>{
+   selectOnMouseUp=false;
+   c.onInput?.();
    renderList(name,c.input.value);
    if(name==='city')onChange?.();
   });
+  bind(c.input,'change',()=>{
+   c.onInput?.();
+  });
   bind(c.input,'keydown',e=>{
+   selectOnMouseUp=false;
    if(e.key==='ArrowDown'){e.preventDefault();moveActive(name,1);}
    else if(e.key==='ArrowUp'){e.preventDefault();moveActive(name,-1);}
    else if(e.key==='Enter'&&c.open&&c.items.length&&c.activeIdx>=0){
@@ -646,10 +797,10 @@ export function mountAddressCascader(form,{lang='en-US',onChange}={}){
    }
   });
   bind(c.input,'blur',()=>{
+   selectOnMouseUp=false;
    setTimeout(()=>{
     if(listPointerDown){listPointerDown=false;return;}
-    if(!c.open)return;
-    closeCombo(name);
+    if(c.open)closeCombo(name);
     c.onBlur();
    },180);
   });
@@ -663,6 +814,8 @@ export function mountAddressCascader(form,{lang='en-US',onChange}={}){
    pickOption(e);
   });
  }
+ const onDocUp=()=>{listPointerDown=false;};
+ document.addEventListener('mouseup',onDocUp);
 
  const onFormInput=e=>{
   if(e.target?.name)clearFieldError(form,e.target.name);
@@ -677,6 +830,7 @@ export function mountAddressCascader(form,{lang='en-US',onChange}={}){
 
  return ()=>{
   document.removeEventListener('mousedown',onDocDown);
+  document.removeEventListener('mouseup',onDocUp);
   for(const [el,ev,fn] of listeners)el.removeEventListener(ev,fn);
  };
 }
@@ -763,7 +917,7 @@ export function createAddressBook(workspace,{now=Date.now,id=()=>crypto.randomUU
 }
 
 /** Open the personal multi-address selection and editing dialog. */
-export function openAddressPicker({addresses=[],selectedId='',lang='en-US',initialMode='list',fromAccount=false,onSelect,onSave,onDelete,onSetDefault,onClose}={}){
+export function openAddressPicker({addresses=[],selectedId='',initialEditId='',lang='en-US',initialMode='list',fromAccount=false,onSelect,onSave,onDelete,onSetDefault,onClose}={}){
  const zh=lang==='zh-CN',say=(en,cn)=>zh?cn:en;
  const dialog=document.createElement('dialog'),opener=document.activeElement;
  dialog.className='v35-station-picker v35-address-picker';
@@ -771,7 +925,7 @@ export function openAddressPicker({addresses=[],selectedId='',lang='en-US',initi
  let list=Array.isArray(addresses)?[...addresses]:[];
  let activeId=selectedId||(list.find(a=>a.isDefault)||list[0])?.id||'';
  let mode=(initialMode==='form'||!list.length)?'form':'list';
- let editTargetId='';
+ let editTargetId=initialEditId&&list.some(a=>a.id===initialEditId)?initialEditId:'';
  let busy=false,errorMsg='';
  let closed=false;
  let cleanupCascader=()=>{};
@@ -797,10 +951,10 @@ export function openAddressPicker({addresses=[],selectedId='',lang='en-US',initi
       </form>`
    : `${errorMsg?`<p class="error" role="alert">${esc(errorMsg)}</p>`:''}
       <ul class="pickup-station-list v35-address-list">
-       ${list.map(a=>`<li class="pickup-station-row v35-address-item ${a.id===activeId?'is-active':''}" data-addr-id="${esc(a.id)}">
+       ${list.map(a=>{const validUS=isValidCourierAddress(a);return `<li class="pickup-station-row v35-address-item ${a.id===activeId?'is-active':''}${!fromAccount&&!validUS?' is-legacy-invalid':''}" data-addr-id="${esc(a.id)}">
         <div class="v35-addr-item-head">
-         <div class="v35-addr-item-who"><strong>${esc(a.recipient)}</strong><span>${esc(a.phone)}</span>${a.isDefault?`<span class="v35-addr-badge">${say('Default','默认')}</span>`:''}</div>
-         <button type="button" class="button ${a.id===activeId?'primary':'secondary'} v35-addr-use-btn" data-addr-action="pick" data-addr-id="${esc(a.id)}" ${busy?'disabled':''}>${a.id===activeId?say('Selected','已选'):say('Use','选择')}</button>
+         <div class="v35-addr-item-who"><strong>${esc(a.recipient)}</strong><span>${esc(a.phone)}</span>${a.isDefault?`<span class="v35-addr-badge">${say('Default','默认')}</span>`:''}${!fromAccount&&!validUS?`<span class="v35-addr-badge is-warn">${say('US address required','需完善美国地址')}</span>`:''}</div>
+         <button type="button" class="button ${a.id===activeId?'primary':'secondary'} v35-addr-use-btn" data-addr-action="pick" data-addr-id="${esc(a.id)}" ${busy?'disabled':''}>${!fromAccount&&!validUS?say('Update','去完善'):(a.id===activeId?say('Selected','已选'):say('Use','选择'))}</button>
         </div>
         <p class="pickup-row-address">${esc(addressSummaryLine(a))}</p>
         <div class="v35-addr-item-ops">
@@ -808,7 +962,7 @@ export function openAddressPicker({addresses=[],selectedId='',lang='en-US',initi
          <button type="button" class="text-button" data-addr-action="edit" data-addr-id="${esc(a.id)}" ${busy?'disabled':''}>${say('Edit','编辑')}</button>
          <button type="button" class="text-button is-danger" data-addr-action="delete" data-addr-id="${esc(a.id)}" ${busy?'disabled':''}>${say('Delete','删除')}</button>
         </div>
-       </li>`).join('')}
+       </li>`;}).join('')}
       </ul>
       <div class="v35-addr-list-foot"><button type="button" class="button primary full" data-addr-action="new" ${busy?'disabled':''}>＋ ${say('Add new address','新增收货地址')}</button></div>`;
   dialog.innerHTML=`<header><div><p>${eyebrow}</p><h2 id="address-picker-title">${title}</h2></div><button type="button" data-close aria-label="${say('Close','关闭')}">×</button></header><div class="station-picker-content v35-addr-modal-body">${body}</div>`;
@@ -838,6 +992,14 @@ export function openAddressPicker({addresses=[],selectedId='',lang='en-US',initi
   if(act==='back'){editTargetId='';mode='list';render();return;}
   if(act==='pick'){
    const picked=list.find(a=>a.id===id);if(!picked)return;
+   if(!fromAccount&&!isValidCourierAddress(picked)){
+    editTargetId=picked.id;mode='form';
+    errorMsg=say('Please complete valid US state, city, street, and 5-digit ZIP code before using this address.','请先完善有效的美国州、城市、街道和 5 位邮编后再使用该地址。');
+    render();
+    const form=dialog.querySelector('#address-book-modal-form');
+    if(form)validateAddressForm(form,lang);
+    return;
+   }
    activeId=picked.id;await onSelect?.(picked);close();return;
   }
   if(act==='default'&&id){
