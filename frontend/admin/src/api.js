@@ -18,7 +18,12 @@ export async function api(path,options={}){
   let body=options.body;
   if(body!==undefined && !(body instanceof FormData)){headers['Content-Type']='application/json';body=JSON.stringify(body);}
   if(!['GET','HEAD'].includes(method))headers['X-CSRFToken']=csrfToken;
-  const response=await fetch('/api/v1/'+path,{...options,method,body,headers,credentials:'same-origin'});
+  const {responseType,...fetchOptions}=options;
+  const response=await fetch('/api/v1/'+path,{...fetchOptions,method,body,headers,credentials:'same-origin'});
+  if(response.ok && responseType==='png'){
+    if(response.headers.get('Content-Type')!=='image/png')throw Error('服务未返回打印 PNG。');
+    return response.blob();
+  }
   let data=null;
   if(response.status!==204){const text=await response.text();try{data=JSON.parse(text);}catch{data={detail:'服务暂时不可用，请稍后重试。'};}}
   if(!response.ok){

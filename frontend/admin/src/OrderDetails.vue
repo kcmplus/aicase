@@ -28,6 +28,9 @@ async function saveShipping(){
  finally{shippingBusy.value=false;}
 }
 const printUrl=ref(''),printError=ref(''),printBusy=ref(false),effectiveDpi=ref(null);
+const courier=computed(()=>order.value?.fulfillment_type==='courier');
+const courierSupplier=computed(()=>courier.value&&artwork.value?.template?.id.startsWith('supplier-'));
+const printSize=ref('');
 let renderVersion=0,disposed=false,stopPolling=()=>{};
 const progressError=ref(''),progressBusy=ref(false);
 async function refreshProgress(){
@@ -39,13 +42,24 @@ async function refreshProgress(){
 }
 function clearPrint(){if(printUrl.value)URL.revokeObjectURL(printUrl.value);printUrl.value='';}
 async function renderPrint(){
- if(!artwork.value?.template||artwork.value.template.previewOnly||printBusy.value)return;
+ if(!artwork.value?.template||(artwork.value.template.previewOnly&&!courierSupplier.value)||printBusy.value)return;
  const version=++renderVersion;printBusy.value=true;printError.value='';clearPrint();effectiveDpi.value=null;
  try{
-  const result=await exportCase(artwork.value.design,artwork.value.pass.model);
+  const {design,pass}=artwork.value;
+  const result=await exportCase(design,pass.model,courierSupplier.value?'supplier-artwork':'print');
+  let blob=result.blob;
+  if(courierSupplier.value){
+   if(disposed)return;
+   const body=new FormData();body.append('artwork_image',blob,'artwork.png');
+   blob=await api('admin/orders/'+props.id+'/courier-print-file/',{method:'POST',body,responseType:'png'});
+  }
+  const header=new DataView(await blob.slice(16,24).arrayBuffer());
+
   if(disposed||version!==renderVersion)return;
-  printUrl.value=URL.createObjectURL(result.blob);effectiveDpi.value=result.effectiveDpi;
- }catch{if(!disposed&&version===renderVersion)printError.value='打印图生成失败，请检查设计素材是否能加载后重试。';}
+  printUrl.value=URL.createObjectURL(blob);
+  printSize.value=header.getUint32(0)+' × '+header.getUint32(4)+' px';
+  if(!courierSupplier.value)effectiveDpi.value=result.effectiveDpi;
+ }catch(e){if(!disposed&&version===renderVersion)printError.value=e.message||'打印图生成失败，请检查设计素材后重试。';}
  finally{if(!disposed&&version===renderVersion)printBusy.value=false;}
 }
 onMounted(async()=>{
@@ -76,14 +90,15 @@ const preview=computed(()=>{try{return artwork.value?phone(artwork.value.design,
  <div class="order-artwork-grid">
   <article v-if="artwork" class="artwork-card"><h3>成品效果</h3><div class="artwork-stage"><div v-if="preview" class="order-design" v-html="preview"></div></div><p>镜头和壳边用于展示，不会印在设计上。</p></article>
   <OrderDispatchFile v-if="order.fulfillment || order.fulfillment_type==='pickup'" :order="order"/>
-  <article v-if="artwork?.template && !artwork.template.previewOnly" class="artwork-card"><h3>按设计生成的打样图</h3><div class="artwork-stage print-stage" :aria-busy="printBusy">
+  <article v-if="artwork?.template && (!artwork.template.previewOnly || courierSupplier)" class="artwork-card"><h3>{{courier?'快递配送打印图':'按设计生成的打样图'}}</h3><div class="artwork-stage print-stage" :aria-busy="printBusy">
    <el-image v-if="printUrl" class="print-image" :src="printUrl" :preview-src-list="[printUrl]" preview-teleported fit="contain" :alt="order.model_name+' 打印图，镜头孔位透明'"/>
    <span v-else-if="printBusy" class="artwork-status" role="status">正在生成带孔位的打印图…</span>
    <div v-else-if="printError" class="artwork-status" role="alert"><p>{{printError}}</p><el-button @click="renderPrint">重试生成</el-button></div>
   </div><p>棋盘格表示透明区域；镜头孔和壳外区域均不打印。</p>
-  <a v-if="printUrl" class="print-download" :href="printUrl" :download="artwork.filename">下载{{artwork.template.calibrated?'打印':'打样'}} PNG</a></article>
+  <p v-if="courier && printUrl">{{printSize}} · 300 DPI · 透明 PNG</p>
+  <a v-if="printUrl" class="print-download" :href="printUrl" :download="courier?'order-'+order.reference+'-r'+order.revision+'-courier-300dpi.png':artwork.filename" >下载{{courier||artwork.template.calibrated?'打印':'打样'}} PNG</a></article>
  </div>
- <template v-if="artwork?.template"><p class="print-spec">设计模板 · {{order.model_name}} · {{artwork.template.printWidth}} × {{artwork.template.printHeight}} px · {{artwork.template.dpi?artwork.template.dpi+' DPI':'原始像素 · 打印 DPI 待确认'}} · 订单版本 {{order.revision}}</p>
+ <template v-if="artwork?.template"><p class="print-spec">设计模板 · {{order.model_name}} · {{artwork.template.printWidth}} × {{artwork.template.printHeight}} px · {{artwork.template.dpi?artwork.template.dpi+' DPI':(courier?'底图原始像素':'原始像素 · 打印 DPI 待确认')}} · 订单版本 {{order.revision}}</p>
  <p v-if="!artwork.template.calibrated" class="print-calibration">待打样校准：孔位按当前机型模板留空，批量打印前请让供应商确认孔位、出血和偏移。{{artwork.template.sizeEvidence==='template-density-derived'?'此机型的输出尺寸也待供应商确认。':''}}</p>
  <p v-if="Number.isFinite(effectiveDpi)&&effectiveDpi>0&&effectiveDpi<150" class="print-calibration">图片有效分辨率约 {{Math.round(effectiveDpi)}} DPI。导出为 300 DPI 不会补充原图细节，请核对清晰度。</p></template>
  <p v-else class="print-calibration">历史订单需先确认对应机型模板，不能用相近机型代替。</p>
