@@ -204,6 +204,26 @@ class PricingPlanViewSet(AuditedViewSet):
     serializer_class = s.PricingPlanSerializer
     search_fields = ["name", "code"]
 
+@never_cache
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def courier_print_file(request, pk):
+    from django.shortcuts import get_object_or_404
+    from .supplier_orders import MAX_PRINT_BYTES, png, supplier_print_png
+    if not request.user.has_perm('management_api.view_printorder'):
+        raise PermissionDenied()
+    order = get_object_or_404(m.PrintOrder, pk=pk, fulfillment_type='courier')
+    template = order.snapshot.get('_template')
+    if not template or template.get('id') != order.snapshot.get('phoneTemplateId'):
+        return Response({'detail': '订单缺少对应的供应商底图。'}, status=409)
+    artwork = png(request.FILES.get('artwork_image'),
+                  (template['printWidth'], template['printHeight']), MAX_PRINT_BYTES)
+    data = supplier_print_png(artwork, template)
+    response = HttpResponse(data, content_type='image/png')
+    response['X-Content-Type-Options'] = 'nosniff'
+    return response
+
+
 class OrderViewSet(AuditedViewSet):
     queryset = m.PrintOrder.objects.select_related('refund')
     serializer_class = s.PrintOrderSerializer

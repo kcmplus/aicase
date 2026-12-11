@@ -52,6 +52,7 @@ urlpatterns = [
     path('api/v1/store/kiosk-photos/receive/', ReceiveKioskPhoto.as_view()),
     path('api/v1/store/phone-models/', views.public_phone_models),
     path('api/v1/admin/inventory/options/', InventoryOptions.as_view()),
+    path('api/v1/admin/orders/<int:pk>/courier-print-file/', views.courier_print_file),
     path("api/v1/admin/orders/<int:pk>/refund/", AdminRefund.as_view()),
     path("api/v1/store/customer/credits/", CustomerCredits.as_view()),
     path("api/v1/store/customer/", CustomerView.as_view()),

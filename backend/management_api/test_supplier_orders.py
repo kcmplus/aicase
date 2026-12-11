@@ -73,6 +73,35 @@ class SupplierOrderTests(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         return SupplierOrder.objects.get(order=self.order)
 
+    def test_courier_print_file_uses_frozen_template_without_dispatch(self):
+        overlay = Image.new('RGBA', (20, 40))
+        overlay.paste('white', (3, 4, 9, 12))
+        source = BytesIO()
+        overlay.save(source, 'PNG', dpi=(200, 200))
+        self.stock.template_image = store_png(source.getvalue(), 'overlay')
+        template = stock_template(self.stock)
+        self.order.snapshot.update(_template=template, phoneTemplateId=template['id'])
+        self.order.fulfillment_type = 'courier'
+        self.order.save()
+        url = f'/api/v1/admin/orders/{self.order.pk}/courier-print-file/'
+        staff = get_user_model().objects.create_user('courier-viewer', is_staff=True)
+        self.client.force_login(staff)
+        self.assertEqual(self.client.post(url, {'artwork_image': self.image()}).status_code, 403)
+        staff.user_permissions.add(Permission.objects.get(codename='view_printorder'))
+        response = self.client.post(url, {'artwork_image': self.image()})
+        self.assertEqual(response.status_code, 200, response.content[:100])
+        self.assertIn('no-store', response['Cache-Control'])
+        with Image.open(BytesIO(response.content)) as image:
+            self.assertEqual(image.size, (30, 60))
+            self.assertAlmostEqual(image.info['dpi'][0], 300, places=2)
+            self.assertEqual(image.getpixel((8, 12))[3], 0)
+            self.assertEqual(image.getpixel((20, 35)), (255, 0, 0, 255))
+        self.assertFalse(SupplierOrder.objects.exists())
+        self.assertEqual(self.client.post(url, {'artwork_image': self.image(21)}).status_code, 400)
+        self.order.fulfillment_type = 'pickup'
+        self.order.save()
+        self.assertEqual(self.client.post(url, {'artwork_image': self.image()}).status_code, 404)
+
     def test_admin_print_file_reads_frozen_bytes_after_supplier_url_expires(self):
         row = self.prepare()
         url = f'/api/v1/admin/orders/{self.order.pk}/print-file/'
